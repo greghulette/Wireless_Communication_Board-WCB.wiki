@@ -1,9 +1,9 @@
-**[🏠 Home](Home.md)**
+**[🏠 Home](Home)**
 
 ---
 
 ### Getting Started
-- [Quick Start](Getting-Started.md)
+- [Quick Start](Getting-Started)
 - [Hardware Setup](Hardware-Versions.md)
 - [Firmware Install](Firmware-Installation.md)
 - [Configuration](Configuration-Guide.md)
