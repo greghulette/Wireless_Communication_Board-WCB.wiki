@@ -11,7 +11,7 @@ Welcome to the Wireless Communication Board documentation! The WCB is an ESP32-b
 ## 🚀 Quick Start
 
 New to WCB? Start here:
-1. **[Getting Started](Getting-Started.md)** - Hardware setup and first configuration
+1. **[Getting Started](Getting-Started)** - Hardware setup and first configuration
 2. **[Command Reference](Command-Reference.md)** - Complete command list
 3. **[Configuration Guide](Configuration-Guide.md)** - Setting up your WCB system
 
