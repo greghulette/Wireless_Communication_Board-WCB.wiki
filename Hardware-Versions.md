@@ -3,7 +3,7 @@
 
 CAD Image       |    Actual Image       | Bare PCB |
 :---------------:|:---------------------:|:-------------:|
-<img src="./Images/CADImage.png" style="height: 200px;"> |<img src="./Images/LoadedPCB.jpg" style="height: 200px;"> | <img src="./Images/PCBwithConnectors.jpg" style="height: 200px;">|
+<img src="./Images/CADImage.png"  width="300"> |<img src="./Images/LoadedPCB.jpg"  width="300"> | <img src="./Images/PCBwithConnectors.jpg"  width="300">|
 
 Features of the board:
 - LilyGo T7 Mini32 V1.5
@@ -22,7 +22,7 @@ Features of the board:
 
 CAD Image       |    Actual Image     |
 :---------------:|:---------------------:|
-<img src="./Images/HWV2.1_CAD.png" style="width: 300px;"><br>|<img src="./Images/HWV2.1_Image_Cropped.jpg" style="width: 300px;">|
+<img src="./Images/HWV2.1_CAD.png"  width="300"><br>|<img src="./Images/HWV2.1_Image_Cropped.jpg"  width="300">|
  
 
 
@@ -40,7 +40,7 @@ CAD Image       |    Actual Image     |
 
 CAD Image       |    Actual Image     
 :---------------:|:---------------------:
-<img src="./Images/HW2.3CAD.png" style="width: 300px;"><br>|<img src="./Images/HWVer2.3Image.jpg" style="width: 300px;">
+<img src="./Images/HW2.3CAD.png"  width="300"><br>|<img src="./Images/HWVer2.3Image.jpg"  width="300">
  
 
 
@@ -59,7 +59,7 @@ CAD Image       |    Actual Image
 
 CAD Image       |    Actual Image     |         Bare                |
 :---------------:|:---------------------:|:---------------------:
-<img src="./Images/CAD3.1.png"  width="300""><br>|<img src="./Images/Image_of_3.1.jpg" width="300">|<img src="./Images/CAD3.1_Bare.png"  width="300">|
+<img src="./Images/CAD3.1.png"  width="300"><br>|<img src="./Images/Image_of_3.1.jpg" width="300">|<img src="./Images/CAD3.1_Bare.png"  width="300">|
  
 
 
