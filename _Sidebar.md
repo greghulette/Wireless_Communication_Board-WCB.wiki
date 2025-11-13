@@ -4,61 +4,61 @@
 
 ### Getting Started
 - [Quick Start](Getting-Started)
-- [Hardware Setup](Hardware-Versions.md)
-- [Firmware Install](Firmware-Installation.md)
-- [Configuration](Configuration-Guide.md)
+- [Hardware Setup](Hardware-Versions)
+- [Firmware Install](Firmware-Installation)
+- [Configuration](Configuration-Guide)
 
 ---
 
 ### Commands
-- [Command Reference](Command-Reference.md)
-- [Command Syntax](Command-Syntax.md)
-- [Stored Commands](Stored-Commands.md)
+- [Command Reference](Command-Reference)
+- [Command Syntax](Command-Syntax)
+- [Stored Commands](Stored-Commands)
 - [Timer Commands](Timer-Commands)
 
 ---
 
 ### Communication
-- [Serial Ports](Serial-Communication.md)
-- [ESP-NOW Wireless](ESP-NOW-Communication.md)
-- [Multi-Board Setup](Multi-Board-Setup.md)
+- [Serial Ports](Serial-Communication)
+- [ESP-NOW Wireless](ESP-NOW-Communication)
+- [Multi-Board Setup](Multi-Board-Setup)
 
 ---
 
 ### Advanced Features
-- [PWM Passthrough](PWM-Passthrough.md)
-- [Kyber Support](Kyber-Support.md)
-- [Maestro Control](Maestro-Control.md)
+- [PWM Passthrough](PWM-Passthrough)
+- [Kyber Support](Kyber-Support)
+- [Maestro Control](Maestro-Control)
 
 ---
 
 ### Hardware
-- [Hardware Versions](Hardware-Versions.md)
-- [Pin Maps](Pin-Maps.md)
-- [Power](Power-Requirements.md)
-- [Dimensions](Dimensions.md)
+- [Hardware Versions](Hardware-Versions)
+- [Pin Maps](Pin-Maps)
+- [Power](Power-Requirements)
+- [Dimensions](Dimensions)
 
 ---
 
 ### Integration
-- [Stealth Controller](Stealth-Integration.md)
-- [Network Design](Network-Design.md)
+- [Stealth Controller](Stealth-Integration)
+- [Network Design](Network-Design)
 
 ---
 
 ### Support
-- [Troubleshooting](Troubleshooting.md)
-- [Debug Mode](Debug-Mode.md)
-- [FAQ](FAQ.md)
-- [Factory Reset](Factory-Reset.md)
+- [Troubleshooting](Troubleshooting)
+- [Debug Mode](Debug-Mode)
+- [FAQ](FAQ)
+- [Factory Reset](Factory-Reset)
 
 ---
 
 ### Reference
-- [Tech Specs](Technical-Specifications.md)
-- [Code Examples](Code-Examples.md)
-- [Changelog](Changelog.md)
+- [Tech Specs](Technical-Specifications)
+- [Code Examples](Code-Examples)
+- [Changelog](Changelog)
 
 ---
 
-**[📦 Ordering](Ordering.md)**
+**[📦 Ordering](Ordering)**
