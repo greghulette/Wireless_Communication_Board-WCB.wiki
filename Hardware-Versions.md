@@ -59,7 +59,7 @@ CAD Image       |    Actual Image
 
 CAD Image       |    Actual Image     |         Bare                |
 :---------------:|:---------------------:|:---------------------:
-<img src="./Images/CAD3.1.png" style="width: 300px;"><br>|<img src="./Images/Image_of_3.1.jpg" style="width: 300px;">|<img src="./Images/CAD3.1_Bare.png" style="width:300px;">|
+<img src="./Images/CAD3.1.png"  width="300""><br>|<img src="./Images/Image_of_3.1.jpg" width="300">|<img src="./Images/CAD3.1_Bare.png"  width="300">|
  
 
 
