@@ -1,5 +1,6 @@
-<h1 style="display:inline; height: 75px; font-size:51px;">![WCB Logo](./Images/r2logo.png?s=75)
-Wireless Communication Board (WCB) Wiki</h1>
+# Wireless Communication Board (WCB) Wiki
+
+<img src="./Images/r2logo.png" width="100">
 
 **Current Software Version:** 5.3_122034RNOV2025
 
@@ -13,7 +14,7 @@ New to WCB? Start here:
 1. **[Overview of the WCB's](Overview)** - Theory and concepts behind the WCBs.
 2. **[Getting Started](Getting-Started)** - Hardware setup and first configuration
 3. **[Configuration Guide](Configuration-Guide.md)** - Setting up your WCB system
-4. **[Command Reference](Command-Reference.md)** - Complete command list
+. **[Command Reference](Command-Reference.md)** - Complete command list
 
 
 ---
