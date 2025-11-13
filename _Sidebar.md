@@ -1,67 +1,64 @@
-## WCB Documentation
-
-**[[🏠 Home](https://claude.ai/chat/Home)](Home)**
+**[🏠 Home](Home.md)**
 
 ---
 
-### 🚀 Getting Started
-- [[Hardware Setup](https://claude.ai/chat/Hardware-Setup)](Hardware-Setup)
-- [[Firmware Installation](https://claude.ai/chat/Firmware-Installation)](Firmware-Installation)
-- [[Initial Configuration](https://claude.ai/chat/Initial-Configuration)](Initial-Configuration)
-- [[First Commands](https://claude.ai/chat/First-Commands)](First-Commands)
+### Getting Started
+- [Quick Start](Getting-Started.md)
+- [Hardware Setup](Hardware-Versions.md)
+- [Firmware Install](Firmware-Installation.md)
+- [Configuration](Configuration-Guide.md)
 
 ---
 
-### 📖 Core Features
-- [[Serial Communication](https://claude.ai/chat/Serial-Communication)](Serial-Communication)
-- [[ESP-NOW Wireless](https://claude.ai/chat/ESP-NOW-Communication)](ESP-NOW-Communication)
-- [[Stored Commands](https://claude.ai/chat/Stored-Commands)](Stored-Commands)
-- [[Timer Commands](https://claude.ai/chat/Timer-Commands)](Timer-Commands)
+### Commands
+- [Command Reference](Command-Reference.md)
+- [Command Syntax](Command-Syntax.md)
+- [Stored Commands](Stored-Commands.md)
+- [Timer Commands](Timer-Commands.md)
 
 ---
 
-### ⚡ Advanced Features
-- [[PWM Passthrough](https://claude.ai/chat/PWM-Passthrough)](PWM-Passthrough)
-- [[Kyber Support](https://claude.ai/chat/Kyber-Support)](Kyber-Support)
-- [[Maestro Control](https://claude.ai/chat/Maestro-Control)](Maestro-Control)
+### Communication
+- [Serial Ports](Serial-Communication.md)
+- [ESP-NOW Wireless](ESP-NOW-Communication.md)
+- [Multi-Board Setup](Multi-Board-Setup.md)
 
 ---
 
-### 🔧 Hardware
-- [[Hardware Versions](https://claude.ai/chat/Hardware-Versions)](Hardware-Versions)
-- [[Pin Maps](https://claude.ai/chat/Pin-Maps)](Pin-Maps)
-- [[Power Requirements](https://claude.ai/chat/Power-Requirements)](Power-Requirements)
-- [[Dimensions](https://claude.ai/chat/Dimensions)](Dimensions)
+### Advanced Features
+- [PWM Passthrough](PWM-Passthrough.md)
+- [Kyber Support](Kyber-Support.md)
+- [Maestro Control](Maestro-Control.md)
 
 ---
 
-### 🎓 Guides
-- [[Stealth Controller](https://claude.ai/chat/Stealth-Controller-Setup)](Stealth-Controller-Setup)
-- [[FrSky RC Integration](https://claude.ai/chat/FrSky-RC-Integration)](FrSky-RC-Integration)
-- [[Multi-Board Config](https://claude.ai/chat/Multi-Board-Configuration)](Multi-Board-Configuration)
+### Hardware
+- [Hardware Versions](Hardware-Versions.md)
+- [Pin Maps](Pin-Maps.md)
+- [Power](Power-Requirements.md)
+- [Dimensions](Dimensions.md)
 
 ---
 
-### 📋 Reference
-- [[Command Reference](https://claude.ai/chat/Command-Reference)](Command-Reference)
-- [[Command Syntax](https://claude.ai/chat/Command-Syntax)](Command-Syntax)
-- [[Examples](https://claude.ai/chat/Examples)](Examples)
-- [[Technical Specs](https://claude.ai/chat/Technical-Specifications)](Technical-Specifications)
+### Integration
+- [Stealth Controller](Stealth-Integration.md)
+- [Network Design](Network-Design.md)
 
 ---
 
-### 🆘 Help
-- [[Troubleshooting](https://claude.ai/chat/Troubleshooting)](Troubleshooting)
-- [[FAQ](https://claude.ai/chat/FAQ)](FAQ)
-- [[Debug Mode](https://claude.ai/chat/Debug-Mode)](Debug-Mode)
+### Support
+- [Troubleshooting](Troubleshooting.md)
+- [Debug Mode](Debug-Mode.md)
+- [FAQ](FAQ.md)
+- [Factory Reset](Factory-Reset.md)
 
 ---
 
-### 🔗 Links
-- [[GitHub Repo](https://github.com/greghulette/Wireless_Communication_Board-WCB)](https://github.com/greghulette/Wireless_Communication_Board-WCB)
-- [[Astromech Forum](https://astromech.net/forums/showthread.php?44271)](https://astromech.net/forums/showthread.php?44271)
-- [[Report Issue](https://github.com/greghulette/Wireless_Communication_Board-WCB/issues)](https://github.com/greghulette/Wireless_Communication_Board-WCB/issues)
+### Reference
+- [Tech Specs](Technical-Specifications.md)
+- [Code Examples](Code-Examples.md)
+- [Changelog](Changelog.md)
 
 ---
 
-**Version:** 5.2
+**[📦 Ordering](Ordering.md)**
