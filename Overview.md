@@ -10,4 +10,4 @@
 
 While these boards don't control any components within R2, it does allow for the efficient communication of all other microcontrollers.  These boards also allow you to have multiple serially connected devices to communicate with each other directly and bi-directionally. The serially connected devices can communicate to other serial devices connected to the same WCB, or devices connected to remote WCBs. This is accomplished by adding up to 6 characters to your string that you send to the remote device.
 
-**[🏠 Home](Home)**
+**Navigation:**  [Home](Home) |[ Getting Started →](Getting-Started) | 
