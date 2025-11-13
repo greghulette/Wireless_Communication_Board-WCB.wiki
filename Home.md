@@ -1,4 +1,5 @@
-<h1 style="display:inline; height: 75px; font-size:51px;"><img src="./Images/r2logo.png" style="height: 75px; display: inline; align=center;">Wireless Communication Board (WCB) Wiki</h1>
+<h1 style="display:inline; height: 75px; font-size:51px;">![WCB Logo](./Images/r2logo.png?s=75)
+Wireless Communication Board (WCB) Wiki</h1>
 
 **Current Software Version:** 5.3_122034RNOV2025
 
@@ -10,9 +11,10 @@ Welcome to the Wireless Communication Board documentation! The WCB is an ESP32-b
 
 New to WCB? Start here:
 1. **[Overview of the WCB's](Overview)** - Theory and concepts behind the WCBs.
-1. **[Getting Started](Getting-Started)** - Hardware setup and first configuration
-2. **[Command Reference](Command-Reference.md)** - Complete command list
+2. **[Getting Started](Getting-Started)** - Hardware setup and first configuration
 3. **[Configuration Guide](Configuration-Guide.md)** - Setting up your WCB system
+4. **[Command Reference](Command-Reference.md)** - Complete command list
+
 
 ---
 
