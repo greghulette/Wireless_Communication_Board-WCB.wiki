@@ -1,6 +1,6 @@
-# Wireless Communication Board (WCB) Wiki <img src="./Images/r2logo.png" width="100">
+# Wireless Communication Board (WCB) Wiki
 
-
+<img src="./Images/r2logo.png" width="100">
 
 **Current Software Version:** 5.3_122034RNOV2025
 
