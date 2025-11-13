@@ -14,7 +14,7 @@
 - [Command Reference](Command-Reference.md)
 - [Command Syntax](Command-Syntax.md)
 - [Stored Commands](Stored-Commands.md)
-- [Timer Commands](Timer-Commands.md)
+- [Timer Commands](Timer-Commands)
 
 ---
 
