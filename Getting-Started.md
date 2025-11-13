@@ -30,6 +30,9 @@
 <p><strong>Windows:</strong></p>
 <ol>
 <li>Download CP2102N driver from Silicon Labs</li>
+- **CP2102N Driver** (Required for many ESP32 boards)
+
+  - Download: [Silicon Labs CP2102N Driver](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers)
 <li>Run installer</li>
 <li>Restart computer</li>
 <li>Verify in Device Manager under "Ports (COM &amp; LPT)"</li>
@@ -46,7 +49,7 @@
 <li>Usually works out of the box</li>
 <li>If needed: <code>sudo apt-get install brltty</code></li>
 </ul>
-<p><strong><a href="https://claude.ai/chat/Hardware-Setup#drivers">📖 Detailed driver installation</a></strong></p>
+<p><strong><a href="">📖 Detailed driver installation</a></strong></p>
 <hr>
 <h3>Step 2: Install Arduino IDE and Libraries</h3>
 <p><strong>Install Arduino IDE:</strong></p>
