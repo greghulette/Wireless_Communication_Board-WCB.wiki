@@ -1,0 +1,346 @@
+# Command Reference
+
+Complete reference for all WCB commands. Commands are organized into two categories: **Local Function Commands** (board configuration) and **Command Character Commands** (data transfer and execution).
+
+---
+
+## Table of Contents
+- [Local Function Commands (?COMMANDS)](#local-function-commands)
+- [Command Character Commands (;COMMANDS)](#command-character-commands)
+- [Quick Reference](#quick-reference)
+- [Common Combinations](#common-combinations)
+- [Command Syntax Rules](#command-syntax-rules)
+
+---
+
+## Local Function Commands
+
+These commands configure the WCB itself. They start with `?` (configurable).
+
+### Configuration & Status
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?CONFIG` | Display all current settings | `?CONFIG` |
+| `?REBOOT` | Reboot the WCB | `?REBOOT` |
+| `?WCB_ERASE` | Factory reset - erase all settings | `?WCB_ERASE` |
+
+### Debug & Monitoring
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?DON` | Enable debug mode | `?DON` |
+| `?DOFF` | Disable debug mode | `?DOFF` |
+| `?STOP` | Stop running timer sequence | `?STOP` |
+
+### Board Identity
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?WCBx` | Set WCB number (1-8) | `?WCB2` |
+| `?WCBQx` | Set total WCBs in system | `?WCBQ3` |
+| `?HWx` | Set hardware version | `?HW24` |
+
+**Valid HW Versions:** `1` (v1.0), `21` (v2.1), `23` (v2.3), `24` (v2.4), `31` (v3.1)
+
+### Network Configuration
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?EPASSxxxx` | Set ESP-NOW password | `?EPASSsecure123` |
+| `?M2xx` | Set 2nd MAC octet (hex) | `?M222` |
+| `?M3xx` | Set 3rd MAC octet (hex) | `?M333` |
+
+> **⚠️ Important:** All WCBs in the same network must have matching EPASS, M2, and M3 values!
+
+### Serial Port Configuration
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?Sx0` or `?Sx1` | Disable/Enable broadcast for Serial x | `?S30` |
+| `?SxBAUD` | Set baud rate for Serial x | `?S1115200` |
+
+**Valid Baud Rates:** 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
+
+### Stored Commands
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?CSkey,value` | Store command with key | `?CSwave,;M11` |
+| `?CEkey` | Erase stored command | `?CEwave` |
+| `?CCLEAR` | Clear all stored commands | `?CCLEAR` |
+
+### PWM Passthrough
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?PMSx,outputs` | Map PWM input to outputs | `?PMS5,S3,W2S3` |
+| `?PMRx` | Remove PWM mapping | `?PMR5` |
+| `?PLIST` | List all PWM mappings | `?PLIST` |
+| `?PCLEAR` | Clear all PWM mappings | `?PCLEAR` |
+| `?POx` | Manually set port as PWM output | `?PO3` |
+| `?PXx` | Remove port from PWM output | `?PX3` |
+
+### Kyber Integration
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?KYBER_LOCAL` | Enable Kyber connected locally | `?KYBER_LOCAL` |
+| `?KYBER_REMOTE` | Enable Kyber on remote board | `?KYBER_REMOTE` |
+| `?KYBER_CLEAR` | Clear Kyber settings | `?KYBER_CLEAR` |
+
+### Maestro Support
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?MAESTRO_ENABLE` | Set Serial1 to 57600 for Maestro | `?MAESTRO_ENABLE` |
+| `?MAESTRO_DISABLE` | Restore Serial1 baud rate | `?MAESTRO_DISABLE` |
+
+### Command Character Customization
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?LFx` | Set Local Function character | `?LF!` |
+| `?CCx` | Set Command Character | `?CC:` |
+| `?Dx` | Set delimiter character | `?D&` |
+
+---
+
+## Command Character Commands
+
+These commands execute actions and transfer data. They start with `;` (configurable).
+
+### Serial Communication
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;Sxmessage` | Send to Serial port x (1-5) | `;S1:PP100` |
+| `message` | Broadcast to all ports | `:PP100` |
+
+**Examples:**
+```
+;S1Hello          → Send "Hello" to Serial1
+;S4:PS1           → Send ":PS1" to Serial4
+Test123           → Broadcast "Test123" to all ports
+```
+
+### WCB-to-WCB Communication
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;Wxmessage` | Send to WCB x (1-8) | `;W2;S1Hello` |
+| `;Wx;Symessage` | Send to WCB x, Serial y | `;W3;S4:PP100` |
+
+**Examples:**
+```
+;W2;S1Test        → Send "Test" to WCB2's Serial1
+;W3;S4:PP100      → Send ":PP100" to WCB3's Serial4
+```
+
+### Stored Command Recall
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;Ckey` | Recall stored command | `;Cwave` |
+
+### Timer Commands
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;Tdelay,cmd` | Execute after delay (ms) | `;T5000,;S1Test` |
+
+**Examples:**
+```
+;T2000,;S1Hello              → Wait 2 sec, send "Hello"
+;S1:PS1^;T1000^;S1:PS2       → Send :PS1, wait 1 sec, send :PS2
+```
+
+See **[Timer Commands](Timer-Commands)** for detailed information.
+
+### Maestro Control
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;Mxyy` | Trigger Maestro x, sequence yy | `;M11` |
+
+**Maestro ID Options:**
+- `0` = Broadcast to all Maestros
+- `1-8` = Specific Maestro (must match WCB number)
+- `9` = Local Maestro only
+
+**Examples:**
+```
+;M11              → Maestro 1, sequence 1
+;M05              → All Maestros, sequence 5
+;M91              → Local Maestro, sequence 1
+```
+
+---
+
+## Quick Reference
+
+### First Time Setup
+```
+?HW24                  // Set hardware version
+?WCB1                  // Set as WCB #1
+?WCBQ3                 // 3 boards in system
+?EPASSsecure123        // ESP-NOW password
+?M222                  // MAC octet 2
+?M333                  // MAC octet 3
+?REBOOT                // Reboot to apply
+```
+
+### Common Tasks
+```
+?CONFIG                // View all settings
+?DON                   // Enable debugging
+;S1Test                // Test Serial1
+;W2;S1Hello            // Test WCB2 Serial1
+?CStest,;M11           // Store command
+;Ctest                 // Recall command
+```
+
+### PWM Setup
+```
+?PMS5,S3               // Map PWM Serial5→Serial3
+?PMS5,S3,W2S3          // Local + remote output
+?PLIST                 // View mappings
+?PMR5                  // Remove mapping
+```
+
+### Chained Commands
+```
+;S1:PS1^;S2:PS2^;S3:PS3                    // Multiple serial ports
+;W1;S1:PH^;W2;S1:PH^;W3;S1:PH              // Multiple boards
+;M11^;T2000^;M12^;T3000^;M13               // Timed sequence
+```
+
+---
+
+## Common Combinations
+
+### Test Communication
+```
+?CONFIG                // Check settings
+;S1Test                // Test local serial
+;W2Test                // Test remote board
+```
+
+### Setup New Board
+```
+?HW24^?WCB1^?WCBQ1^?EPASS test^?M222^?M333^?REBOOT
+```
+
+### Configure Serial Ports
+```
+?S1115200              // Set Serial1 to 115200
+?S31                   // Enable Serial3 broadcast
+?S40                   // Disable Serial4 broadcast
+```
+
+### Complex Animation
+```
+?CSanimation,;S1:PS1^;T1000^;S1:PS2^;T1000^;S1:PS3
+;Canimation
+```
+
+---
+
+## Command Syntax Rules
+
+### General Rules
+
+1. **Case Sensitivity:**
+   - Local function identifier: Case insensitive (`?config` = `?CONFIG`)
+   - Command values: Case sensitive (`?HW24` ≠ `?hw24`)
+
+2. **No Spaces:**
+   - Commands: `?WCB2` ✅  `?WCB 2` ❌
+   - Messages can have spaces: `;S1Hello World` ✅
+
+3. **Command Termination:**
+   - All commands end with carriage return (`\r`)
+   - Automatically added by serial terminal
+
+4. **Chaining:**
+   - Use `^` (default delimiter) between commands
+   - Example: `;S1Test^;S2Test^;S3Test`
+
+5. **Comments:**
+   - Use `***` in stored commands only
+   - Example: `?CStest,;M11^***Wave sequence^;S1:PS1`
+
+### Character Limits
+
+| Item | Limit | Notes |
+|------|-------|-------|
+| Single command | 200 chars | Including all syntax |
+| Stored command value | 200 chars | Per stored command |
+| Key name | 15 chars | NVS limitation |
+| ESP-NOW message | 200 chars | Wireless transmission |
+
+### Valid Characters
+
+**For identifiers (keys, names):**
+- A-Z, a-z, 0-9
+- No spaces or special characters
+
+**For messages:**
+- Any printable ASCII characters
+- Including spaces and punctuation
+
+---
+
+## Examples by Category
+
+### Configuration Examples
+```
+?HW24                  // Hardware version
+?WCB2                  // Board number
+?WCBQ4                 // Total boards
+?EPASSmy_password      // ESP-NOW password
+?M2AB                  // MAC octet 2
+?M3CD                  // MAC octet 3
+```
+
+### Serial Examples
+```
+;S1Test                // Send to Serial1
+;S4:PP100              // Servo command
+;S2#SD0                // Sound command
+```
+
+### WCB Examples
+```
+;W2Hello               // Send to WCB2
+;W3;S1Test             // WCB3 Serial1
+;W1;S4:PP50            // WCB1 Serial4
+```
+
+### Chained Examples
+```
+;S1:PS1^;S2:PS2                    // Two serial ports
+;W2:S1A^;W3:S1B                    // Two boards
+;M11^;T2000^;M12                   // With timer
+```
+
+### Stored Command Examples
+```
+?CSwave,;M11                       // Simple command
+?CSseq,;M11^;T2000^;S1:PS1         // With timer
+?CStest,;S1:PS1^***Frame 1^;S1:PS2 // With comment
+```
+
+---
+
+## Related Topics
+
+- **[Command Syntax](Command-Syntax)** - Detailed syntax rules and parsing
+- **[Stored Commands](Stored-Commands)** - Creating and managing stored commands
+- **[Timer Commands](Timer-Commands)** - Time-based command execution
+- **[Serial Communication](Serial-Communication)** - Using serial ports
+- **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless messaging
+
+---
+
+**Navigation:** [Home](Home) | [Command Syntax →](Command-Syntax)
