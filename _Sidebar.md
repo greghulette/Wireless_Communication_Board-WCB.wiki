@@ -3,8 +3,8 @@
 ---
 
 ### Getting Started
+- [Hardware Versions](Hardware-Versions)
 - [Quick Start](Getting-Started)
-- [Hardware Setup](Hardware-Versions)
 - [Firmware Install](Firmware-Installation)
 - [Configuration](Configuration-Guide)
 
