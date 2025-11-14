@@ -31,7 +31,9 @@ These commands configure the WCB itself. They start with `?` (configurable).
 |---------|-------------|---------|
 | `?DON` | Enable debug mode | `?DON` |
 | `?DOFF` | Disable debug mode | `?DOFF` |
-| `?STOP` | Stop running timer sequence | `?STOP` |
+| `?DKON` | Enable Kyber debug mode | `?DKON` |
+| `?DKOFF` | Disable Kyber debug mode | `?DKOFF` |
+
 
 ### Board Identity
 
@@ -41,7 +43,7 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?WCBQx` | Set total WCBs in system | `?WCBQ3` |
 | `?HWx` | Set hardware version | `?HW24` |
 
-**Valid HW Versions:** `1` (v1.0), `21` (v2.1), `23` (v2.3), `24` (v2.4), `31` (v3.1)
+**Valid HW Versions:** `1` (v1.0), `21` (v2.1), `23` (v2.3), `24` (v2.4), `32` (v3.2)
 
 ### Network Configuration
 
@@ -148,6 +150,7 @@ Test123           → Broadcast "Test123" to all ports
 | Command | Description | Example |
 |---------|-------------|---------|
 | `;Tdelay,cmd` | Execute after delay (ms) | `;T5000,;S1Test` |
+| `?STOP` | Stop running timer sequence | `?STOP` |
 
 **Examples:**
 ```
@@ -275,7 +278,7 @@ See **[Timer Commands](Timer-Commands)** for detailed information.
 | Item | Limit | Notes |
 |------|-------|-------|
 | Single command | 200 chars | Including all syntax |
-| Stored command value | 200 chars | Per stored command |
+| Stored command value | 2000 chars | Per stored command |
 | Key name | 15 chars | NVS limitation |
 | ESP-NOW message | 200 chars | Wireless transmission |
 
@@ -335,7 +338,6 @@ See **[Timer Commands](Timer-Commands)** for detailed information.
 
 ## Related Topics
 
-- **[Command Syntax](Command-Syntax)** - Detailed syntax rules and parsing
 - **[Stored Commands](Stored-Commands)** - Creating and managing stored commands
 - **[Timer Commands](Timer-Commands)** - Time-based command execution
 - **[Serial Communication](Serial-Communication)** - Using serial ports
@@ -343,4 +345,4 @@ See **[Timer Commands](Timer-Commands)** for detailed information.
 
 ---
 
-**Navigation:** [Home](Home) | [Command Syntax →](Command-Syntax)
+**Navigation:** [Configuratoin Guide](Configuration-Guide)|[Home](Home) | [Serial Communications →](Serial-Communication)

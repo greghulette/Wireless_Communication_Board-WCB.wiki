@@ -20,30 +20,48 @@ The WCB provides comprehensive support for Kyber integration, enabling both Marc
 
 ### What is Kyber?
 
-Kyber is a controller board that bridges MarcDuino-style commands with Pololu Maestro servo controllers, enabling easier integration in droid projects.
+The Kyber Control System is an RC control expansion board designed specifically for droid builders. It adds multiple programmable buttons to any sBus-capable RC receiver (like FrSky transmitters), allowing builders to trigger sounds, animations, and servo sequences directly from their RC controller.
+
+**Key capabilities:**
+- Expands standard RC receivers with additional button inputs
+- Integrates with Pololu Maestro servo controllers
+- Works with MarcDuino animatronic controllers
+- Provides serial communication interfaces for droid hardware
 
 ### WCB Kyber Support Features
 
-- ✅ **MarcDuino serial commands** - Default support, no configuration needed
-- ✅ **Maestro communication** - Direct pass-through for servo control
-- ✅ **Low-latency forwarding** - Dedicated FreeRTOS task for minimal delay
-- ✅ **Two modes** - Local (Kyber + Maestro on same board) or Remote (Maestro only)
+The WCB acts as a communication hub for Kyber-based systems:
+
+- ✅ **MarcDuino serial commands** - Routes commands from Kyber's MarcDuino port
+- ✅ **Maestro communication forwarding** - Bridges Kyber's Maestro port to physical Maestro controller
+- ✅ **Low-latency serial forwarding** - Dedicated FreeRTOS task for minimal delay
+- ✅ **Two modes** - Local (Kyber + Maestro on same WCB) or Remote (Maestro on different WCB)
 - ✅ **Automatic port reservation** - Serial1 and Serial2 protected from conflicts
 - ✅ **Transparent bridging** - Raw data forwarding maintains protocol integrity
+- ✅ **Wireless Maestro control** - ESP-NOW enables remote Maestro operation
 
 ### Important Notes
 
 > **⚠️ ESP-NOW Required:** Kyber support requires ESP-NOW to be enabled. It does not work in serial-only mode.
 
-> **📝 Port Reservation:** When Kyber is enabled, Serial1 and Serial2 are reserved and cannot be used for PWM or normal serial communication.
+> **📝 Port Reservation:** When Kyber Local is enabled, Serial1 and Serial2 are reserved and cannot be used for PWM or normal serial communication.  When Kyber Remote is enabled, Serial1 is reserved and cannot be used for PWM or normal serial communication.
 
 ---
 
 ## Kyber Modes
+The WCB can handle the Kyber Serial strings by default and no further configuration is necessary.  If you want to utilize the Maestro capability of the Kyber through the WCB, please proceed.
 
 ### Kyber Local Mode
 
-**Use when:** Kyber and Maestro are both connected to the same WCB
+**Use when:** Kyber Control System and Maestro are both connected to the same WCB
+
+**How it works:**
+- Kyber Control System reads RC receiver via sBus
+- Kyber processes button presses and generates commands
+- Kyber outputs MarcDuino commands via its MarcDuino serial port 
+- Kyber outputs Maestro commands via its Maestro serial port
+- WCB forwards data between Kyber's Maestro port (WCB's Serial2) and physical Maestro (WCB's Serial1)
+- WCB also handles MarcDuino commands from Kyber on Serial3-5 (Handled by default WCB setup)
 
 **Configuration:**
 ```
@@ -51,15 +69,15 @@ Kyber is a controller board that bridges MarcDuino-style commands with Pololu Ma
 ```
 
 **Connections:**
-- Kyber Maestro port → WCB Serial2
-- Maestro → WCB Serial1
-- Kyber MarcDuino port → Any other serial port (3-5)
+- **Kyber Maestro port** → WCB Serial2
+- **Physical Maestro controller** → WCB Serial1  
+- **Kyber MarcDuino port** → WCB Serial3-5 (your choice)
+- **RC Receiver sBus** → Kyber sBus input
 
-**How it works:**
-- Bidirectional forwarding between Serial1 ↔ Serial2
-- Data flows: Kyber → Serial2 → Serial1 → Maestro
-- Responses flow: Maestro → Serial1 → Serial2 → Kyber
-- MarcDuino commands work on any remaining port
+**Data flow:**
+- RC Buttons → Kyber → Serial2 → WCB → Serial1 → Maestro (servo control)
+- Maestro responses → Serial1 → WCB → Serial2 → Kyber
+- RC Buttons → Kyber MarcDuino port → WCB Serial3-5 → Other devices
 
 **Boot message:**
 ```
@@ -71,7 +89,14 @@ Kyber_Local Task Created
 
 ### Kyber Remote Mode
 
-**Use when:** Kyber on one board, Maestro on another board
+**Use when:** Kyber Control System on one WCB, Maestro on a different WCB (e.g., Kyber in body, Maestro in dome)
+
+**How it works:**
+- Kyber Control System reads RC receiver via sBus
+- Kyber processes button presses and generates commands
+- WCB with Kyber forwards Maestro commands via ESP-NOW to remote WCB
+- Remote WCB outputs commands to physical Maestro
+- Enables wireless servo control without physical connection between sections
 
 **Configuration:**
 ```
@@ -79,17 +104,16 @@ Kyber_Local Task Created
 ```
 
 **Connections:**
-- WCB with Kyber: Kyber Maestro port → Serial2
-- WCB with Maestro: Maestro → Serial1
-- Kyber MarcDuino port → Any serial port on Kyber's WCB
 
-**How it works:**
-- Kyber board forwards Serial2 via ESP-NOW to remote boards
-- Remote board outputs to Serial1 (Maestro)
-- Maestro responses return via ESP-NOW if needed
-- MarcDuino commands work on any remaining port
+**Remote WCB with Maestro:**
+- Physical Maestro → WCB Serial1
 
-**Boot message (Kyber board):**
+**Data flow:**
+```
+RC Buttons → Kyber → WCB Serial2 → ESP-NOW → Remote WCB Serial1 → Maestro
+```
+
+**Boot message (on Remote WCB):**
 ```
 Kyber is Remote
 Kyber_Remote Task Created
@@ -115,21 +139,37 @@ Kyber_Remote Task Created
 
 ### Kyber Local Setup
 
-**Wiring diagram:**
+**Complete System Architecture:**
 
 ```
 ┌─────────────────────────────────────┐
+│      RC Transmitter (in hand)       │
+│          FrSky/sBus capable         │
+└──────────────┬──────────────────────┘
+               │ sBus signal
+               ↓
+┌─────────────────────────────────────┐
+│     Kyber Control System Board      │
+│   (RC Expansion - Button Mapper)    │
+│                                      │
+│  Maestro Port → WCB Serial2          │
+│  MarcDuino Port → WCB Serial3-5      │
+└─────────────────────────────────────┘
+               ↓
+┌─────────────────────────────────────┐
 │           WCB Board                  │
+│    (Communication Hub)               │
 │                                      │
-│  Serial1 TX ──────────────> Maestro │
-│  Serial1 RX <────────────── Maestro │
+│  Serial1 ↔ Maestro Controller       │
+│  Serial2 ↔ Kyber Maestro Port       │
+│  Serial3-5 ↔ Kyber MarcDuino/Other  │
+└─────────────────────────────────────┘
+               ↓
+┌─────────────────────────────────────┐
+│     Pololu Maestro Controller       │
+│       (Servo Controller)             │
 │                                      │
-│  Serial2 TX ──────────────> Kyber   │
-│  Serial2 RX <────────────── Kyber   │
-│        (Maestro Port)                │
-│                                      │
-│  Serial3-5  <─────────────> Kyber   │
-│        (MarcDuino Port)              │
+│  Controls servos for panels, etc.   │
 └─────────────────────────────────────┘
 ```
 
@@ -137,11 +177,12 @@ Kyber_Remote Task Created
 
 | From | To | Notes |
 |------|-----|-------|
-| WCB Serial1 TX | Maestro RX | Baud: 57600 or 115200 |
-| WCB Serial1 RX | Maestro TX | |
-| WCB Serial2 TX | Kyber Maestro RX | Baud: 115200 |
-| WCB Serial2 RX | Kyber Maestro TX | |
-| WCB Serial3-5 | Kyber MarcDuino | Baud: 9600 typical |
+| RC Receiver sBus | Kyber sBus input | FrSky or compatible |
+| Kyber Maestro TX | WCB Serial2 RX | Baud: 115200 or 57600 |
+| Kyber Maestro RX | WCB Serial2 TX | Baud: 115200 or 57600 |
+| WCB Serial1 TX | Maestro RX | Baud: 115200 or 57600 |
+| WCB Serial1 RX | Maestro TX | For future bidirectional |
+| Kyber MarcDuino | WCB Serial3-5 | Baud: 9600 typical |
 
 > **⚠️ TX → RX, RX → TX:** Remember TX from one device connects to RX of the other!
 
@@ -187,7 +228,7 @@ For Serial2 (Kyber Maestro port):
 ?S2115200
 ```
 
-> **📝 Note:** Maestro can use 57600 or 115200. Check your Maestro configuration.
+> **📝 Note:** Maestro can use 57600 or 115200. Check your Maestro configuration.  Traditionally, it has used 57600, but newwer versions coming out in the future will use 115200, so please ensure you are setting the correct value.
 
 **Step 2: Enable Kyber Mode**
 

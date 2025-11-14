@@ -30,7 +30,7 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 - ✅ **Persistent storage** - Survives reboots and firmware updates
 - ✅ **Simple recall** - Execute with `;Ckey` command
-- ✅ **200 character limit** - Per stored command
+- ✅ **2000 character limit** - Per stored command
 - ✅ **Unlimited storage** - Limited only by NVS space
 - ✅ **Comment support** - Document your sequences with `***`
 - ✅ **Chainable** - Stored commands can call other stored commands
@@ -703,10 +703,9 @@ Trigger: `;Cstate1` starts the cycle
 
 - **[Command Reference](Command-Reference)** - All storage commands
 - **[Timer Commands](Timer-Commands)** - Using timers in stored commands
-- **[Command Syntax](Command-Syntax)** - Understanding command format
 - **[Maestro Control](Maestro-Control)** - Storing Maestro sequences
 - **[Stealth Integration](Stealth-Integration)** - Using with Stealth controller
 
 ---
 
-**Navigation:** [← Maestro Control](Maestro-Control) | [Home](Home) | [Serial Communication →](Serial-Communication)
+**Navigation:** [← ESP-NOW Communication](ESP-NOW-Communication) | [Home](Home) | [Kyber Support →](Kyber-Support)
