@@ -612,7 +612,7 @@ Keys:
 
 **Solutions:**
 - ✅ Check key name is ≤15 characters
-- ✅ Verify value is ≤200 characters
+- ✅ Verify value is ≤2000 characters
 - ✅ NVS may be full: clear old commands
 - ✅ Try `?WCB_ERASE` if NVS corrupted
 - ✅ Check for special characters in key

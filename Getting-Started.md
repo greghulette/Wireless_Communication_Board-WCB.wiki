@@ -214,9 +214,9 @@ git clone https://github.com/greghulette/Wireless_Communication_Board-WCB.git
 
 ---
 
-## Next Steps
+## Next Steps Configure Your WCB
 
-##  Configure Your WCB
+
 
 
 

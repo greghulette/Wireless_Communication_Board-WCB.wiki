@@ -569,4 +569,4 @@ TestBroadcast
 
 ---
 
-**Navigation:** [← Stored Commands](Stored-Commands) | [Home](Home) | [ESP-NOW Communication →](ESP-NOW-Communication)
+**Navigation:** [← Configuration Guide](Configuration-Guide) | [Home](Home) | [ESP-NOW Communication →](ESP-NOW-Communication)
