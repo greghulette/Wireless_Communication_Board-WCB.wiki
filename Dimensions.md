@@ -43,7 +43,7 @@ Each WCB version has different physical characteristics based on the base board 
 
 **Based on LilyGo T7 V1.5 ESP32 Development Board**
 
-![Version 1.0 Dimensions](/Images/DimensionsV1.0.png)
+![Version 1.0 Dimensions](./Images/DimensionsV1.0.png)
 
 | Measurement | Value |
 |-------------|-------|
@@ -100,7 +100,7 @@ Each WCB version has different physical characteristics based on the base board 
 
 **Custom WCB PCB Design**
 
-![Version 2.1 Dimensions](/Images/DimensionsV2.1.png)
+![Version 2.1 Dimensions](./Images/DimensionsV2.1.png)
 
 | Measurement | Value |
 |-------------|-------|
@@ -264,7 +264,7 @@ Pin assignments differ (see [Pin Maps](Pin-Maps)), but physical dimensions may b
 
 **Generic ESP32 Development Board**
 
-![Version 3.2 Dimensions](/Images/DimensionsV3.2.png)
+![Version 3.2 Dimensions](./Images/DimensionsV3.2.png)
 
 | Measurement | Value |
 |-------------|-------|
