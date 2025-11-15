@@ -20,8 +20,6 @@ Power supply specifications, current requirements, and power management for all 
 
 ### Key Points
 
-- ✅ **ESP32 operates at 3.3V** (regulated onboard)
-- ✅ **Input voltage** varies by board (USB or external)
 - ✅ **Low power consumption** in normal operation
 - ✅ **Shared power** with connected devices requires planning
 - ⚠️ **Proper voltage critical** - over/under voltage can damage board
@@ -31,9 +29,6 @@ Power supply specifications, current requirements, and power management for all 
 The WCB can be powered via:
 1. **USB** - 5V from computer or USB power adapter
 2. **External regulated 5V** - Vin pin or connector
-3. **Battery** - Via voltage regulator to 5V
-4. **Shared system power** - From main robot/project power bus
-
 ---
 
 ## Power Specifications
