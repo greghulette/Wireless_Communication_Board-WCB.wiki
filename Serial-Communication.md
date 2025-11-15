@@ -34,6 +34,12 @@ When multiple features compete for ports, priority is:
 2. **PWM Input/Output**
 3. **Normal Serial Communication**
 
+### Broadcasting
+
+Each serial port can be configured to receive broadcast commands. When a command is sent without a specific target prefix, it's automatically sent to all enabled serial ports and all WCBs in the network via ESP-NOW.
+
+**For complete broadcast documentation, see [Broadcasts](Broadcasts)**
+
 ---
 
 ## Serial Port Configuration
@@ -85,6 +91,8 @@ Where `x` = Serial port number (1-5)
 
 **Default:** All ports have broadcast enabled
 
+**Note:** See [Broadcasts](Broadcasts) for detailed information on broadcast behavior and management.
+
 ---
 
 ### Viewing Configuration
@@ -126,30 +134,6 @@ Where:
 ;S4Test          // Send "Test" to Serial4
 ;S5<SH1,M1>      // Send "<SH1,M1>" to Serial5
 ```
-
----
-
-### Broadcasting
-
-**Format:**
-```
-message
-```
-
-Just send the message without any prefix.
-
-**Examples:**
-```
-:PP100           // Broadcast to all enabled ports
-#SD0             // Broadcast to all enabled ports
-Test123          // Broadcast to all enabled ports
-```
-
-**Broadcasts to:**
-- All ports with broadcast enabled
-- Excludes source port (if command came from serial)
-- Excludes Kyber-reserved ports (Serial1 & Serial2 if Kyber enabled)
-- Via ESP-NOW to all other WCBs
 
 ---
 
@@ -223,26 +207,23 @@ Test123          // Broadcast to all enabled ports
 
 ---
 
-### Example 3: Broadcast with Selective Exclusion
+### Example 3: Targeted vs Broadcast
 
-**Setup:**
-- Serial1-4: General devices
-- Serial5: Special device (should not receive broadcasts)
-
-**Configuration:**
+**Send to specific port (Serial2 only):**
 ```
-?S50    // Disable Serial5 broadcast
+;S2HP0
 ```
 
-**Broadcast:**
+**Result:** Sent ONLY to Serial2
+
+**Broadcast to all enabled ports:**
 ```
-TestMessage
+HP0
 ```
 
-**Result:**
-- Serial1-4 receive "TestMessage"
-- Serial5 does NOT receive message
-- Must send to Serial5 explicitly: `;S5TestMessage`
+**Result:** Sent to all enabled ports + ESP-NOW
+
+**See [Broadcasts](Broadcasts) for more broadcast examples**
 
 ---
 
@@ -296,6 +277,21 @@ TestMessage
 
 ---
 
+### Example 7: Chain Multiple Port Commands
+
+**Send different commands to multiple ports:**
+```
+;S1:DP01^;S2#0P1500^;S3TestData^;S4Status
+```
+
+**Result:**
+- Serial1 receives ":DP01\r"
+- Serial2 receives "#0P1500\r"
+- Serial3 receives "TestData\r"
+- Serial4 receives "Status\r"
+
+---
+
 ## Port Assignments
 
 ### By Hardware Version
@@ -310,17 +306,25 @@ TestMessage
 | Serial4 | 4 | 21 | Software |
 | Serial5 | 22 | 23 | Software |
 
-**Version 2.1/2.3/2.4:**
+**Version 2.1:**
 
 | Port | TX Pin | RX Pin | Type |
 |------|--------|--------|------|
-| Serial1 | 8 | 5/21* | Hardware |
+| Serial1 | 8 | 5 | Hardware |
 | Serial2 | 20 | 7 | Hardware |
-| Serial3 | 15/25* | 4 | Software |
+| Serial3 | 15 | 4 | Software |
 | Serial4 | 14 | 27 | Software |
-| Serial5 | 13 | 12/26* | Software |
+| Serial5 | 13 | 12 | Software |
 
-*Pin assignments vary by specific version - see [Pin Maps](Pin-Maps)
+**Version 2.3/2.4:**
+
+| Port | TX Pin | RX Pin | Type |
+|------|--------|--------|------|
+| Serial1 | 8 | 21 | Hardware |
+| Serial2 | 20 | 7 | Hardware |
+| Serial3 | 25 | 4 | Software |
+| Serial4 | 14 | 27 | Software |
+| Serial5 | 13 | 26 | Software |
 
 **Version 3.1:**
 
@@ -392,8 +396,8 @@ writeSerialString(Serial1, "Test");
 - Survives firmware uploads (if not erasing flash)
 
 **Broadcast settings:**
-- Saved to NVS namespace: `bdcst_set`
-- Keys: `BdcstSerial1`, `BdcstSerial2`, etc.
+- Saved to NVS namespace: `broadcast_settings`
+- Keys: `BroadcastSerial1`, `BroadcastSerial2`, etc.
 - Loaded automatically on boot
 
 ---
@@ -428,7 +432,7 @@ writeSerialString(Serial1, "Test");
 
 **Disable for specific/dedicated devices:**
 ```
-?S50    // Kyber MarcDuino port
+?S50    // Device that doesn't need broadcasts
 ```
 
 **Reasons to disable broadcast:**
@@ -436,6 +440,8 @@ writeSerialString(Serial1, "Test");
 - Prevent command spam to dedicated devices
 - Reserve port for specific function
 - Reduce serial traffic
+
+**See [Broadcasts](Broadcasts) for complete broadcast management guide**
 
 ### Wire Management
 
@@ -470,12 +476,7 @@ writeSerialString(Serial1, "Test");
 ?CONFIG
 ```
 
-**3. Test broadcasts:**
-```
-TestBroadcast
-```
-
-**4. Test bidirectional:**
+**3. Test bidirectional:**
 - Send from device to WCB
 - Verify WCB receives
 - Send from WCB to device
@@ -490,13 +491,13 @@ TestBroadcast
 **Symptom:** Send command but device doesn't respond
 
 **Solutions:**
-- ✅ Verify baud rate matches device
+- ✅ Verify baud rate matches device: `?CONFIG`
 - ✅ Check TX/RX connections (TX → RX, RX → TX)
 - ✅ Verify device is powered
 - ✅ Test with serial monitor directly to device
-- ✅ Check broadcast setting if using broadcast
 - ✅ Enable debug: `?DON`
 - ✅ Try different serial port
+- ✅ Verify command syntax for target device
 
 ### Garbled Data
 
@@ -510,18 +511,7 @@ TestBroadcast
 - ✅ Check ground connection
 - ✅ Move wires away from motors/power
 - ✅ Try different cable
-
-### Broadcast Not Working
-
-**Symptom:** Some ports receive, others don't
-
-**Solutions:**
-- ✅ Check broadcast enabled: `?CONFIG`
-- ✅ Enable if disabled: `?Sx1`
-- ✅ Verify baud rates are correct
-- ✅ Check if Kyber mode is blocking ports
-- ✅ Test individual sends to verify ports work
-- ✅ Check for PWM conflicts
+- ✅ Use hardware serial (Serial1-2) if possible
 
 ### Command Not Received
 
@@ -533,7 +523,8 @@ TestBroadcast
 - ✅ Test with device's serial monitor
 - ✅ Verify command format (may need specific prefix)
 - ✅ Check for command length limits on device
-- ✅ Enable debug to see actual sent data
+- ✅ Enable debug to see actual sent data: `?DON`
+- ✅ Confirm carriage return (`\r`) is expected by device
 
 ### Software Serial Issues
 
@@ -541,10 +532,11 @@ TestBroadcast
 
 **Solutions:**
 - ✅ Reduce baud rate to 9600 or 19200
-- ✅ Hardware serial (Serial1-2) more reliable
+- ✅ Hardware serial (Serial1-2) more reliable for critical devices
 - ✅ Minimize other system load
 - ✅ Check CPU usage isn't maxed
 - ✅ Consider using hardware serial if critical
+- ✅ Verify software serial buffer size
 
 ### Port Conflicts
 
@@ -554,19 +546,32 @@ TestBroadcast
 - ✅ Check if Kyber enabled (blocks Serial1 & Serial2)
 - ✅ Check if PWM configured on port
 - ✅ View boot message for port assignments
-- ✅ Clear conflicts: `?KYBER_CLEAR` or `?PCLEAR`
+- ✅ Clear conflicts: `?KYBER_CLEAR` or clear PWM config
 - ✅ Reboot after clearing: `?REBOOT`
+- ✅ Check priority: Kyber > PWM > Serial
+
+### Broadcast Issues
+
+**Symptom:** Port not receiving broadcasts or receiving unwanted broadcasts
+
+**Solutions:**
+- ✅ See [Broadcasts](Broadcasts) troubleshooting section
+- ✅ Check broadcast enabled: `?CONFIG`
+- ✅ Enable if needed: `?Sx1`
+- ✅ Disable if unwanted: `?Sx0`
 
 ---
 
 ## Related Topics
 
+- **[Broadcasts](Broadcasts)** - Complete broadcast documentation
 - **[Command Reference](Command-Reference)** - All serial commands
 - **[Command Syntax](Command-Syntax)** - Understanding command format
 - **[Kyber Support](Kyber-Support)** - Serial port reservation
 - **[PWM Passthrough](PWM-Passthrough)** - PWM vs serial conflicts
 - **[Pin Maps](Pin-Maps)** - Physical pin assignments
+- **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless serial routing
 
 ---
 
-**Navigation:** [← Configuration Guide](Configuration-Guide) | [Home](Home) | [ESP-NOW Communication →](ESP-NOW-Communication)
+**Navigation:** [← Timer Commands](Timer-Commands) | [Home](Home) | [ESP-NOW Communication →](ESP-NOW-Communication)

@@ -646,4 +646,4 @@ WCB automatically:
 
 ---
 
-**Navigation:** [← Serial Communication](Serial-Communication) | [Home](Home) | [Stored Commands →](Stored-Commands)
+**Navigation:** [← Serial Communication](Serial-Communication) | [Home](Home) | [Stored Commands →](Broadcast)

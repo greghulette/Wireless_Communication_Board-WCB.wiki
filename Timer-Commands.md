@@ -551,4 +551,4 @@ Three boards execute coordinated animations
 
 ---
 
-**Navigation:** [[← Stored Commands](https://claude.ai/chat/Stored-Commands)](Stored-Commands) | [[Home](https://claude.ai/chat/Home)](Home) | [[PWM Passthrough →](https://claude.ai/chat/PWM-Passthrough)](PWM-Passthrough)
+**Navigation:** [[← Stored Commands](https://claude.ai/chat/Stored-Commands)](Stored-Commands) | [Home](Home) | [Serial Communicaton)](Serial-Communicaton)
