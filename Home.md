@@ -73,7 +73,9 @@ New to WCB? Start here:
 ## 🌐 Community & Support
 
 - **[Astromech.net Forum](https://astromech.net/forums/showthread.php?44271.md)** - Order boards and get support
-- **[GitHub Repository](https://github.com/greghulette/Wireless_Communication_Board-WCB.md)** - Source code and issues
+- **[GitHub Repository](https://github.com/greghulette/Wireless_Communication_Board-WCB)** - Source code and issues
+- **[Discord](https://discord.gg/nF2vXW5G9C)** - Discord for support
+
 - **[Ordering Information](Ordering.md)** - How to purchase WCB boards
 
 ---
