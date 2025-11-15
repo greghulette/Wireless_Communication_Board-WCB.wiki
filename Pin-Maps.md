@@ -10,7 +10,7 @@ Complete GPIO pin assignments for all WCB hardware versions. Pin assignments var
 - [Version 2.1 (Custom Board)](#version-21-custom-board)
 - [Version 2.3 (Custom Board)](#version-23-custom-board)
 - [Version 2.4 (Custom Board)](#version-24-custom-board)
-- [Version 3.2 (DIY Version)](#version-31-diy-version)
+- [Version 3.2 (DIY Version)](#version-32-diy-version)
 - [Pin Conflict Resolution](#pin-conflict-resolution)
 - [Reserved Pins](#reserved-pins)
 
@@ -26,7 +26,7 @@ Complete GPIO pin assignments for all WCB hardware versions. Pin assignments var
 ?HW21    // Version 2.1
 ?HW23    // Version 2.3
 ?HW24    // Version 2.4
-?HW31    // Version 3.2
+?HW32    // Version 3.2
 ```
 
 **Check current version:**
@@ -238,7 +238,7 @@ Version 3.2 uses more commonly available GPIO pins suitable for DIY builds with 
 
 **Command to set version:**
 ```
-?HW31
+?HW32
 ?REBOOT
 ```
 
