@@ -10,7 +10,7 @@ Physical specifications and mechanical dimensions for all WCB hardware versions.
 - [Version 2.1 (Custom Board)](#version-21-custom-board)
 - [Version 2.3 (Custom Board)](#version-23-custom-board)
 - [Version 2.4 (Custom Board)](#version-24-custom-board)
-- [Version 3.1 (DIY Version)](#version-31-diy-version)
+- [Version 3.2 (DIY Version)](#version-31-diy-version)
 - [Connector Specifications](#connector-specifications)
 - [Mounting Guidelines](#mounting-guidelines)
 - [Enclosure Recommendations](#enclosure-recommendations)
@@ -258,13 +258,13 @@ Pin assignments differ (see [Pin Maps](Pin-Maps)), but physical dimensions may b
 
 ---
 
-## Version 3.1 (DIY Version)
+## Version 3.2 (DIY Version)
 
 ### Board Dimensions
 
 **Generic ESP32 Development Board**
 
-![Version 3.1 Dimensions](/Images/DimensionsV3.1.png)
+![Version 3.2 Dimensions](/Images/DimensionsV3.2.png)
 
 | Measurement | Value |
 |-------------|-------|
@@ -293,7 +293,7 @@ Pin assignments differ (see [Pin Maps](Pin-Maps)), but physical dimensions may b
 
 ### External Components
 
-Version 3.1 typically requires external components:
+Version 3.2 typically requires external components:
 
 **NeoPixel LED:**
 - Package: 5050 (5×5 mm)
@@ -357,7 +357,7 @@ See [Power](Power) page for electrical specifications.
 - USB-C connector
 - Onboard USB-to-Serial (CP2104 or CH340)
 
-**Versions 2.1-3.1:**
+**Versions 2.1-3.2:**
 - Depends on board design
 - May require external USB-to-Serial adapter
 - Common: CP2102, CH340G, FTDI
