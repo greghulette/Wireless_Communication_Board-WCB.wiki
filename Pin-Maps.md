@@ -10,7 +10,7 @@ Complete GPIO pin assignments for all WCB hardware versions. Pin assignments var
 - [Version 2.1 (Custom Board)](#version-21-custom-board)
 - [Version 2.3 (Custom Board)](#version-23-custom-board)
 - [Version 2.4 (Custom Board)](#version-24-custom-board)
-- [Version 3.1 (DIY Version)](#version-31-diy-version)
+- [Version 3.2 (DIY Version)](#version-31-diy-version)
 - [Pin Conflict Resolution](#pin-conflict-resolution)
 - [Reserved Pins](#reserved-pins)
 
@@ -26,7 +26,7 @@ Complete GPIO pin assignments for all WCB hardware versions. Pin assignments var
 ?HW21    // Version 2.1
 ?HW23    // Version 2.3
 ?HW24    // Version 2.4
-?HW31    // Version 3.1
+?HW31    // Version 3.2
 ```
 
 **Check current version:**
@@ -201,7 +201,7 @@ Version 2.4 has identical pin assignments to Version 2.3. Hardware differences m
 
 ---
 
-## Version 3.1 (DIY Version)
+## Version 3.2 (DIY Version)
 
 ### Serial Ports
 
@@ -234,7 +234,7 @@ When serial ports are not in use:
 
 ### Design Considerations
 
-Version 3.1 uses more commonly available GPIO pins suitable for DIY builds with generic ESP32 development boards.
+Version 3.2 uses more commonly available GPIO pins suitable for DIY builds with generic ESP32 development boards.
 
 **Command to set version:**
 ```
@@ -353,7 +353,7 @@ These are suitable for PWM input but cannot drive outputs.
 
 ### Version Comparison
 
-| Feature | V1.0 | V2.1 | V2.3 | V2.4 | V3.1 |
+| Feature | V1.0 | V2.1 | V2.3 | V2.4 | V3.2 |
 |---------|------|------|------|------|------|
 | Board Type | LilyGo T7 | Custom | Custom | Custom | DIY |
 | Serial1 TX | 5 | 8 | 8 | 8 | 4 |
@@ -378,7 +378,7 @@ S1: TX8/RX5  S2: TX20/RX7  S3: TX15/RX4  S4: TX14/RX27  S5: TX13/RX12
 S1: TX8/RX21  S2: TX20/RX7  S3: TX25/RX4  S4: TX14/RX27  S5: TX13/RX26
 ```
 
-**Version 3.1:**
+**Version 3.2:**
 ```
 S1: TX4/RX5  S2: TX6/RX7  S3: TX15/RX16  S4: TX17/RX18  S5: TX9/RX10
 ```
