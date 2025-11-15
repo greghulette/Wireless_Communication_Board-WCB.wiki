@@ -21,8 +21,7 @@
 ### Communication
 - [Serial Ports](Serial-Communication)
 - [ESP-NOW Wireless](ESP-NOW-Communication)
-- [Multi-Board Setup](Multi-Board-Setup)
-
+- [Broadcasts](Broadcast)
 ---
 
 ### Advanced Features

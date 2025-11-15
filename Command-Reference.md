@@ -31,8 +31,8 @@ These commands configure the WCB itself. They start with `?` (configurable).
 |---------|-------------|---------|
 | `?DON` | Enable debug mode | `?DON` |
 | `?DOFF` | Disable debug mode | `?DOFF` |
-| `?DKON` | Enable Kyber debug mode | `?DKON` |
-| `?DKOFF` | Disable Kyber debug mode | `?DKOFF` |
+| `?DKON` | Enable Kyber Maestro debug mode | `?DKON` |
+| `?DKOFF` | Disable Kyber Maestro debug mode | `?DKOFF` |
 
 
 ### Board Identity
