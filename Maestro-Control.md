@@ -654,4 +654,4 @@ All Maestros execute their "open" sequence simultaneously.
 
 ---
 
-**Navigation:** [← Kyber Support](Kyber-Support) | [Home](Home) | [Stored Commands →](Stored-Commands)
+**Navigation:** [← Kyber Support](Kyber-Support) | [Home](Home) | [PWM Passthrough →](PWM-Passthrough)
