@@ -1,37 +1,255 @@
-Below, you will see some possible connections that can exist to the WCB's.  In the picture, there are only 4 WCBs, but the system can handle up to 8 of them.  Each one of the microcontrollers, represented by a green box, can communicate directly with any other microcontroller, regardless if they are physically connected to the same WCB.  I can envision most people using 2 or 3 WCBs.  One in the body, one in the dome, and one on the dome-plate.
+# Network Design
 
-<br>
-<img src="./Images/Network_Model_1.jpg"><br>
+Planning and designing multi-WCB systems for droids and robotics projects.
 
+---
 
-<br>
+## Network Topologies
 
-Now if we lay the different types of communications over this picture, you can see how the boards can send the various types of messages.  The animation is showing how different messages are handled by the WCBs.  
-<br><br>
+### Single WCB (Simplest)
+```
+[Controller] ──Serial──> [WCB1] ──Serial──> [Devices]
+```
+**Use case:** Small projects, single location
 
-<img src="./Images/WCB_Unicast.gif">
-<br>
+### Two WCB (Dome + Body)
+```
+[Body WCB1] <──ESP-NOW──> [Dome WCB2]
+     │                          │
+   Serial                     Serial
+     │                          │
+  Devices                    Devices
+```
+**Use case:** Most droid builds
 
-As you can see in the above image, you can send any other board a direct message. This is what I'm calling a Unicast message.  
-<br>
-With this method, your controller would send each command separately and the WCB will process them as they come in.  There is an option to chain the commands together so your controller only has to send one command.  You would separate each of the individual commands with the ^ character.  The WCB will separate the commands when it receives it.  Below is an example
-<br><br>
+### Three WCB (Full Droid)
+```
+        [Dome WCB2]
+             │
+         ESP-NOW
+             │
+    [Dome Plate WCB3] <──ESP-NOW──> [Body WCB1]
+             │                            │
+          Devices                      Devices
+```
+**Use case:** Complex droids with dome plate electronics
 
-With this method, your controller would send each command separately and the WCB will process them as they come in.  There is an option to chain the commands together so your controller only has to send one command.  You would separate each of the individual commands with the ^ character.  The WCB will separate the commands when it receives it.  Below is an example
+### Maximum (8 WCBs)
+All WCBs communicate in a fully meshed network - any WCB can talk to any other WCB directly.
 
-<img src ="./Images/Chained_Commands.gif">
-<br>
-You can see the commands in the previous example are chained together and now the controller is sending that long string of commands to the WCB.  
-<br>
+---
 
-If you want to or have a limitation on the length of command you can send to the WCB, you are able to store that chained command on the WCB.  Below is an example on how that transmission would look.  
-<br>
+## Planning Your Network
 
-<img src="./Images/Stored_Commands.gif">
+### Step 1: Map Your Devices
 
-<br>
-The WCBs can also Broadcast messages.  The thought is that you send a command everywhere, and if the receiving device accepts the command, it acts on it.  Otherwise it would ignore the command.  The GIF below shows the broadcast messages.  
-![til](./Images/NetworkBroadcastGIF.gif)<br><br> <br><br> 
+**Example Droid:**
 
+| Location | Device | Connection |
+|----------|--------|------------|
+| Body | Stealth Controller | Serial (9600) |
+| Body | Maestro (ID 1) | Serial (115200) |
+| Body | MP3 Trigger | Serial (9600) |
+| Dome | Dome Controller | Serial (9600) |
+| Dome | Maestro (ID 2) | Serial (115200) |
+| Dome Plate | Kyber + Maestro | Serial (115200) |
 
-The Wireless Communication Board (WCB) is a versatile communication system designed to facilitate **ESP-NOW** wireless communication between multiple ESP32-based devices. The system also provides **serial bridging**, command processing, and dynamic configuration for a variety of use cases.
+### Step 2: Assign WCB Numbers
+
+| WCB | Location | Devices Connected |
+|-----|----------|-------------------|
+| WCB1 | Body | Stealth (S1), Maestro 1 (S2), MP3 (S3) |
+| WCB2 | Dome | Dome Controller (S1), Maestro 2 (S2) |
+| WCB3 | Dome Plate | Kyber (S1+S2 if local) |
+
+### Step 3: Configure Network Settings
+
+**All WCBs must match:**
+- `?WCBQ3` (3 WCBs in system)
+- `?M222` (2nd MAC octet)
+- `?M333` (3rd MAC octet)
+- `?EPASSyourpassword`
+
+**Each WCB unique:**
+- `?WCB1`, `?WCB2`, `?WCB3` (board number)
+- `?HW1`, `?HW21`, etc. (hardware version)
+
+---
+
+## Common Configurations
+
+### Configuration 1: Basic Dome + Body
+
+**WCB1 (Body):**
+```
+?HW21^?WCB1^?WCBQ2^?M211^?M322^?EPASSmydroid^?S19600^?S29600^?REBOOT
+```
+
+**WCB2 (Dome):**
+```
+?HW23^?WCB2^?WCBQ2^?M211^?M322^?EPASSmydroid^?S19600^?REBOOT
+```
+
+### Configuration 2: With Kyber Local
+
+**WCB3 (Dome Plate with Kyber):**
+```
+?HW24^?WCB3^?WCBQ3^?M211^?M322^?EPASSmydroid^?S1115200^?S2115200^?KYBER_LOCAL^?REBOOT
+```
+
+### Configuration 3: With Kyber Remote
+
+**WCB2 (Dome with Maestro only):**
+```
+?HW23^?WCB2^?WCBQ2^?M211^?M322^?EPASSmydroid^?S1115200^?KYBER_REMOTE^?REBOOT
+```
+
+---
+
+## Port Assignment Best Practices
+
+### Serial Port Priorities
+
+1. **Serial1 & Serial2** (Hardware serial - fastest, most reliable)
+   - Kyber/Maestro communication
+   - High-speed devices
+   - Critical communications
+
+2. **Serial3-5** (Software serial - adequate for most devices)
+   - Standard controllers (9600-19200 baud)
+   - MP3 triggers
+   - Panel controllers
+
+### Recommended Assignments
+
+**Body WCB:**
+- Serial1: Maestro (115200) or Controller (9600)
+- Serial2: Secondary controller
+- Serial3: MP3 Trigger
+- Serial4: Utility/Future
+- Serial5: Utility/Future
+
+**Dome WCB:**
+- Serial1: Maestro (115200) or Dome Controller
+- Serial2: Dome Panel Controller
+- Serial3: Holo Controllers
+- Serial4: Utility
+- Serial5: Utility
+
+**Dome Plate WCB (Kyber):**
+- Serial1: Maestro (115200) - **Required**
+- Serial2: Kyber (115200) - **Required**
+- Serial3: Additional controller
+- Serial4-5: Utility
+
+---
+
+## Network Security
+
+### Isolation from Other Systems
+
+**Use unique octets:**
+```
+System A: ?M211^?M322
+System B: ?M244^?M355
+```
+
+**Use different passwords:**
+```
+System A: ?EPASSmydroid
+System B: ?EPASShisdroid
+```
+
+### Why This Matters
+- Multiple droids at events won't interfere
+- Commands stay within your network
+- No cross-talk between systems
+
+---
+
+## Bandwidth Considerations
+
+### ESP-NOW Limits
+- Max packet size: 250 bytes
+- Throughput: ~250 packets/second (practical)
+- Latency: <10ms typical
+
+### Practical Limits
+- **Serial commands:** No practical limit (typically <50 bytes)
+- **Chained commands:** Keep under 200 characters
+- **Simultaneous WCBs:** All 8 can communicate without issues
+- **Serial + ESP-NOW:** No conflicts, runs concurrently
+
+### Performance Tips
+- Use stored commands for complex sequences
+- Chain commands when possible (reduces overhead)
+- Disable broadcast on unused ports
+- Use direct addressing when possible (`;W2;S1` vs broadcast)
+
+---
+
+## Example Network Diagrams
+
+### Two WCB System
+```
+┌─────────────────┐          ┌─────────────────┐
+│   Body WCB1     │◄───────►│   Dome WCB2     │
+├─────────────────┤ ESP-NOW  ├─────────────────┤
+│ S1: Stealth     │          │ S1: Maestro 2   │
+│ S2: Maestro 1   │          │ S2: Dome Ctrl   │
+│ S3: MP3         │          │ S3: Holos       │
+└─────────────────┘          └─────────────────┘
+```
+
+### Three WCB System with Kyber
+```
+                 ┌─────────────────┐
+                 │   Dome WCB2     │
+                 ├─────────────────┤
+                 │ S1: Dome Ctrl   │
+                 │ S2: Panel Ctrl  │
+                 └────────┬────────┘
+                      ESP-NOW
+                          │
+    ┌────────────────────┼────────────────────┐
+    │                    │                    │
+┌───┴───────────┐ ┌──────┴────────┐ ┌────────┴────────┐
+│  Body WCB1    │ │ Dome Plt WCB3 │ │  (Future WCB4)  │
+├───────────────┤ ├───────────────┤ └─────────────────┘
+│ S1: Stealth   │ │ S1: Maestro 3 │
+│ S2: Maestro 1 │ │ S2: Kyber     │
+│ S3: MP3       │ │ (Kyber Local) │
+└───────────────┘ └───────────────┘
+```
+
+---
+
+## Troubleshooting Network Issues
+
+**WCBs not communicating:**
+- ✅ All have same `WCBQ`, `M2`, `M3`, `EPASS`
+- ✅ Each has unique WCB number
+- ✅ Power cycled after configuration
+- ✅ Check boot messages for errors
+
+**Intermittent communication:**
+- ✅ Check WiFi interference (move away from 2.4GHz sources)
+- ✅ Verify power supply stable (use clean 5V)
+- ✅ Check distance (<50ft typically reliable)
+- ✅ Metal enclosures can reduce range
+
+**Wrong WCB receiving commands:**
+- ✅ Verify WCB numbers match expectations
+- ✅ Check stored commands for correct addressing
+- ✅ Use `?CONFIG` on each board to verify settings
+
+---
+
+## Related Topics
+- [Getting Started](Getting-Started)
+- [ESP-NOW Communication](ESP-NOW-Communication)
+- [Serial Communication](Serial-Communication)
+
+---
+
+**Navigation:** [← Stealth Integration](Stealth-Integration) | [Home](Home) | [Troubleshooting →](Troubleshooting)
