@@ -1,4 +1,7 @@
-<h1 style="display:inline; height: 75px; font-size:51px;"><img src="./Images/r2logo.png" style="height: 75px; display: inline;" align="center">Build Instructions for WCB V3.1</h1>
+# Build Instructions for WCB V3.2
+
+<img src="./Images/r2logo.png" width="100">
+
 
 ## 1.0 Bill of Material ##
 ### 1.1 - PCB ###
