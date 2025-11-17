@@ -4,7 +4,31 @@ Version history and release notes for WCB firmware.
 
 ---
 
-## Version 5.1 (Current)
+## Major Version 5.3 (Current)
+
+**Release Date:** November 2025
+
+### New Features
+- PWM Passthrough
+
+
+### Bug Fixes
+- Fixed Baud Rates persistent storage
+- Fixed Timers bug where timers were not working without debugging on
+
+---
+## Version 5.2
+
+**Release Date:** July 2025
+
+### New Features
+- Timer-based command execution with `;T` syntax
+- Enhanced Kyber support with Local and Remote modes
+- Kyber Debug feature added (maestro debugging)
+
+---
+
+## Version 5.1
 
 **Release Date:** July 2025
 
