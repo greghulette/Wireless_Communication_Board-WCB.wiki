@@ -33,7 +33,7 @@
 
 ### Hardware
 - [Hardware Versions](Hardware-Versions)
-- [Version 3.2 Build Guide](version3.1_build.md)
+- [Version 3.2 Build Guide](version3.1_build)
 - [Pin Maps](Pin-Maps)
 - [Power](Power-Requirements)
 - [Dimensions](Dimensions)
