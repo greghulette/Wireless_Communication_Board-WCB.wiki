@@ -26,30 +26,6 @@ Version history and release notes for WCB firmware.
 - Enhanced Kyber support with Local and Remote modes
 - Kyber Debug feature added (maestro debugging)
 
----
-
-## Version 5.1
-
-**Release Date:** July 2025
-
-### New Features
-- Timer-based command execution with `;T` syntax
-- Enhanced Kyber support with Local and Remote modes
-- Improved NeoPixel initialization for Version 3.1
-- Command comments using `***` delimiter
-- Stop command for timer sequences (`?STOP`)
-
-### Improvements
-- Better GPIO conflict resolution
-- Enhanced debug output for timer commands
-- More robust NVS storage handling
-- Improved serial buffer management
-
-### Bug Fixes
-- Fixed Kyber GPIO pin conflicts
-- Resolved NVS namespace length issues
-- Fixed software serial stability at higher baud rates
-- Corrected ESP-NOW broadcast loop prevention
 
 ---
 

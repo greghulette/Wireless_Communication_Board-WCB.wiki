@@ -25,14 +25,15 @@
 ---
 
 ### Advanced Features
-- [PWM Passthrough](PWM-Passthrough)
 - [Kyber Support](Kyber-Support)
 - [Maestro Control](Maestro-Control)
+- [PWM Passthrough](PWM-Passthrough)
 
 ---
 
 ### Hardware
 - [Hardware Versions](Hardware-Versions)
+- [Version 3.2 Build Guide](version3.1_build.md)
 - [Pin Maps](Pin-Maps)
 - [Power](Power-Requirements)
 - [Dimensions](Dimensions)
@@ -55,7 +56,6 @@
 
 ### Reference
 - [Tech Specs](Technical-Specifications)
-- [Code Examples](Code-Examples)
 - [Changelog](Changelog)
 
 ---
