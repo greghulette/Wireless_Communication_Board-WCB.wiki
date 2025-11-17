@@ -73,7 +73,7 @@ CAD Image       |    Actual Image     |         Bare                |
 - Can support bi-directional communications
 - Supports Maestros (up to 8 with Strings, or 2 with Kyber)
 ##### **Build Instructions** ####
-  You can find the build instructions for the version 3.1 boards [here](./version3.1_build.md)
+  You can find the build instructions for the version 3.1 boards [here](./version3.1_build)
 
 HW Versions 1.0 and 2.1/2.3/2.4 are physically different, but have the same capabilities and are operated the exact same way.  They are 100% interoperable with each other and can be mixed in the same network.  All WCBs must be running the same version of Software though to ensure they are interoperable.
 
