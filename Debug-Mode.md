@@ -4,22 +4,33 @@ Using debug mode to diagnose WCB issues and monitor system activity.
 
 ---
 
-## Enabling Debug Mode
+## Quick Reference
 
-**Enable:**
-```
-?DON
-```
+### General Debug
+- [Enabling Debug Mode](#enabling-debug-mode)
+- [What Debug Mode Shows](#what-debug-mode-shows)
+- [Debug Output Examples](#debug-output-examples)
+- [Common Debug Patterns](#common-debug-patterns)
+- [Using Debug for Troubleshooting](#using-debug-for-troubleshooting)
+- [Debug Best Practices](#debug-best-practices)
+- [Capturing Debug Output](#capturing-debug-output)
+- [Advanced Debug Techniques](#advanced-debug-techniques)
 
-**Disable:**
-```
-?DOFF
-```
+### Kyber Debug
+- [Kyber Debug Mode](#kyber-debug-mode)
+- [Understanding Kyber Output](#understanding-the-output)
+- [Pololu Maestro Protocol](#pololu-maestro-protocol)
+- [Kyber Use Cases](#use-cases)
+- [Kyber Tips](#tips)
+- [Kyber Common Issues](#common-issues)
 
-**Check status:**
-```
-?CONFIG
-```
+### Quick Commands
+| Command | Action |
+|---------|--------|
+| `?DON` | Enable general debug |
+| `?DOFF` | Disable general debug |
+| `?DKON` | Enable Kyber debug |
+| `?DKOFF` | Disable Kyber debug |
 
 ---
 
@@ -274,16 +285,148 @@ Track a command through the system:
 6. Sent to Serial1: test
 ```
 
-### Debugging Kyber
+# Kyber Debug Mode
 
-With Kyber enabled, debug shows bridging activity:
+## Overview
+
+The WCB includes a specialized debug mode for troubleshooting Kyber RC expansion communication. When enabled, this mode displays the raw hexadecimal data being exchanged between the Maestro servo controller and the Kyber unit, allowing you to verify proper communication and diagnose issues.
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `?dkon` | Enable Kyber debug mode (shows hex values) |
+| `?dkoff` | Disable Kyber debug mode |
+
+## Understanding the Output
+
+When Kyber debug mode is enabled, you'll see output similar to this:
 ```
-Bridging chunk of 64 bytes received from WCB2
-Kyber_Local Task Created
-Forwarding data from Kyber to Maestro
+[Kyber Kyber->Maestro] Length: 4 bytes | Hex: AA 0C 27 05 
+[Kyber Maestro->Kyber] Length: 6 bytes | Hex: AA 0C 01 50 7F 00
+[Kyber ESP-NOW->Local] Length: 4 bytes | Hex: AA 0C 27 03
 ```
 
----
+### Output Format
+
+Each debug line shows:
+- **Direction**: Which way the data is flowing
+  - `Kyber->Maestro`: Data from Kyber (Serial2) to Maestro (Serial1)
+  - `Maestro->Kyber`: Data from Maestro (Serial1) to Kyber (Serial2)
+  - `Maestro->Remote`: Data being sent to remote WCB via ESP-NOW
+  - `ESP-NOW->Local`: Data received from remote WCB for local Kyber
+- **Length**: Number of bytes in the message
+- **Hex**: The actual data bytes in hexadecimal format
+
+## Pololu Maestro Protocol
+
+The hex values follow the [Pololu Maestro Servo Controller protocol](https://www.pololu.com/docs/0J40/5.e). Here are common patterns you'll see:
+
+### Start Subroutine Command
+```
+AA <device_id> 27 <script_number>
+```
+Example: `AA 0C 27 05` triggers script #5 on device ID 12 (0x0C)
+
+### Set Target Command
+```
+AA <device_id> 04 <channel> <target_low> <target_high>
+```
+Example: `AA 0C 04 00 70 5E` sets channel 0 to position 6000 (0x5E70 × 0.25µs)
+
+### Get Position Command
+```
+AA <device_id> 10 <channel>
+```
+The response will be 2 bytes representing the current position.
+
+## Use Cases
+
+### Verifying Communication Setup
+
+Enable debug mode immediately after configuring Kyber to verify data flow:
+```
+?kyber_local
+?dkon
+;M9 5
+```
+
+You should see:
+```
+[Kyber Maestro->Kyber] Length: 4 bytes | Hex: AA 0C 27 05
+```
+
+### Troubleshooting Remote Kyber
+
+When using a remote Kyber configuration, debug mode helps verify ESP-NOW bridging:
+```
+?kyber_remote
+?dkon
+;M9 5
+```
+
+Expected output on the WCB with the Maestro:
+```
+[Kyber Maestro->Remote] Length: 4 bytes | Hex: AA 0C 27 05
+```
+
+Expected output on the WCB with the Kyber:
+```
+[Kyber ESP-NOW->Local] Length: 4 bytes | Hex: AA 0C 27 05
+[Kyber Kyber->Maestro] Length: 4 bytes | Hex: AA 0C 27 05
+```
+
+### Diagnosing Stuck Commands
+
+If servos aren't responding, enable debug to see if commands are reaching the Maestro:
+```
+?dkon
+<send your RC input or command>
+```
+
+If you see no hex output, the problem is before the WCB. If you see commands being sent but no response, check your Maestro configuration and wiring.
+
+## Tips
+
+- **Leave disabled during normal operation**: Debug mode adds Serial output overhead that can slow down high-frequency servo updates
+- **Works with both Kyber configurations**: Useful for both `kyber_local` and `kyber_remote` setups
+- **Independent from main debug**: You can enable Kyber debug (`?dkon`) without enabling general debug (`?don`)
+- **Check your Device ID**: The second byte in most commands is the Maestro device ID. Verify this matches your Maestro configuration (default is usually 0x0C = 12)
+
+## Common Issues
+
+### No Hex Output When Sending Commands
+
+**Problem**: You send commands but see no debug output.
+
+**Solution**: 
+- Verify Kyber debug is enabled with `?dkon`
+- Check that Kyber location is configured (`?kyber_local` or `?kyber_remote`)
+- Confirm Serial1 and Serial2 baud rates are set to 115200 (Kyber/Maestro standard)
+
+### Seeing Garbled or Repeated Hex Values
+
+**Problem**: Hex values don't match Pololu protocol format.
+
+**Solution**:
+- Verify baud rate matches between Maestro and WCB (should be 115200)
+- Check physical connections - loose wiring can cause data corruption
+- Ensure proper ground connection between all devices
+
+### Commands Sent But No Response from Maestro
+
+**Problem**: You see `Kyber->Maestro` hex but servos don't move.
+
+**Solution**:
+- Verify the Device ID in the hex matches your Maestro configuration
+- Check that the Maestro is powered and initialized properly
+- Confirm channel numbers and script numbers exist in your Maestro configuration
+
+## Related Commands
+
+- [`?kyber_local`](Kyber-Configuration#local-configuration) - Configure Kyber connected directly to this WCB
+- [`?kyber_remote`](Kyber-Configuration#remote-configuration) - Configure Kyber connected to a different WCB
+- [`?don` / `?doff`](Debugging#general-debug-mode) - General debug mode (shows command processing)
 
 ## Related Topics
 - [Troubleshooting](Troubleshooting)

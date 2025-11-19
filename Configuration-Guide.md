@@ -68,6 +68,8 @@ All settings are stored in NVS (Non-Volatile Storage):
 
 **This MUST be done first!**
 
+Issue one of these commands listed below.  Use the command that matches the HW version you have.
+
 ```
 ?HW1     // Version 1.0 (LilyGo T7)
 ?HW21    // Version 2.1
@@ -90,7 +92,7 @@ HW Version: 2.4
 
 ---
 
-### Step 2: Board Identity
+### Step 2: Board Hostname/Number
 
 **Set WCB number (unique per board):**
 ```
@@ -184,7 +186,7 @@ Or press physical reset button.
 **Why this matters:**
 - Isolates your network from others
 - Prevents cross-talk between different WCB systems
-- MAC format: 02:XX:YY:00:00:ZZ (ZZ = WCB number)
+- MAC format: 02:XX:YY:00:00:ZZ (XX = 2nd Octet, YY = 3rd Octet, ZZ = WCB number)
 
 **View your MAC:**
 ```
@@ -195,15 +197,18 @@ Shows:
 ```
 ESP-NOW MAC Address: 02:22:33:00:00:01
 ```
+Your MAC Address will be different that shown here.  
 
 ---
 
-### Complete Network Configuration
+### Complete Configuration (Chained)
 
 **Single command (change WCB number for each board):**
 ```
 ?WCB1^?WCBQ3^?EPASSr2d2network^?M222^?M333^?REBOOT
 ```
+Benefit of this method is that you can copy this entire line into each serial terminal and just change one character.  It saves time and ensure items are typed identically.
+
 
 **Verify all boards:**
 ```
@@ -211,9 +216,13 @@ ESP-NOW MAC Address: 02:22:33:00:00:01
 ```
 
 **Test communication:**
+
+From WCB1:
+
 ```
 ;W2Test    // From WCB1 to WCB2
 ```
+If you enable debugging, you will see this being received on WCB2 and being sent out all 5 serial ports.  
 
 ---
 
@@ -229,6 +238,7 @@ ESP-NOW MAC Address: 02:22:33:00:00:01
 ?S4BAUD    // Serial4
 ?S5BAUD    // Serial5
 ```
+NOTE: Do not type the word "BAUD".  Use the baudrate value as shown below in the example
 
 **Common baud rates:**
 ```
@@ -274,10 +284,11 @@ ESP-NOW MAC Address: 02:22:33:00:00:01
 **When to disable:**
 - Port dedicated to specific device
 - Device doesn't understand broadcast commands
+- Broadcast commands interfere with device
 - Reduce serial traffic/spam
 - Reserved for special function
 
-**Default:** All ports have broadcast enabled
+**Default:** All ports have broadcast enabled by default
 
 ---
 
@@ -316,8 +327,8 @@ Serial3 Baud Rate: 9600,    Broadcast: Enabled
 ```
 
 **Requirements:**
-- Serial1 baud: 115200 (Maestro)
-- Serial2 baud: 115200 (Kyber Maestro port)
+- Serial1 baud: 115200 or 57600 (Maestro)
+- Serial2 baud: 115200 or 57600 (Kyber Maestro port)
 - Reboot required after configuration
 
 **Quick setup:**
@@ -335,7 +346,7 @@ Shows:
 Kyber is Local
 ```
 
-See [Kyber Support](Kyber-Support) for detailed setup.
+See [Kyber Support](Kyber-Support) for detailed setup and explanation of what they different modes are used for.
 
 ---
 
@@ -375,8 +386,8 @@ See [Maestro Control](Maestro-Control) for detailed setup.
 **Examples:**
 ```
 ?PMS5,S3              // Serial5 input → Serial3 output
-?PMS5,S3,W2S3         // Local + remote output
-?PMS1,W1S3,W2S3,W3S3  // Multiple remote outputs
+?PMS5,S3,W2S3         // Local output + remote output
+?PMS1,S3,W2S3,W3S3    // Local output + Multiple remote outputs
 ```
 
 **Remove mapping:**
@@ -384,7 +395,7 @@ See [Maestro Control](Maestro-Control) for detailed setup.
 ?PMRx    // Remove input x mapping
 ```
 
-**Clear all PWM:**
+**Clear all PWM Mappings:**
 ```
 ?PCLEAR
 ```
@@ -408,6 +419,9 @@ See [PWM Passthrough](PWM-Passthrough) for detailed setup.
 ### Command Characters
 
 **Change Local Function Identifier:**
+
+If the default character of "?" interferes with a command you want to send to a remote device, you can change the character the WCB uses to process local functions.
+
 ```
 ?LFx    // x = new character
 ```
@@ -421,6 +435,10 @@ Default: `?`
 ```
 
 **Change Command Character:**
+
+If the default character of ";" interferes with a command you want to send to a remote device, you can change the character the WCB uses to process commands.
+
+
 ```
 ?CCx    // x = new character
 ```
