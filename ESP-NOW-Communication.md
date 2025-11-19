@@ -133,44 +133,6 @@ All WCBs in the same network must have matching:
 2. 2nd MAC octet (M2)
 3. 3rd MAC octet (M3)
 
-### Step-by-Step Configuration
-
-**Step 1: Set WCB number (unique per board):**
-```
-?WCB1    // On first board
-?WCB2    // On second board
-?WCB3    // On third board
-```
-
-**Step 2: Set total WCBs in system (same on all):**
-```
-?WCBQ3   // If you have 3 boards total
-```
-
-**Step 3: Set ESP-NOW password (same on all):**
-```
-?EPASSyour_password
-```
-
-**Step 4: Set MAC octets (same on all):**
-```
-?M222    // 2nd octet = 0x22
-?M333    // 3rd octet = 0x33
-```
-
-**Step 5: Reboot:**
-```
-?REBOOT
-```
-
-### Quick Configuration
-
-**Single command (change WCB number for each board):**
-```
-?HW24^?WCB1^?WCBQ3^?EPASSsecure123^?M222^?M333^?REBOOT
-```
-
----
 
 ## Command Syntax
 
@@ -248,25 +210,7 @@ Where:
 
 ---
 
-### Example 2: Remote Servo Control
-
-**Setup:**
-- WCB1 in body with controller
-- WCB2 in dome with Maestro on Serial1
-
-**From controller on WCB1:**
-```
-;W2;M11
-```
-
-**Result:**
-- WCB1 sends via ESP-NOW to WCB2
-- WCB2 executes Maestro command
-- Dome servo moves!
-
----
-
-### Example 3: Synchronized Multi-Board
+### Example 2: Synchronized Multi-Board
 
 **Setup:**
 - WCB1 (dome), WCB2 (body), WCB3 (base)
@@ -284,26 +228,26 @@ Where:
 
 ---
 
-### Example 4: Cascading Commands
+### Example 2: Cascading Commands
 
 **Setup:**
 - WCB1, WCB2, WCB3
 
 **Command:**
 ```
-;W1;M11^;T500^;W2;M11^;T500^;W3;M11
+;W1;M11^;T500^;W2;:PP100^;T500^;W3<SE01>
 ```
 
 **Result:**
 1. WCB1 Maestro sequence 1
 2. Wait 0.5 seconds
-3. WCB2 Maestro sequence 1
+3. WCB2 :PP100
 4. Wait 0.5 seconds
-5. WCB3 Maestro sequence 1
+5. WCB3 <SE01>
 
 ---
 
-### Example 5: Remote Serial Communication
+### Example 3: Remote Serial Communication
 
 **Setup:**
 - Device on WCB1 Serial3
@@ -321,30 +265,6 @@ Where:
 ```
 
 **Result:** Bidirectional communication between remote devices
-
----
-
-### Example 6: Kyber Remote Mode
-
-**Setup:**
-- WCB1 with Kyber (no Maestro)
-- WCB2 with Maestro (no Kyber)
-
-**Configuration:**
-```
-// Both boards:
-?KYBER_REMOTE^?REBOOT
-```
-
-**Usage:**
-```
-(Send Kyber commands to WCB1)
-```
-
-**Result:**
-- Kyber on WCB1 processes commands
-- Maestro data forwarded via ESP-NOW to WCB2
-- Dome Maestro operates wirelessly!
 
 ---
 
@@ -440,23 +360,24 @@ Avoid:
 - `?M200^?M300` - Too common
 - `?M2FF^?M3FF` - Reserved for broadcast
 
-**2. Use strong passwords:**
+**2. Use unique passwords:**
 ```
-?EPASSmy_r2d2_network_2024   // Good
+?EPASSmy_r2d2_greghulette_2024   // Good
+?EPASSastromech                  // Bad
 ```
 
 Avoid:
 - `?EPASS123` - Too simple
-- `?EPASSwcb` - Too obvious
+- `?EPASSastromech ` - Too obvious
 
 **3. Document your network:**
 ```
 Network: R2-D2
 Password: my_r2d2_network_2024
 MAC: 02:AB:CD:00:00:XX
-WCB1: Dome
-WCB2: Body
-WCB3: Base
+WCB1: Body
+WCB2: Dome
+WCB3: Dome Plate
 ```
 
 ### Placement Optimization
@@ -468,8 +389,9 @@ WCB3: Base
 
 **2. Avoid metal enclosures:**
 - ESP32 antenna needs clear path
-- Metal boxes severely reduce range
+- Metal boxes severely reduce range (Having all inside the metal R2 is fine since it's not passing through the metal to get to other WCBs)
 - Use plastic enclosures when possible
+
 
 **3. Antenna orientation:**
 - PCB antennas are directional
@@ -543,6 +465,7 @@ Test       // Should reach all boards
 - ✅ Boards within range (~100m line of sight)
 - ✅ Test simple command: `;W2A`
 - ✅ Enable debug: `?DON`
+- ✅ Ensure you are not sending a WCB message to the board you are transmitting from (i.e. don't send a message to WCB 1 from WCB1)
 
 ### Intermittent Communication
 
@@ -574,7 +497,7 @@ Test       // Should reach all boards
 **Solutions:**
 - ✅ Use different MAC octets for each network
 - ✅ Use different passwords
-- ✅ Verify M2/M3 values are unique per network
+- ✅ Verify M2/M3 values are unique per droid
 - ✅ Check boot messages show correct MAC
 
 ### No ESP-NOW at All
@@ -582,8 +505,6 @@ Test       // Should reach all boards
 **Symptom:** No wireless communication working
 
 **Solutions:**
-- ✅ Verify ESP-NOW configured (not just serial mode)
-- ✅ Check WiFi is initialized (boot message)
 - ✅ Verify ESP32 board is functioning
 - ✅ Test with two boards very close together
 - ✅ Check antenna not damaged

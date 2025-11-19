@@ -433,6 +433,7 @@ Default: `?`
 ?LF!    // Change to !
 !CONFIG // Now uses ! instead of ?
 ```
+Try not to use any character that another controller in your droid uses.
 
 **Change Command Character:**
 
@@ -447,9 +448,10 @@ Default: `;`
 
 **Examples:**
 ```
-?CC:    // Change to :
-:S1Test // Now uses : instead of ;
+?CC+   // Change to +
++S1Test // Now uses + instead of ;
 ```
+Try not to use any character that another controller in your droid uses.
 
 ---
 
@@ -472,6 +474,7 @@ Default: `^`
 - Most printable characters work
 - Tested: & * . - /
 - Avoid: , (conflicts with stored commands)
+- Do not use any character that another controllers in your droid uses.
 
 ---
 
