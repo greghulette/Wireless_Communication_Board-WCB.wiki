@@ -2,7 +2,7 @@
 
 <img src="./Images/r2logo.png" width="100">
 
-**Current Software Version:** 5.3_122034RNOV2025
+**Current Software Version:** 5.3_201101RNOV2025
 
 Welcome to the Wireless Communication Board documentation! The WCB is an ESP32-based system that enables seamless wireless and wired communication between multiple microcontrollers in your droid or robotics project.
 
