@@ -326,14 +326,15 @@ The hex values follow the [Pololu Maestro Servo Controller protocol](https://www
 ```
 AA <device_id> 27 <script_number>
 ```
-Example: `AA 0C 27 05` triggers script #5 on device ID 12 (0x0C)
+Example: `AA 01 27 05` triggers script #5 on device ID 01 (0x01)
 
 ### Set Target Command
 ```
 AA <device_id> 04 <channel> <target_low> <target_high>
 ```
-Example: `AA 0C 04 00 70 5E` sets channel 0 to position 6000 (0x5E70 × 0.25µs)
-
+Example: `AA 01 04 00 70 5E` sets channel 0 to position 6000 (0x5E70 × 0.25µs)
+ 
+ This is expected results when you are using RC Passthrough and move a joystick on your transmitter.
 ### Get Position Command
 ```
 AA <device_id> 10 <channel>
@@ -348,8 +349,8 @@ Enable debug mode immediately after configuring Kyber to verify data flow:
 ```
 ?kyber_local
 ?dkon
-;M9 5
 ```
+Issue commands to trigger maestro from the Kyberpad on your transmitter
 
 You should see:
 ```
@@ -362,18 +363,17 @@ When using a remote Kyber configuration, debug mode helps verify ESP-NOW bridgin
 ```
 ?kyber_remote
 ?dkon
-;M9 5
 ```
 
 Expected output on the WCB with the Maestro:
 ```
-[Kyber Maestro->Remote] Length: 4 bytes | Hex: AA 0C 27 05
+[Kyber Maestro->Remote] Length: 4 bytes | Hex: AA 01 27 05
 ```
 
 Expected output on the WCB with the Kyber:
 ```
-[Kyber ESP-NOW->Local] Length: 4 bytes | Hex: AA 0C 27 05
-[Kyber Kyber->Maestro] Length: 4 bytes | Hex: AA 0C 27 05
+[Kyber ESP-NOW->Local] Length: 4 bytes | Hex: AA 01 27 05
+[Kyber Kyber->Maestro] Length: 4 bytes | Hex: AA 01 27 05
 ```
 
 ### Diagnosing Stuck Commands
@@ -391,7 +391,7 @@ If you see no hex output, the problem is before the WCB. If you see commands bei
 - **Leave disabled during normal operation**: Debug mode adds Serial output overhead that can slow down high-frequency servo updates
 - **Works with both Kyber configurations**: Useful for both `kyber_local` and `kyber_remote` setups
 - **Independent from main debug**: You can enable Kyber debug (`?dkon`) without enabling general debug (`?don`)
-- **Check your Device ID**: The second byte in most commands is the Maestro device ID. Verify this matches your Maestro configuration (default is usually 0x0C = 12)
+- **Check your Device ID**: The second byte in most commands is the Maestro device ID. Verify this matches your Maestro configuration (default is usually 0x01 = 1)
 
 ## Common Issues
 
@@ -409,7 +409,7 @@ If you see no hex output, the problem is before the WCB. If you see commands bei
 **Problem**: Hex values don't match Pololu protocol format.
 
 **Solution**:
-- Verify baud rate matches between Maestro and WCB (should be 115200)
+- Verify baud rate matches between Maestro and WCB (should be 115200 or 57600)
 - Check physical connections - loose wiring can cause data corruption
 - Ensure proper ground connection between all devices
 
