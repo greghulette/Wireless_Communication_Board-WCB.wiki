@@ -94,7 +94,7 @@ Each WCB version has different physical characteristics based on the base board 
 
 ---
 
-## Version 2.1 (Custom Board)
+## Version 2.1/2.3/2.4 (Custom Board)
 
 ### Board Dimensions
 
@@ -104,11 +104,11 @@ Each WCB version has different physical characteristics based on the base board 
 
 | Measurement | Value |
 |-------------|-------|
-| Length | TBD mm |
-| Width | TBD mm |
+| Length | 38.35 mm |
+| Width | 52.5 mm |
 | PCB Thickness | 1.6 mm |
-| Height (with components) | TBD mm |
-| Weight | TBD g |
+| Height (with components) | ~15 mm |
+
 
 ### Mounting Holes
 
@@ -152,111 +152,7 @@ Each WCB version has different physical characteristics based on the base board 
 
 ---
 
-## Version 2.3 (Custom Board)
 
-### Board Dimensions
-
-**Custom WCB PCB Design**
-
-| Measurement | Value |
-|-------------|-------|
-| Length | TBD mm |
-| Width | TBD mm |
-| PCB Thickness | 1.6 mm |
-| Height (with components) | TBD mm |
-| Weight | TBD g |
-
-### Mounting Holes
-
-**Pattern:**
-- Number of holes: TBD
-- Hole diameter: TBD mm
-- Mounting hardware: M2.5 or M3
-
-**Spacing:**
-- Length spacing: TBD mm
-- Width spacing: TBD mm
-
-### Connector Locations
-
-**USB Connector:**
-- Position: TBD
-- Type: USB-C or Micro USB
-- Clearance needed: 10 mm
-
-**Serial Port Connectors:**
-- Type: TBD
-- Pitch: 2.54 mm or custom
-- Positions: TBD
-
-**Status LED:**
-- Position: GPIO 19
-- Type: WS2812B NeoPixel
-- Clearance: 8 mm diameter
-
-### Differences from Version 2.1
-
-Pin assignments differ (see [Pin Maps](Pin-Maps)), but physical dimensions may be similar or identical.
-
-### Component Clearances
-
-**Minimum Enclosure Dimensions:**
-- Interior Length: TBD mm
-- Interior Width: TBD mm
-- Interior Height: TBD mm
-
----
-
-## Version 2.4 (Custom Board)
-
-### Board Dimensions
-
-**Custom WCB PCB Design**
-
-| Measurement | Value |
-|-------------|-------|
-| Length | TBD mm |
-| Width | TBD mm |
-| PCB Thickness | 1.6 mm |
-| Height (with components) | TBD mm |
-| Weight | TBD g |
-
-### Mounting Holes
-
-**Pattern:**
-- Number of holes: TBD
-- Hole diameter: TBD mm
-- Mounting hardware: M2.5 or M3
-
-**Spacing:**
-- Length spacing: TBD mm
-- Width spacing: TBD mm
-
-### Connector Locations
-
-**USB Connector:**
-- Position: TBD
-- Type: USB-C or Micro USB
-- Clearance needed: 10 mm
-
-**Serial Port Connectors:**
-- Type: TBD
-- Pitch: 2.54 mm or custom
-- Positions: TBD
-
-**Status LED:**
-- Position: GPIO 19
-- Type: WS2812B NeoPixel
-- Clearance: 8 mm diameter
-
-### Component Clearances
-
-**Minimum Enclosure Dimensions:**
-- Interior Length: TBD mm
-- Interior Width: TBD mm
-- Interior Height: TBD mm
-
----
 
 ## Version 3.2 (DIY Version)
 
@@ -264,12 +160,12 @@ Pin assignments differ (see [Pin Maps](Pin-Maps)), but physical dimensions may b
 
 **Generic ESP32 Development Board**
 
-![Version 3.2 Dimensions](./Images/DimensionsV3.2.png)
+![Version 3.2 Dimensions](./Images/DimensionsV3.1.png)
 
 | Measurement | Value |
 |-------------|-------|
-| Length | Varies by board |
-| Width | Varies by board |
+| Length | 71.5mm |
+| Width | 57.5 |
 | PCB Thickness | 1.6 mm (typical) |
 | Height (with components) | 10-15 mm (typical) |
 | Weight | 8-15 g (typical) |
@@ -330,7 +226,7 @@ Version 3.2 typically requires external components:
 - Availability: Common, inexpensive
 
 **Screw Terminals:**
-- Pitch: 2.54 mm or 3.5 mm
+- Pitch: 5.08 mm
 - Pins: 2-position minimum
 - Benefits: Toolless field wiring
 - Drawbacks: Larger footprint
@@ -354,13 +250,12 @@ See [Power](Power) page for electrical specifications.
 ### USB Programming
 
 **Version 1.0:**
-- USB-C connector
+- USB-Micro connector
 - Onboard USB-to-Serial (CP2104 or CH340)
 
 **Versions 2.1-3.2:**
-- Depends on board design
-- May require external USB-to-Serial adapter
-- Common: CP2102, CH340G, FTDI
+- USB Micro Cable
+- Onboard USB-to-Serial (CP2104 or CH340)
 
 ---
 
@@ -396,11 +291,6 @@ See [Power](Power) page for electrical specifications.
 - Use dual-lock Velcro for removability
 - Not recommended for high-vibration
 
-**DIN Rail Mounting:**
-- Industrial applications
-- Requires DIN rail adapter
-- Good cable management
-- Removable/serviceable
 
 ### Vibration Considerations
 
@@ -429,7 +319,7 @@ See [Power](Power) page for electrical specifications.
 - ✅ Custom fit for your design
 - ✅ Rapid prototyping
 - ✅ Mounting features built-in
-- ⚠️ Lower strength than injection molded
+- ⚠️ Lower strength than ABS/ASA
 
 **3D Printed (ABS/ASA):**
 - ✅ Better temperature resistance
@@ -437,19 +327,7 @@ See [Power](Power) page for electrical specifications.
 - ✅ UV resistant (ASA)
 - ⚠️ Requires heated enclosure for printing
 
-**Injection Molded Plastic:**
-- ✅ Professional appearance
-- ✅ High strength
-- ✅ Standard sizes available
-- ⚠️ Limited customization
-- ⚠️ More expensive
 
-**Aluminum:**
-- ✅ Excellent heat dissipation
-- ✅ EMI shielding
-- ✅ Very durable
-- ⚠️ Ensure PCB isolation (standoffs)
-- ⚠️ Heavier
 
 ### Ventilation
 
@@ -478,23 +356,6 @@ See [Power](Power) page for electrical specifications.
 **Connector Accessibility:**
 - USB connector accessible for programming
 - Consider using panel-mount USB extension
-
-### Example Enclosures
-
-**Hammond 1593K (Small):**
-- 66 × 66 × 28 mm
-- Good for Version 1.0
-- Available in multiple colors
-
-**Hammond 1551 Series:**
-- Various sizes
-- Flanged lid
-- Mounting ears option
-
-**Custom 3D Printed:**
-- Design to exact specifications
-- Integrate mounting features
-- Add labels and indicators
 
 ---
 

@@ -1,6 +1,6 @@
 # Maestro Control
 
-The WCB can directly control Pololu Maestro servo controllers without requiring Kyber or the Pololu Maestro library. This provides simple, efficient servo sequence triggering across single or multiple boards.
+The WCB can directly control Pololu Maestro servo controllers without requiring Kyber or the Pololu Maestro library. This provides simple, efficient servo sequence triggering across single or multiple boards from Stealth/Shadow control systems.
 
 ---
 
@@ -54,16 +54,16 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 ┌─────────────────────────────────────┐
 │           WCB #1                     │
 │                                      │
-│  Serial1 TX ──────────────> Maestro │
-│  Serial1 RX <────────────── Maestro │
+│  Serial1 TX ──────────────> Maestro RX
+│  Serial1 RX <────────────── Maestro TX
 │              (ID: 1)                 │
 └─────────────────────────────────────┘
 
 ┌─────────────────────────────────────┐
 │           WCB #2                     │
 │                                      │
-│  Serial1 TX ──────────────> Maestro │
-│  Serial1 RX <────────────── Maestro │
+│  Serial1 TX ──────────────> Maestro RX
+│  Serial1 RX <────────────── Maestro TX
 │              (ID: 2)                 │
 └─────────────────────────────────────┘
 ```
@@ -115,7 +115,6 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 |----|--------|-------------|
 | `0` | Broadcast | All Maestros execute sequence |
 | `1-8` | Specific | Only Maestro with matching ID |
-| `9` | Local | Local Maestro only (no broadcast) |
 
 ### Script Numbers
 
@@ -135,15 +134,11 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 ;M25
 ```
 
-**Trigger all Maestros, sequence 0 (home position):**
+**Trigger all Maestros, sequence 4 :**
 ```
-;M00
+;M04
 ```
 
-**Trigger local Maestro only, sequence 3:**
-```
-;M93
-```
 
 ---
 
@@ -374,28 +369,6 @@ WCB uses the **Pololu Protocol** to communicate with Maestros:
 0xAA, 0x01, 0x27, 0x05
 ```
 
-### Command Processing
-
-**Local Maestro (ID matches WCB number or ID 9):**
-```cpp
-uint8_t command[] = {0xAA, WCB_Number, 0x27, scriptNumber};
-Serial1.write(command, sizeof(command));
-```
-
-**Remote Maestro (ID 1-8):**
-```cpp
-String espnowMessage = ";M" + String(maestroID) + String(scriptNumber);
-sendESPNowMessage(maestroID, espnowMessage.c_str());
-```
-
-**Broadcast (ID 0):**
-```cpp
-// Send to local Maestro
-Serial1.write(command, sizeof(command));
-// Send via ESP-NOW to all boards
-sendESPNowMessage(0, ";M9" + String(scriptNumber));
-```
-
 ### Baud Rate Considerations
 
 **115200 (Recommended):**
@@ -403,7 +376,7 @@ sendESPNowMessage(0, ";M9" + String(scriptNumber));
 - Modern standard
 - Better for multiple commands
 
-**57600 (Default):**
+**57600 ():**
 - Maestro's default setting
 - More reliable over long distances
 - May work better with electrical noise

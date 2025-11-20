@@ -31,7 +31,7 @@ The Wireless Communication Board (WCB) is an ESP32-based device that routes seri
 
 ### Can I mix different hardware versions?
 
-Yes! All versions are 100% interoperable. You can mix V1.0, V2.1, V2.3, V2.4, and V3.1 in the same network.
+Yes! All versions are 100% interoperable. You can mix V1.0, V2.1, V2.3, V2.4, and V3.2 in the same network.
 
 ---
 
@@ -293,7 +293,7 @@ Network 1: ?M211, ?M322, ?EPASSmydroid
 Network 2: ?M244, ?M355, ?EPASShisdroid
 ```
 
-Networks won't interfere with each other.
+Networks won't interfere with each other.  WCBs can not communicate between networks.
 
 ---
 
