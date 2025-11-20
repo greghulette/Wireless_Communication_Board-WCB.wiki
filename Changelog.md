@@ -10,7 +10,7 @@ Version history and release notes for WCB firmware.
 
 ### New Features
 - PWM Passthrough
-
+- Added ESP-NOW statistics back into the code.  
 
 ### Bug Fixes
 - Fixed Baud Rates persistent storage

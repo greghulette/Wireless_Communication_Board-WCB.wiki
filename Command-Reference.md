@@ -34,6 +34,30 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?DKON` | Enable Kyber Maestro debug mode | `?DKON` |
 | `?DKOFF` | Disable Kyber Maestro debug mode | `?DKOFF` |
 
+### ESP-NOW Statistics
+Displays ESP-NOW transmission success/failure statistics since last reboot.
+
+**Syntax:** `?STATS` or `?stats`
+
+**Output:**
+- Total send attempts
+- Successful sends
+- Failed sends  
+- Success rate (%)
+- Failure rate (%)
+
+**Example:**
+```
+?stats
+--- ESP-NOW Statistics (Since Last Reboot) ---
+Total Send Attempts: 1250
+Successful Sends:    1247
+Failed Sends:        3
+Success Rate:        99.76%
+Failure Rate:        0.24%
+```
+
+**Note:** Statistics are not stored in NVS and reset on reboot.
 
 ### Board Identity
 

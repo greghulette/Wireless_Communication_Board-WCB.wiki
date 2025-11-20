@@ -103,6 +103,29 @@ Common issues and solutions for WCB systems.
 - ✅ Check distance (<50ft reliable)
 - ✅ Avoid metal enclosures (reduces range)
 
+## Monitoring ESP-NOW Performance
+
+Use `?stats` to monitor ESP-NOW communication reliability. This is helpful for:
+- Diagnosing intermittent connection issues
+- Verifying network stability during operation
+- Troubleshooting distance/interference problems
+
+**What's Normal:**
+- Success rates above 95% are generally good
+- Occasional failures (1-5%) are normal, especially at distance
+- High failure rates (>10%) indicate problems with distance, interference, or configuration
+
+**Includes:**
+- Standard ESP-NOW messages (commands, broadcasts)
+- Raw data chunks (Kyber bridging, PWM passthrough)
+
+**Troubleshooting High Failure Rates:**
+- Check ESP-NOW password matches on all boards
+- Verify MAC octets are configured correctly
+- Reduce distance between boards
+- Check for 2.4GHz interference sources
+- Ensure proper power supply to all boards
+
 ---
 
 ## Configuration Issues
