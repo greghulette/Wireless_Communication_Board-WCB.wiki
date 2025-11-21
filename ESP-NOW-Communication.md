@@ -448,29 +448,160 @@ Test       // Should reach all boards
    ?DON
    ```
    Watch for ESP-NOW messages
-6. ## Monitoring ESP-NOW Performance
-   Use `?stats` to monitor ESP-NOW communication reliability. This is helpful for:
-- Diagnosing intermittent connection issues
-- Verifying network stability during operation
-- Troubleshooting distance/interference problems
+6. ## ESP-NOW Statistics Overview
 
-   **What's Normal:**
-- Success rates above 95% are generally good
-- Occasional failures (1-5%) are normal, especially at distance
-- High failure rates (>10%) indicate problems with distance, interference, or configuration
+    The WCB firmware tracks ESP-NOW transmission statistics across three categories:
 
-   **Includes:**
-- Standard ESP-NOW messages (commands, broadcasts)
-- Raw data chunks (Kyber bridging, PWM passthrough)
+    - **Command Messages** - Standard WCB commands sent between boards (`;Sx`, `;Wx`, `;Mx`, broadcasts)
+    - **PWM Passthrough** - PWM servo control transmissions (`;P` commands)
+    - **Raw Data (Kyber)** - Binary protocol forwarding for Maestro/Kyber communication
 
-   **Troubleshooting High Failure Rates:**
-- Check ESP-NOW password matches on all boards
-- Verify MAC octets are configured correctly
-- Reduce distance between boards
-- Check for 2.4GHz interference sources
-- Ensure proper power supply to all boards
+    Statistics track all transmissions since the last reboot, helping you monitor network health and diagnose communication issues.
+
+    ---
+
+    ## Viewing Statistics
+
+    ### Stats Command
+    ```
+    ?STATS
+    ```
+
+    Displays ESP-NOW statistics including:
+    - Transmission attempts and successes per category
+    - Success rates as percentages
+    - Combined totals when multiple categories are active
+
+    ### Example Output
+
+    **Basic usage (commands only):**
+    ```
+    --- ESP-NOW Statistics (Since Last Reboot) ---
+    Command Messages:
+    Attempts: 1,234, Success: 1,234, Failed: 0
+    Success Rate: 100.00%
+    --- End of ESP-NOW Statistics ---
+    ```
+
+    **With PWM active:**
+    ```
+    --- ESP-NOW Statistics (Since Last Reboot) ---
+    Command Messages:
+    Attempts: 1,234, Success: 1,234, Failed: 0
+    Success Rate: 100.00%
+
+    PWM Passthrough:
+    Attempts: 5,678, Success: 5,678, Failed: 0
+    Success Rate: 100.00%
+
+    Combined Total:
+    Attempts: 6,912, Success: 6,912, Success Rate: 100.00%
+    --- End of ESP-NOW Statistics ---
+    ```
+
+    **With Kyber bridging active:**
+    ```
+    --- ESP-NOW Statistics (Since Last Reboot) ---
+    Command Messages:
+    Attempts: 987, Success: 987, Failed: 0
+    Success Rate: 100.00%
+
+    Raw Data (Kyber):
+    Attempts: 2,456, Success: 2,456, Failed: 0
+    Success Rate: 100.00%
+
+    Combined Total:
+    Attempts: 3,443, Success: 3,443, Success Rate: 100.00%
+    --- End of ESP-NOW Statistics ---
+    ```
+
+    ---
+
+    ## Understanding the Statistics
+
+    ### Category Display Logic
+
+    The stats display adapts based on your configuration:
+
+    - **Command Messages** - Always displayed (core functionality)
+    - **PWM Passthrough** - Only shown if PWM mappings are active and transmissions have occurred
+    - **Raw Data (Kyber)** - Only shown if `?KYBER_LOCAL` or `?KYBER_REMOTE` is configured, or if bridging transmissions have occurred
+    - **Combined Total** - Only shown when multiple categories are active
+
+    ### Interpreting Activity Levels
+
+    **Command Messages:**
+    - Low activity (< 100 attempts) - Manual control or infrequent automation
+    - Moderate activity (100-1,000) - Active stored command sequences
+    - High activity (> 1,000) - Continuous automation with frequent serial communication
+
+    **PWM Passthrough:**
+    - Frequency depends on `PWM_MIN_TRANSMIT_INTERVAL` setting (default: 15ms)
+    - Default yields ~66 transmissions per second per channel when servo is moving
+    - 5-10 minutes of testing = thousands of attempts is normal
+
+    **Raw Data (Kyber):**
+    - Varies based on Maestro script complexity
+    - Continuous servo movements = sustained high traffic
+    - Intermittent scripts = burst patterns with quiet periods
+
+    ---
+
+    ## Resetting Statistics
+
+    Statistics automatically reset on every board reboot. There is no command to clear stats during operation.
+
+    To reset statistics:
+    ```
+    ?REBOOT
+    ```
+
+    Or power cycle the board.
+
+    **Use Case:** To measure performance over a specific test period:
+    1. Reboot the board
+    2. Run your test scenario
+    3. Check statistics with `?STATS`
+
+    ---
+
+    ## Monitoring Network Health
+
+    ### Establishing Performance Baselines
+
+    To understand your system's normal behavior:
+
+    1. Power on/reboot: `?REBOOT`
+    2. Operate normally for 5-10 minutes
+    3. Check statistics: `?STATS`
+    4. Document typical transmission counts and success rates
+
+    ### Success Rate Interpretation
+
+    With proper configuration, you should see 100% success rates. If you see failures:
+
+    - **< 99.9% success** - Investigate immediately
+    - Check for wireless interference
+    - Verify boards are within ESP-NOW range (< 100m line-of-sight)
+    - Confirm MAC octets match across boards (`?CONFIG`)
+    - Verify ESP-NOW passwords match (`?CONFIG`)
+
+    ### Activity Pattern Analysis
+
+    **Steady Command Activity:**
+    - Indicates active serial communication or automation
+    - Normal during demonstrations or testing
+
+    **Burst PWM Activity:**
+    - PWM only transmits when values change beyond threshold
+    - Servos at rest = low/zero PWM attempts
+    - Active movement = high PWM transmission rates
+
+    **Continuous Kyber Activity:**
+    - Normal during complex Maestro script sequences
+    - Bidirectional communication between Maestro and Kyber generates sustained traffic
+
 ---
-
 ## Troubleshooting
 
 ### Messages Not Received
