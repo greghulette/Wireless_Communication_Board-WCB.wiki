@@ -551,4 +551,4 @@ Three boards execute coordinated animations
 
 ---
 
-**Navigation:** [[← Stored Commands](https://claude.ai/chat/Stored-Commands)](Stored-Commands) | [Home](Home) | [Serial Communicaton)](Serial-Communicaton)
+**Navigation:** [[← Stored Commands]](Stored-Commands) | [Home](Home) | [Serial Communicaton)](Serial-Communicaton)

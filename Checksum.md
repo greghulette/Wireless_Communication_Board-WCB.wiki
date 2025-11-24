@@ -83,3 +83,7 @@ echo -n "?HW24^?M200^?M301" | crc32
 - **Algorithm**: CRC32 (IEEE 802.3 polynomial: 0xEDB88320)
 - **Same as**: ZIP files, Ethernet frames, PNG images
 - **Output**: 32-bit value displayed as 8-character hexadecimal
+
+
+---
+**Navigation:** [← PWM Passthrough](PWM-Passthrough) | [Home](Home) | [Kyber Support →](Kyber-Support)

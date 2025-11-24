@@ -914,4 +914,4 @@ Then reconfigure from scratch.
 
 ---
 
-**Navigation:** [← Getting Started](Getting-Started) | [Home](Home) | [Command Reference →](Command-Reference)
+**Navigation:** [← Hardware Versions](Hardware-Versions) | [Home](Home) | [Command Reference →](Command-Reference)

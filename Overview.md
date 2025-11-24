@@ -49,4 +49,4 @@ The WCBs can also Broadcast messages.  The thought is that you send a command ev
 The Wireless Communication Board (WCB) is a versatile communication system designed to facilitate **ESP-NOW** wireless communication between multiple ESP32-based devices. The system also provides **serial bridging**, command processing, and dynamic configuration for a variety of use cases.
 
 
-**Navigation:**  [Home](Home) |[ Getting Started →](Getting-Started) | 
+**Navigation:**  [Home](Home) |[ Hardware Versions →](Hardware-Versions) | 

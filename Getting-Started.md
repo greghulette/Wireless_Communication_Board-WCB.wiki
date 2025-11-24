@@ -221,4 +221,4 @@ git clone https://github.com/greghulette/Wireless_Communication_Board-WCB.git
 
 
 
-**Navigation:** [← Hardwware Versoins ](Hardware-Versions) | [Home](Home) | [Configuration Guide](Configuration-Guide)
+**Navigation:** [← Hardwware Versions ](Hardware-Versions) | [Home](Home) | [Configuration Guide](Configuration-Guide)

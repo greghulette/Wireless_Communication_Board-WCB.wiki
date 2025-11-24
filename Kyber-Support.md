@@ -668,4 +668,4 @@ This prevents conflicts and ensures Kyber always has access to its required port
 
 ---
 
-**Navigation:** [← PWM Passthrough](PWM-Passthrough) | [Home](Home) | [Maestro Control →](Maestro-Control)
+**Navigation:** [←Broadcasts](Broadcast) | [Home](Home) | [Maestro Control →](Maestro-Control)

@@ -77,4 +77,4 @@ CAD Image       |    Actual Image     |         Bare                |
 
 HW Versions 1.0 and 2.1/2.3/2.4 are physically different, but have the same capabilities and are operated the exact same way.  They are 100% interoperable with each other and can be mixed in the same network.  All WCBs must be running the same version of Software though to ensure they are interoperable.
 
-**Navigation:** [← Overview](Overview) | [Home](Home) | [Getting Sgtarted →](Getting-Started)
+**Navigation:** [← Overview](Overview) | [Home](Home) | [Getting Started →](Getting-Started)

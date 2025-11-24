@@ -3,16 +3,15 @@
 ---
 
 ### Getting Started
+- [Overview](Overview)
 - [Hardware Versions](Hardware-Versions)
-- [Quick Start](Getting-Started)
-- [Firmware Install](Firmware-Installation)
+- [Getting Started](Getting-Started)
 - [Configuration](Configuration-Guide)
 
 ---
 
 ### Commands
 - [Command Reference](Command-Reference)
-- [Command Syntax](Command-Syntax)
 - [Stored Commands](Stored-Commands)
 - [Timer Commands](Timer-Commands)
 

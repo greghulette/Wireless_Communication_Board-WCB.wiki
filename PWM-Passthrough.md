@@ -653,4 +653,4 @@ Serial5: Configured for PWM Input     ← PWM OK
 
 ---
 
-**Navigation:** [← Timer Commands](Timer-Commands) | [Home](Home) | [Kyber Support →](Kyber-Support)
+**Navigation:** [← Maestro Control](Maestro-Control) | [Home](Home) | [Checksum →](Checksum)

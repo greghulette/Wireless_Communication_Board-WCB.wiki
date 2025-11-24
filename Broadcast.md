@@ -251,4 +251,4 @@ Commands are queued and processed asynchronously, so exact timing may vary sligh
 - [Kyber Integration](link-to-kyber-page)
 - [Command Syntax](link-to-command-syntax-page)
 
-**Navigation:** [← Broadcast](Broadcast) | [Home](Home) | [Kyber Support →](Kyber-Support)
+**Navigation:** [← ESP-NOW Wireless](ESP-NOW-Communication) | [Home](Home) | [Kyber Support →](Kyber-Support)

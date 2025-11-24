@@ -708,4 +708,4 @@ Trigger: `;Cstate1` starts the cycle
 
 ---
 
-**Navigation:** [← ESP-NOW Communication](ESP-NOW-Communication) | [Home](Home) | [Kyber Support →](Kyber-Support)
+**Navigation:** [← Command Reference](Command-Reference) | [Home](Home) | [Kyber Support →](Kyber-Support)
