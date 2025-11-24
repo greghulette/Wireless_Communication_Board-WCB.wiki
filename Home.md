@@ -16,8 +16,8 @@ New to WCB? Start here:
 1. **[Overview of the WCB's](Overview)** - Theory and concepts behind the WCBs.
 2. **[Hardware Versions](Hardware-Versions)** - Hardware Versions
 3. **[Getting Started](Getting-Started)** - Hardware setup and first configuration
-4. **[Configuration Guide](Configuration-Guide.md)** - Setting up your WCB system
-5. **[Command Reference](Command-Reference.md)** - Complete command list
+4. **[Configuration Guide](Configuration-Guide)** - Setting up your WCB system
+5. **[Command Reference](Command-Reference)** - Complete command list
 
 
 ---
@@ -25,50 +25,50 @@ New to WCB? Start here:
 ## 📋 Core Features
 
 ### Communication Systems
-- **[Serial Communication](Serial-Communication.md)** - Unicast and broadcast messaging across 5 serial ports
-- **[ESP-NOW Communication](ESP-NOW-Communication.md)** - Wireless mesh networking between WCB boards
-- **[Stored Commands](Stored-Commands.md.md)** - Save and recall command sequences
+- **[Serial Communication](Serial-Communication)** - Unicast and broadcast messaging across 5 serial ports
+- **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless mesh networking between WCB boards
+- **[Stored Commands](Stored-Commands)** - Save and recall command sequences
 
 ### Advanced Features
-- **[Timer Commands](Timer-Commands.md)** - Schedule commands with millisecond precision
-- **[PWM Passthrough](PWM-Passthrough.md)** - Distribute RC PWM signals across multiple boards
-- **[Kyber Support](Kyber-Support.md)** - Integration with Kyber controller
-- **[Maestro Control](Maestro-Control.md)** - Control Pololu Maestro servo controllers
-
+- **[Timer Commands](Timer-Commands)** - Schedule commands with millisecond precision
+- **[PWM Passthrough](PWM-Passthrough)** - Distribute RC PWM signals across multiple boards
+- **[Kyber Support](Kyber-Support)** - Integration with Kyber controller
+- **[Maestro Control](Maestro-Control)** - Control Pololu Maestro servo controllers
+- **[Checksum](Checksum)** - Data/command integrity check
 ---
 
 ## 🔧 Hardware & Setup
 
-- **[Hardware Versions](Hardware-Versions.md)** - Version 1.0, 2.x, and 3.1 specifications
-- **[Pin Maps](Pin-Maps.md)** - Complete pin assignments for each version
-- **[Power Requirements](Power-Requirements.md)** - How to properly power your WCB
-- **[Firmware Installation](Firmware-Installation.md)** - Loading software onto your board
+- **[Hardware Versions](Hardware-Versions)** - Version 1.0, 2.x, and 3.1 specifications
+- **[Pin Maps](Pin-Maps)** - Complete pin assignments for each version
+- **[Power Requirements](Power-Requirements)** - How to properly power your WCB
+- **[Firmware Installation](Firmware-Installation)** - Loading software onto your board
 
 ---
 
 ## 🎯 Integration Guides
 
-- **[Stealth Controller](Stealth-Integration.md)** - Configure WCB with Stealth controller
-- **[Multi-Board Setup](Multi-Board-Setup.md)** - Networking multiple WCBs
-- **[Network Design](Network-Design.md)** - Planning your WCB system architecture
+- **[Stealth Controller](Stealth-Integration)** - Configure WCB with Stealth controller
+- **[Multi-Board Setup](Multi-Board-Setup)** - Networking multiple WCBs
+- **[Network Design](Network-Design)** - Planning your WCB system architecture
 
 ---
 
 ## 🛠️ Troubleshooting & Support
 
-- **[Troubleshooting Guide](Troubleshooting.md)** - Common issues and solutions
-- **[Debug Mode](Debug-Mode.md)** - Using debug features
-- **[FAQ](FAQ.md)** - Frequently asked questions
-- **[Factory Reset](Factory-Reset.md)** - Resetting WCB to defaults
+- **[Troubleshooting Guide](Troubleshooting)** - Common issues and solutions
+- **[Debug Mode](Debug-Mode)** - Using debug features
+- **[FAQ](FAQ)** - Frequently asked questions
+- **[Factory Reset](Factory-Reset)** - Resetting WCB to defaults
 
 ---
 
 ## 📚 Reference
 
-- **[Command Syntax](Command-Syntax.md)** - Detailed syntax rules
-- **[Technical Specifications](Technical-Specifications.md)** - Complete technical details
-- **[Code Examples](Code-Examples.md)** - Ready-to-use examples
-- **[Changelog](Changelog.md)** - Version history and updates
+- **[Command Syntax](Command-Syntax)** - Detailed syntax rules
+- **[Technical Specifications](Technical-Specifications)** - Complete technical details
+- **[Code Examples](Code-Examples)** - Ready-to-use examples
+- **[Changelog](Changelog)** - Version history and updates
 
 ---
 
