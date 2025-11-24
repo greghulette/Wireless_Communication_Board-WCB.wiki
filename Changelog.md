@@ -10,11 +10,15 @@ Version history and release notes for WCB firmware.
 
 ### New Features
 - PWM Passthrough
-- Added ESP-NOW statistics back into the code.  
+- Added ESP-NOW statistics back into the code.  This is only for Unicast messages.  There is no reliable method to track broadcast messages withought adding code that would slow down the proccessing of the messages.
+- Added Serial Labeling for ease of user interaction.
+- Added a backup method that prints all user configurable data to the screen for the user to copy in into a text document.  All data can be captured in a single chained command and pasted as a single action.
+- Added an option for checksum to ensure data/command integrity
 
 ### Bug Fixes
 - Fixed Baud Rates persistent storage
 - Fixed Timers bug where timers were not working without debugging on
+- Fixed LED initialization bug
 
 ---
 ## Version 5.2
@@ -147,7 +151,7 @@ Version history and release notes for WCB firmware.
 
 ## Migration Guides
 
-### 4.x to 5.x
+### 2.x to 3.x and higher
 
 **Required changes:**
 1. Update all commands to new syntax:
@@ -181,12 +185,10 @@ Version history and release notes for WCB firmware.
 
 **Minor Issues:**
 - Software serial (Serial3-5) unreliable above 57600 baud
-- NeoPixel initialization on V3.1 occasionally requires multiple attempts
 - Timer commands limited to 30 minutes max delay
 
 **Workarounds:**
 - Use hardware serial (Serial1-2) for >57600 baud
-- V3.1 includes retry logic for NeoPixel
 - Chain multiple timer groups for longer sequences
 
 ### Resolved in v5.1
@@ -200,28 +202,18 @@ Version history and release notes for WCB firmware.
 
 ## Upcoming Features
 
-### Planned for v6.0
-
-**Under consideration:**
-- PWM passthrough functionality
-- RC receiver integration
-- Web-based configuration interface
-- Bluetooth LE support
-- Additional stored command slots
-- Command macros with variables
-
 **Not guaranteed - community feedback welcome**
 
 ---
 
 ## Compatibility Matrix
 
-| Firmware | HW v1.0 | HW v2.1 | HW v2.3 | HW v2.4 | HW v3.1 |
-|----------|---------|---------|---------|---------|---------|
-| v5.1 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| v5.0 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| v4.x | ✅ | ✅ | ✅ | ✅ | ❌ |
-| v3.x | ✅ | ✅ | ⚠️ | ❌ | ❌ |
+| Firmware | HW v1.0 | HW v2.1 | HW v2.3 | HW v2.4 | HW v3.1 |HW v3.2 |
+|----------|---------|---------|---------|---------|---------|---------|
+| v5.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| v5.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| v4.x | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| v3.x | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ✅ Fully supported | ⚠️ Limited support | ❌ Not supported
 
@@ -229,17 +221,17 @@ Version history and release notes for WCB firmware.
 
 ## Support Policy
 
-**Current version:** v5.1
+**Current version:** v5.3
 - Full support and updates
 - Bug fixes and improvements
 - New feature development
 
 **Previous version:** v5.0
-- Critical bug fixes only
+- Full support
 - No new features
 
 **Older versions:** v4.x and earlier
-- No support
+- Full support
 - Upgrade recommended
 
 ---
@@ -251,7 +243,8 @@ Version history and release notes for WCB firmware.
 1. Enable debug mode: `?DON`
 2. Capture serial output
 3. Note firmware version: Check boot message
-4. Post on Astromech.net forums with:
+4. Capture backup with `?backup`
+5. Post on Astromech.net forums with:
    - Hardware version
    - Firmware version
    - Debug output
@@ -259,7 +252,7 @@ Version history and release notes for WCB firmware.
 
 ### Feature Requests
 
-Post on Astromech.net forums with:
+Post on Astromech.net forums or Discord with:
 - Description of feature
 - Use case
 - Benefits
