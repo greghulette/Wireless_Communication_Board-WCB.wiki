@@ -122,6 +122,11 @@ To load the sketch, plug the USB micro cable into the port of the left and follo
 
 
 
+---
+
+**Navigation:** [← Hardware Versions](Hardware-Versions) | [Home](Home) | [Pin Maps →](Pin-Maps)
+
+
 
 
 

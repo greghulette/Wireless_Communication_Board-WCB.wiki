@@ -395,4 +395,4 @@ S1: TX4/RX5  S2: TX6/RX7  S3: TX15/RX16  S4: TX17/RX18  S5: TX9/RX10
 
 ---
 
-**Navigation:** [← Hardware Setup](Hardware-Setup) | [Home](Home) | [Dimensions →](Dimensions)
+**Navigation:** [← Version 3.2 Build Guide](Version3.2_build) | [Home](Home) | [Power Requirements →](Power-Requirements)

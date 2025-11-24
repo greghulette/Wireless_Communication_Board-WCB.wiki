@@ -564,4 +564,4 @@ The 5V pins on the serial headers are NOT connected to the USB 5V output. They a
 
 ---
 
-**Navigation:** [← Dimensions](Dimensions) | [Home](Home) | [Hardware Setup →](Hardware-Setup)
+**Navigation:** [← Pin Maps](Pin-Maps) | [Home](Home) | [Dimensions →](Dimensions)

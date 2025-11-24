@@ -330,4 +330,4 @@ Complete technical specifications for all WCB hardware versions.
 
 ---
 
-**Navigation:** [← Factory Reset](Factory-Reset) | [Home](Home) | [Code Examples →](Code-Examples)
+**Navigation:** [← Factory Reset](Factory-Reset) | [Home](Home) | [Change Log →](Changelog)

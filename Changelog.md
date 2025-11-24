@@ -279,4 +279,4 @@ Post on Astromech.net forums with:
 
 ---
 
-**Navigation:** [← Code Examples](Code-Examples) | [Home](Home)
+**Navigation:** [← Technical Specs](Technical-Specifications) | [Home](Home) | [Ordering →](Ordering)

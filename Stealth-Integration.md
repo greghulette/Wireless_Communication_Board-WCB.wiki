@@ -141,4 +141,4 @@ a=;M11^;S5<SH1,M1>^:DP01
 
 ---
 
-**Navigation:** [← Code Examples](Code-Examples) | [Home](Home) | [Network Design →](Network-Design)
+**Navigation:** [← Dimensions](Dimensions) | [Home](Home) | [Network Design →](Network-Design)

@@ -425,4 +425,4 @@ Check the GitHub repository for:
 
 ---
 
-**Navigation:** [← Pin Maps](Pin-Maps) | [Home](Home) | [Power →](Power)
+**Navigation:** [← Power Requirements](Power-Requirements) | [Home](Home) | [Stealth Integration →](Stealth-Integration)
