@@ -28,6 +28,7 @@
 - [Kyber Support](Kyber-Support)
 - [Maestro Control](Maestro-Control)
 - [PWM Passthrough](PWM-Passthrough)
+- [Checksum](Checksum)
 
 ---
 

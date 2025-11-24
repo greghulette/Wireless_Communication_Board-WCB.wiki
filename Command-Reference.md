@@ -96,8 +96,13 @@ Displays ESP-NOW transmission success/failure statistics since last reboot.
 |---------|-------------|---------|
 | `?Sx0` or `?Sx1` | Disable/Enable broadcast for Serial x | `?S30` |
 | `?SxBAUD` | Set baud rate for Serial x | `?S1115200` |
+|`?SL,label` | Set Label for Serial Port | `?SL3,Stealth`
 
 **Valid Baud Rates:** 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
+
+Example Label from boot message: 
+
+```Serial5 Baud Rate: 9600,  Broadcast: Enabled (Stealth)```
 
 ### Stored Commands
 
@@ -212,6 +217,29 @@ See **[Timer Commands](Timer-Commands)** for detailed information.
 ;M05              → All Maestros, sequence 5
 ;M91              → Local Maestro, sequence 1
 ```
+
+## ?CHK - Checksum Verification
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?CHK[checksum]` | Validates the integrity of a command chain using CRC32 checksum. | `?D%^?LF?^?CC;^?CHK1A2B3C4D` |
+
+
+**Description:**  
+Validates the integrity of a command chain using CRC32 checksum. Calculates checksum of all commands before `?CHK` and compares with provided value. If checksum fails, remaining commands in chain are discarded.
+
+**Parameters:**
+- `[checksum]` - 8-character hexadecimal CRC32 value (case-insensitive)
+
+**Usage Notes:**
+- Automatically included in `?BACKUP` output
+- Can be added to any command chain for integrity verification
+- Commands after `?CHK` only execute if checksum passes
+
+**See Also:**
+- [Checksum Verification Guide](Checksum) - Detailed usage and calculation methods
+- `?BACKUP` - Generate configuration with checksums
+
 
 ---
 
