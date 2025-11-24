@@ -24,6 +24,7 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?CONFIG` | Display all current settings | `?CONFIG` |
 | `?REBOOT` | Reboot the WCB | `?REBOOT` |
 | `?WCB_ERASE` | Factory reset - erase all settings | `?WCB_ERASE` |
+| `?BACKUP` | Display Backup | `?BACKUP`|
 
 ### Debug & Monitoring
 
@@ -49,22 +50,12 @@ Displays ESP-NOW transmission success/failure statistics since last reboot.
 
 **Example:**
   ```
-    --- ESP-NOW Statistics (Since Last Reboot) ---
-    Command Messages:
-    Attempts: 987, Success: 987, Failed: 0
-    Success Rate: 100.00%
-
-    PWM Passthrough:
-    Attempts: 5,678, Success: 5,678, Failed: 0
-    Success Rate: 100.00%
-
-    Raw Data (Kyber):
-    Attempts: 2,456, Success: 2,456, Failed: 0
-    Success Rate: 100.00%
-
-    Combined Total:
-    Attempts: 3,443, Success: 3,443, Success Rate: 100.00%
-    --- End of ESP-NOW Statistics ---
+  --- ESP-NOW Unicast Statistics (Since Last Reboot) ---
+Command Messages Sent:
+  Attempts: 1, Success: 1, Failed: 0
+  Success Rate: 100.00%
+  Delivered: 0 (Delivery Rate: 0.00%) [Unicast only]
+--- End of ESP-NOW Statistics ---
    ```
 
 

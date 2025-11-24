@@ -85,12 +85,12 @@ New to WCB? Start here:
 ## 🎯 Popular Topics
 
 **Getting Started:**
-- [First Time Setup](Getting-Started#first-time-setup)
-- [Basic Commands](Command-Reference#basic-commands)
-- [Testing Communication](Getting-Started#testing-communication)
+- [First Time Setup](Getting-Started)
+- [Basic Commands](Command-Reference)
+- [Testing Communication](Getting-Started)
 
 **Common Tasks:**
-- [Chaining Commands](Command-Syntax#chaining-commands)
+- [Chaining Commands](Command-Reference#chaining-commands)
 - [Creating Stored Commands](Stored-Commands#creating-commands)
 - [Changing Baud Rates](Serial-Communication#baud-rates)
 

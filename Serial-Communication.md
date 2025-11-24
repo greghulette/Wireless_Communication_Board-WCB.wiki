@@ -26,6 +26,7 @@ The WCB provides 5 independent serial ports for connecting microcontrollers, con
 - ✅ **Bidirectional** - Full-duplex communication
 - ✅ **Persistent settings** - Baud rates saved to NVS
 - ✅ **Mixed hardware/software** - Serial1-2 hardware, Serial3-5 software
+- ✅ **Labels** - Allows easy to read names for debugging
 
 ### Port Priorities
 
@@ -93,6 +94,42 @@ Where `x` = Serial port number (1-5)
 
 **Note:** See [Broadcasts](Broadcasts) for detailed information on broadcast behavior and management.
 
+### Serial Labels
+
+**Serial Label**
+```
+?SLx,label
+```
+- `x` = Serial port number (1-5)
+- `label` = label to apply to serial port
+
+Example: 
+```
+?SL1,Maestro    // Labels Serial 1 for Maestro
+?SL2,Kyber      // Labels Serial 2 for Kyber
+?SL3,HCR        // Labels Serial 3 for HCR
+```
+
+When configuring Kyber, either local or remote, label is applied automatically.  
+
+Example Boot Message with Labels:
+
+```
+--------------- Serial Settings ----------------------
+Serial Baud Rates and Broadcast Settings:
+ Serial1 Baud Rate: 9600,  Broadcast: Enabled (Maestro)
+ Serial2 Baud Rate: 9600,  Broadcast: Enabled (Kyber)
+ Serial3 Baud Rate: 0,  Broadcast: Enabled (Rome a Dome)
+ Serial4 Baud Rate: 9600,  Broadcast: Enabled (HCR)
+ Serial5 Baud Rate: 9600,  Broadcast: Enabled (CBI Controller)
+ ```
+
+Example Debugging:
+```
+Debugging enabled
+Processing input from Serial0 (USB): ;s3test_serial_3
+Sent to Serial3 (Rome a Dome): test_serial_3
+```
 ---
 
 ### Viewing Configuration
