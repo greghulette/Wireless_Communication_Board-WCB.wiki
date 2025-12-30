@@ -108,7 +108,7 @@ The WCB can be powered via:
 **Idle (WiFi connected, no activity):**
 - ESP32: ~80 mA
 - NeoPixel (low brightness): ~20 mA
-- **Total: ~100 mA @ 5V**
+- **Total: ~100 mA @ 5V**   
 
 **Active (WiFi transmitting, processing commands):**
 - ESP32: ~180 mA
@@ -564,4 +564,4 @@ The 5V pins on the serial headers are NOT connected to the USB 5V output. They a
 
 ---
 
-**Navigation:** [← Pin Maps](Pin-Maps) | [Home](Home) | [Dimensions →](Dimensions)
+**Navigation:** [← Dimensions](Dimensions) | [Home](Home) | [Hardware Setup →](Hardware-Setup)
