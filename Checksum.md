@@ -40,6 +40,7 @@ If checksum passes, the `?REBOOT` command executes. If it fails, the reboot is s
 - Copy your command chain **without** the `^?CHK` portion
 - Select "CRC-32" algorithm
 - Use the generated 8-character hex value
+- Use the value in the CRC-32/ISO-HDLC row
 
 **Python:**
 ```python
