@@ -47,7 +47,7 @@ This guide will walk you through setting up your Wireless Communication Board fr
 **Driver needed:** CP2102N USB-to-UART Bridge
 
 **Download:**
-- 🔗 [Silicon Labs CP210x Driver](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers)
+- 🔗 [Silicon Labs CP210x Driver](https://www.silabs.com/software-and-tools/usb-to-uart-bridge-vcp-drivers?tab=downloads)
 
 **Installation:**
 1. Download the driver for your operating system
