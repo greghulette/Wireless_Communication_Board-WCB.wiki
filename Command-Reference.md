@@ -120,8 +120,8 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?SMx,outputs` | Map Serial x input to specific outputs | `?SM3,S1,W2S4` |
-| `?SMRx` | Remove monitoring mapping for Serial x | `?SMR3` |
+| `?SMSx,outputs` | Map Serial x input to specific outputs | `?SMS3,S1,W2S4` |
+| `?SMRSx` | Remove monitoring mapping for Serial x | `?SMRS3` |
 | `?SMLIST` | List all serial monitoring mappings | `?SMLIST` |
 | `?SMCLEAR` | Clear all monitoring mappings | `?SMCLEAR` |
 
@@ -137,11 +137,11 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 
 **Examples:**
 ```
-?SM3,S0,S1             // Serial3 → Local USB + Serial1 only
-?SM3,S0,W2S4           // Serial3 → Local USB + WCB2 Serial4
-?SM4,W1S1,W2S1,W3S1    // Serial4 → Broadcast to Serial1 on WCB1,2,3
+?SMS3,S0,S1             // Serial3 → Local USB + Serial1 only
+?SMS3,S0,W2S4           // Serial3 → Local USB + WCB2 Serial4
+?SMS4,W1S1,W2S1,W3S1    // Serial4 → Broadcast to Serial1 on WCB1,2,3
 ?SMLIST                // Show all mappings
-?SMR3                  // Remove Serial3 mapping, restore normal broadcast
+?SMRS3                  // Remove Serial3 mapping, restore normal broadcast
 ```
 
 **Use Cases:**
@@ -351,7 +351,7 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ?SBO40                 // Disable Serial4 broadcast output
 ?SBI30                 // Block Serial3 from triggering broadcasts
 ?SL3,Debug             // Label Serial3 as "Debug"
-?SM3,S0                // Map Serial3 to USB only (debug monitor)
+?SMS3,S0                // Map Serial3 to USB only (debug monitor)
 ```
 
 ### Complex Animation
@@ -424,8 +424,8 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ?SBO30                 // Disable Serial3 output broadcasts
 ?SBI31                 // Enable Serial3 input broadcasts
 ?SBI30                 // Block Serial3 from broadcasting (isolate input)
-?SM3,S0,S1             // Serial3 monitoring - send to USB + Serial1 only
-?SMR3                  // Remove Serial3 monitoring, restore broadcasts
+?SMS3,S0,S1             // Serial3 monitoring - send to USB + Serial1 only
+?SMRS3                  // Remove Serial3 monitoring, restore broadcasts
 ?SMLIST                // Show all monitoring mappings
 ```
 
