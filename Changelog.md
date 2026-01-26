@@ -41,7 +41,7 @@ Version history and release notes for WCB firmware.
 ?SBI31^?SBO30    # Serial3: Allow INPUT, Block OUTPUT (can trigger broadcasts, doesn't receive them)
 ?SBI30^?SBO30    # Serial3: Complete isolation (no broadcast interaction)
 ?SBI31^?SBO31    # Serial3: Full broadcast participation (default)
-
+```
 
 ### Deprecation Notice
 - `?Sx0` and `?Sx1` commands are deprecated in favor of `?SBOx0` and `?SBOx1`
