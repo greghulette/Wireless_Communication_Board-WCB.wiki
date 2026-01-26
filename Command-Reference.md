@@ -85,16 +85,70 @@ Command Messages Sent:
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?Sx0` or `?Sx1` | Disable/Enable broadcast for Serial x | `?S30` |
 | `?SxBAUD` | Set baud rate for Serial x | `?S1115200` |
-|`?SL,label` | Set Label for Serial Port | `?SL3,Stealth`
+| `?SBOx0` or `?SBOx1` | Disable/Enable broadcast OUTPUT for Serial x | `?SBO30` |
+| `?SBIx0` or `?SBIx1` | Disable/Enable broadcast INPUT from Serial x | `?SBI31` |
+| `?SLx,label` | Set label for Serial x | `?SL3,Stealth` |
+| `?SLCx` | Clear label for Serial x | `?SLC3` |
+
+**Broadcast Control:**
+- **Output (SBO):** Controls whether Serial port sends broadcasts to other ports
+- **Input (SBI):** Controls whether Serial port's received data triggers broadcasts
+- When both are enabled (default), port fully participates in broadcast system
+- Disable output to prevent a port from receiving broadcast data
+- Disable input to prevent a port's data from being broadcast to others
+
+**Deprecated Commands:**
+- `?Sx0` / `?Sx1` - Still works but shows deprecation warning. Use `?SBOx0` / `?SBOx1` instead
 
 **Valid Baud Rates:** 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
 
-Example Label from boot message: 
+**Example Label from boot message:** 
+```
+Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (Stealth)
+```
 
-```Serial5 Baud Rate: 9600,  Broadcast: Enabled (Stealth)```
+**Examples:**
+```
+?S1115200              // Set Serial1 to 115200 baud
+?SBO31                 // Enable Serial3 broadcast output
+?SBI30                 // Disable Serial3 broadcast input (block from triggering broadcasts)
+?SL3,Stealth           // Label Serial3 as "Stealth"
+?SLC3                  // Clear Serial3 label
+```
+### Serial Port Monitoring & Mapping
 
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?SMx,outputs` | Map Serial x input to specific outputs | `?SM3,S1,W2S4` |
+| `?SMRx` | Remove monitoring mapping for Serial x | `?SMR3` |
+| `?SMLIST` | List all serial monitoring mappings | `?SMLIST` |
+| `?SMCLEAR` | Clear all monitoring mappings | `?SMCLEAR` |
+
+**Serial Mapping Format:**
+- `Sx` - Local serial port (0=USB, 1-5=Serial ports)
+- `WxSy` - Remote WCB x, Serial y
+
+**Behavior:**
+- When a serial mapping is active, it REPLACES normal broadcast behavior
+- Input blocking (`?SBIx0`) is automatically enabled for mapped ports
+- Data from mapped port ONLY goes to specified destinations
+- Other ports continue normal broadcast operation
+
+**Examples:**
+```
+?SM3,S0,S1             // Serial3 → Local USB + Serial1 only
+?SM3,S0,W2S4           // Serial3 → Local USB + WCB2 Serial4
+?SM4,W1S1,W2S1,W3S1    // Serial4 → Broadcast to Serial1 on WCB1,2,3
+?SMLIST                // Show all mappings
+?SMR3                  // Remove Serial3 mapping, restore normal broadcast
+```
+
+**Use Cases:**
+- Debug monitoring without interfering with normal operations
+- Create dedicated communication channels between specific devices
+- Mirror one serial port to multiple remote locations
+- Isolate test equipment from production systems
 ### Stored Commands
 
 | Command | Description | Example |
@@ -255,6 +309,8 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ;W2;S1Hello            // Test WCB2 Serial1
 ?CStest,;M11           // Store command
 ;Ctest                 // Recall command
+?SM3,S0,S1             // Map Serial3 to USB + Serial1
+
 ```
 
 ### PWM Setup
@@ -291,8 +347,11 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ### Configure Serial Ports
 ```
 ?S1115200              // Set Serial1 to 115200
-?S31                   // Enable Serial3 broadcast
-?S40                   // Disable Serial4 broadcast
+?SBO31                 // Enable Serial3 broadcast output
+?SBO40                 // Disable Serial4 broadcast output
+?SBI30                 // Block Serial3 from triggering broadcasts
+?SL3,Debug             // Label Serial3 as "Debug"
+?SM3,S0                // Map Serial3 to USB only (debug monitor)
 ```
 
 ### Complex Animation
@@ -359,6 +418,24 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ?M2AB                  // MAC octet 2
 ?M3CD                  // MAC octet 3
 ```
+### Serial Broadcast Control Examples
+```
+?SBO31                 // Enable Serial3 output broadcasts
+?SBO30                 // Disable Serial3 output broadcasts
+?SBI31                 // Enable Serial3 input broadcasts
+?SBI30                 // Block Serial3 from broadcasting (isolate input)
+?SM3,S0,S1             // Serial3 monitoring - send to USB + Serial1 only
+?SMR3                  // Remove Serial3 monitoring, restore broadcasts
+?SMLIST                // Show all monitoring mappings
+```
+
+### Serial Labeling Examples
+```
+?SL1,Maestro           // Label Serial1 as "Maestro"
+?SL3,Stealth           // Label Serial3 as "Stealth"
+?SL5,RC                // Label Serial5 as "RC"
+?SLC3                  // Clear Serial3 label
+```
 
 ### Serial Examples
 ```
@@ -396,7 +473,8 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 - **[Timer Commands](Timer-Commands)** - Time-based command execution
 - **[Serial Communication](Serial-Communication)** - Using serial ports
 - **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless messaging
-
+- **[Serial Monitoring](Serial-Monitoring)** - Advanced serial port routing and monitoring
+- **[Broadcast Control](Broadcast-Control)** - Managing broadcast behavior
 ---
 
 **Navigation:** [Configuratoin Guide](Configuration-Guide)|[Home](Home) | [Serial Communications →](Serial-Communication)

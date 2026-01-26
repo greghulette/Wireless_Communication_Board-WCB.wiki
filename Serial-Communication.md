@@ -70,7 +70,7 @@ Where:
 ---
 
 ### Broadcast Settings
-
+There 2 types of broadcasts in the WCB.  An Output and Input.  An input broadcast is a command sent to the WCB that doesn't have the destination port identified.  The WCB listens to an incoming message and if it doesn't specify a local or remote serial port, it is considered a broadcast.  An outoing broadcast is a message that is received that is destined to be sent to all ports
 **Enable broadcast:**
 ```
 ?Sx1
