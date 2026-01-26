@@ -4,7 +4,51 @@ Version history and release notes for WCB firmware.
 
 ---
 
-## Major Version 5.3 (Current)
+## Version 5.4 (Current)
+
+**Release Date:** January 26, 2026  
+**Version String:** `5.4_261550RJAN2026`
+
+### New Features
+- **Serial Mapping System Enhancement**: Updated serial mapping commands to use consistent `Sx` notation for both source and destination ports
+  - Format: `?SMSS3,S1,S5` (was `?SM3,S1,S5`)
+  - Removal format: `?SMRS3` (was `?SMR3`)
+
+- **Broadcast Control Refinement**: Separated broadcast input and output control for granular filtering
+  - `?SBIx1` / `?SBIx0` - Enable/disable broadcast INPUT from a port (prevents port from triggering broadcasts)
+  - `?SBOx1` / `?SBOx0` - Enable/disable broadcast OUTPUT to a port (prevents port from receiving broadcasts)
+  - Independent control allows one-way broadcast blocking
+  - Serial mappings automatically enable input blocking to prevent broadcast loops
+  - Deprecation notice: `?Sx0/1` still works but will be removed in future versions (use `?SBOx0/1` instead)
+
+
+### Bug Fixes
+- **Fixed `?WCB_ERASE` command**: Now properly clears the `stored_cmds` namespace
+  - Previously missed clearing user-defined stored commands
+  - All NVS namespaces now correctly erased on full reset
+
+### Migration Notes
+**To update broadcast control:**
+1. Replace `?S31` with `?SBO31` (broadcast output enable for Serial3)
+2. Replace `?S30` with `?SBO30` (broadcast output disable for Serial3)
+3. Use `?SBI31` to allow Serial3 to trigger broadcasts (input enable)
+4. Use `?SBI30` to block Serial3 from triggering broadcasts (input disable)
+
+### Examples
+**Broadcast filtering scenarios:**
+```
+?SBI30^?SBO31    # Serial3: Block INPUT, Allow OUTPUT (receive only, doesn't trigger broadcasts)
+?SBI31^?SBO30    # Serial3: Allow INPUT, Block OUTPUT (can trigger broadcasts, doesn't receive them)
+?SBI30^?SBO30    # Serial3: Complete isolation (no broadcast interaction)
+?SBI31^?SBO31    # Serial3: Full broadcast participation (default)
+
+
+### Deprecation Notice
+- `?Sx0` and `?Sx1` commands are deprecated in favor of `?SBOx0` and `?SBOx1`
+  - Old commands still functional but will be removed in v6.0
+  - Update your configurations to use new broadcast output control syntax
+
+## Major Version 5.3 
 
 **Release Date:** November 2025
 
