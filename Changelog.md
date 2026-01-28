@@ -3,8 +3,26 @@
 Version history and release notes for WCB firmware.
 
 ---
+# Version 5.5 (January 28, 2026) (Current)
 
-## Version 5.4 (Current)
+**Release Date:** January 26, 2026  
+**Version String:** `5.5_281025RJAN2026`
+
+### New Features
+- **Raw Serial Mapping** - Binary device support for protocols without text terminators
+  - New command syntax: `?SMSxR,outputs` (R flag only on input)
+  - Reads bytes immediately, writes exact bytes (no `\r` terminator)
+  - Dedicated FreeRTOS task for <10ms latency
+  - ESP-NOW Target ID 8 for raw serial transport
+  - Automatic broadcast disabling on mapped ports
+  - Support for devices like MP3 Trigger, MIDI, DMX controllers
+  - Examples: `?SMS3R,S5` or `?SMS3R,W1S5`
+  - See [Raw Serial Mapping Guide](Raw-Serial-Mapping-Guide) for details
+
+  ### Bug Fixes
+  **Local WCB Identfier now ignores Local ID** - Previously if you sent a command with Wx and x was the local ID, then it would fail.  This update will now ignore the local ID and process the command.  
+
+## Version 5.4 
 
 **Release Date:** January 26, 2026  
 **Version String:** `5.4_261550RJAN2026`
