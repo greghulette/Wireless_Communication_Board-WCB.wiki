@@ -120,8 +120,9 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?SMx,outputs` | Map Serial x input to specific outputs | `?SM3,S1,W2S4` |
-| `?SMRx` | Remove monitoring mapping for Serial x | `?SMR3` |
+| `?SMSx,outputs` | Map Serial x input to specific outputs | `?SMS3,S1,W2S4` |
+| `?SMSxR,outputs` | Map Serial x input in RAW mode | `?SMS3R,W1S5` |
+| `?SMRSx` | Remove monitoring mapping for Serial x | `?SMRS3` |
 | `?SMLIST` | List all serial monitoring mappings | `?SMLIST` |
 | `?SMCLEAR` | Clear all monitoring mappings | `?SMCLEAR` |
 
@@ -137,11 +138,11 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 
 **Examples:**
 ```
-?SM3,S0,S1             // Serial3 → Local USB + Serial1 only
-?SM3,S0,W2S4           // Serial3 → Local USB + WCB2 Serial4
-?SM4,W1S1,W2S1,W3S1    // Serial4 → Broadcast to Serial1 on WCB1,2,3
+?SMS3,S0,S1             // Serial3 → Local USB + Serial1 only
+?SMS3,S0,W2S4           // Serial3 → Local USB + WCB2 Serial4
+?SMS4,W1S1,W2S1,W3S1    // Serial4 → Broadcast to Serial1 on WCB1,2,3
 ?SMLIST                // Show all mappings
-?SMR3                  // Remove Serial3 mapping, restore normal broadcast
+?SMRS3                  // Remove Serial3 mapping, restore normal broadcast
 ```
 
 **Use Cases:**
@@ -149,6 +150,50 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 - Create dedicated communication channels between specific devices
 - Mirror one serial port to multiple remote locations
 - Isolate test equipment from production systems
+
+**Raw Mode Format:**
+- Add `R` suffix to input port: `SxR` = Read raw bytes (no string processing)
+- Can mix modes: raw input with text output or vice versa (though rarely useful)
+
+**Raw Mode Behavior:**
+- **Input with R:** Reads bytes immediately (no terminator waiting)
+- **All Outputs:** Write exact bytes received (no `\r` appended)
+- Automatically disables broadcast input/output on mapped ports
+- Uses dedicated FreeRTOS task for low-latency forwarding (<10ms)
+- Bypasses normal string processing completely
+
+**Use Cases:**
+- Binary protocol devices (MP3 Trigger, MIDI, DMX)
+- Devices requiring exact byte sequences
+- High-speed binary data transfer
+- Protocols sensitive to terminators
+
+**Examples:**
+```
+?SMS3R,S5               // Serial3 raw → Serial5 (local)
+?SMS3R,W1S5             // Serial3 raw → WCB1 Serial5 (remote)
+?SMS2R,W3S2             // Serial2 raw → WCB3 Serial2
+?SMS3R,S1,W2S4          // Serial3 raw → Serial1 + WCB2 Serial4 (both get raw)
+?SMS3R,S5,W1S5,W2S5     // Serial3 raw → Multiple destinations (all raw)
+?SMLIST                 // Show all mappings with raw indicator
+?SMRS3                  // Remove Serial3 mapping
+```
+**Comparison: Normal vs Raw Mapping:**
+
+| Mapping Type | Command | Input Processing | Output Processing |
+|--------------|---------|------------------|-------------------|
+| Normal | `?SMS3,S5` | Wait for `\r` or `\n` | Append `\r` to output |
+| Raw | `?SMS3R,S5` | Read immediately | Write exact bytes (no `\r`) |
+
+**Important Notes:**
+- The `R` flag is ONLY on the input port (`SxR`)
+- There is NO `R` flag on destination ports
+- ALL outputs receive raw bytes when input is raw
+- Cannot mix raw and text outputs in same mapping
+- Broadcast input/output automatically disabled when mapping created
+- Re-enabled when mapping removed
+
+
 ### Stored Commands
 
 | Command | Description | Example |
@@ -351,7 +396,7 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ?SBO40                 // Disable Serial4 broadcast output
 ?SBI30                 // Block Serial3 from triggering broadcasts
 ?SL3,Debug             // Label Serial3 as "Debug"
-?SM3,S0                // Map Serial3 to USB only (debug monitor)
+?SMS3,S0                // Map Serial3 to USB only (debug monitor)
 ```
 
 ### Complex Animation
@@ -424,8 +469,8 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ?SBO30                 // Disable Serial3 output broadcasts
 ?SBI31                 // Enable Serial3 input broadcasts
 ?SBI30                 // Block Serial3 from broadcasting (isolate input)
-?SM3,S0,S1             // Serial3 monitoring - send to USB + Serial1 only
-?SMR3                  // Remove Serial3 monitoring, restore broadcasts
+?SMS3,S0,S1             // Serial3 monitoring - send to USB + Serial1 only
+?SMRS3                  // Remove Serial3 monitoring, restore broadcasts
 ?SMLIST                // Show all monitoring mappings
 ```
 
