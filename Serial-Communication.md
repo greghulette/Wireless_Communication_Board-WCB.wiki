@@ -88,12 +88,12 @@ Serial labels provide human-readable port names for debugging and documentation.
 
 **Set label:**
 ```
-?SLx,label
+?SLSx,label
 ```
 
 **Clear label:**
 ```
-?SLCx
+?SLSCx
 ```
 
 Where:
@@ -102,11 +102,11 @@ Where:
 
 **Examples:**
 ```
-?SL1,Maestro         // Label Serial1 for Maestro servo controller
-?SL2,Kyber           // Label Serial2 for Kyber RC system
-?SL3,MP3             // Label Serial3 for MP3 Trigger
-?SL4,Debug           // Label Serial4 for debug output
-?SLC3                // Clear Serial3 label
+?SLS1,Maestro         // Label Serial1 for Maestro servo controller
+?SLS2,Kyber           // Label Serial2 for Kyber RC system
+?SLS3,MP3             // Label Serial3 for MP3 Trigger
+?SLS4,Debug           // Label Serial4 for debug output
+?SLSC3                // Clear Serial3 label
 ```
 
 **Benefits:**
@@ -219,14 +219,14 @@ This now controls broadcast OUTPUT only and shows deprecation warning. Use `?SBO
 
 **Isolate debug port from broadcasts:**
 ```
-?SL3,Debug           // Label it
+?SLS3,Debug           // Label it
 ?SBO30               // Disable receiving broadcasts
 ?SBI30               // Disable triggering broadcasts
 ```
 
 **Create monitoring port:**
 ```
-?SL4,Monitor         // Label it
+?SLS4,Monitor         // Label it
 ?SBO41               // Receives broadcasts
 ?SBI40               // Doesn't trigger broadcasts (passive monitoring)
 ```
@@ -690,7 +690,7 @@ Use the delimiter character `^` (default, configurable) to chain multiple comman
 
 **Configuration:**
 ```
-?SL3,Debug           // Label the port
+?SLS3,Debug           // Label the port
 ?SMS3,S0             // Map Serial3 → USB only
 ```
 
@@ -710,9 +710,9 @@ Use the delimiter character `^` (default, configurable) to chain multiple comman
 **Configuration:**
 ```
 WCB1: ?S59600
-WCB1: ?SL5,MP3
+WCB1: ?SLS5,MP3
 WCB3: ?S29600
-WCB3: ?SL2,Buttons
+WCB3: ?SLS2,Buttons
 WCB3: ?SMS2R,W1S5    // Raw mode mapping
 ```
 
@@ -787,14 +787,14 @@ Device sends to WCB1 Serial5: "SYNC"
 
 **Configuration:**
 ```
-?SL4,TestEquipment
+?SLS4,TestEquipment
 ?SBO40               // Disable receiving broadcasts
 ?SBI40               // Disable triggering broadcasts
 ```
 
 **Alternative using mapping:**
 ```
-?SL4,TestEquipment
+?SLS4,TestEquipment
 ?SMS4,S0             // Map to USB only (auto-disables broadcasts)
 ```
 
@@ -816,7 +816,7 @@ Device sends to WCB1 Serial5: "SYNC"
 
 **Label them:**
 ```
-?SL1,Maestro^?SL2,Kyber^?SL3,Legacy^?SL4,Custom^?SL5,Sensors
+?SLS1,Maestro^?SLS2,Kyber^?SLS3,Legacy^?SLS4,Custom^?SLS5,Sensors
 ```
 
 ---

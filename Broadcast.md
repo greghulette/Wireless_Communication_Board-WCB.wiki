@@ -56,7 +56,7 @@ There are two independent types of broadcast controls in the WCB system:
 
 **Purpose:** Controls whether commands **received on a specific serial port** are allowed to trigger broadcasts to other devices.
 
-**Command:** `?SBI<port><state>` where port is 1-5 and state is 1 (allow) or 0 (block)
+**Command:** `?SBIS<port><state>` where port is 1-5 and state is 1 (allow) or 0 (block)
 
 **How it works:**
 - Determines if incoming data on a port should be broadcast to the system
@@ -67,10 +67,10 @@ There are two independent types of broadcast controls in the WCB system:
 ```
 Serial4 receives: "test"
 
-If Serial4 input broadcast ALLOWED (?SBI41):
+If Serial4 input broadcast ALLOWED (?SBIS41):
   → Forwards to all other ports + ESP-NOW broadcast
 
-If Serial4 input broadcast BLOCKED (?SBI40):
+If Serial4 input broadcast BLOCKED (?SBIS40):
   → Blocked - message stays local, no broadcast occurs
 
 Serial4 receives: ";S2test"  (targeted to Serial2)
@@ -88,7 +88,7 @@ Now Serial3 can still send and receive targeted commands like `;S1data` or `;W2;
 
 **Purpose:** Controls whether a specific serial port **receives** broadcast messages from other sources.
 
-**Command:** `?SBO<port><state>` where port is 1-5 and state is 0 (disable) or 1 (enable)
+**Command:** `?SBOS<port><state>` where port is 1-5 and state is 0 (disable) or 1 (enable)
 
 **How it works:**
 - Determines if a port should receive commands when other ports broadcast
@@ -118,18 +118,18 @@ Now Serial5 won't get flooded with broadcast messages, but you can still send ta
 
 | Configuration | Input Broadcast (Source) | Output Broadcast (Destination) |
 |--------------|--------------------------|--------------------------------|
-| `?SBI31` + `?SBO31` | Serial3 **CAN** broadcast to others | Serial3 **WILL** receive broadcasts from others |
-| `?SBI30` + `?SBO30` | Serial3 **CANNOT** broadcast to others | Serial3 **WILL NOT** receive broadcasts from others |
-| `?SBI30` + `?SBO31` | Serial3 **CANNOT** broadcast to others | Serial3 **WILL** receive broadcasts from others |
-| `?SBI31` + `?SBO30` | Serial3 **CAN** broadcast to others | Serial3 **WILL NOT** receive broadcasts from others |
+| `?SBIS31` + `?SBOS31` | Serial3 **CAN** broadcast to others | Serial3 **WILL** receive broadcasts from others |
+| `?SBIS30` + `?SBOS30` | Serial3 **CANNOT** broadcast to others | Serial3 **WILL NOT** receive broadcasts from others |
+| `?SBIS30` + `?SBOS31` | Serial3 **CANNOT** broadcast to others | Serial3 **WILL** receive broadcasts from others |
+| `?SBIS31` + `?SBOS30` | Serial3 **CAN** broadcast to others | Serial3 **WILL NOT** receive broadcasts from others |
 
 **Visual Example:**
 ```
 Configuration:
-?SBO21       # Serial2 output enabled (receives broadcasts)
-?SBO30       # Serial3 output disabled (won't receive broadcasts)
-?SBI31       # Serial3 input allowed (can send broadcasts)
-?SBI40       # Serial4 input blocked (can't send broadcasts)
+?SBOS21       # Serial2 output enabled (receives broadcasts)
+?SBOS30       # Serial3 output disabled (won't receive broadcasts)
+?SBIS31       # Serial3 input allowed (can send broadcasts)
+?SBIS40       # Serial4 input blocked (can't send broadcasts)
 ```
 
 ## Serial Port Mapping (Advanced Routing)
@@ -162,12 +162,12 @@ Serial port mapping provides precise control over where data goes, completely by
 
 **Map Serial4 to local USB and Serial2:**
 ```
-?SM4,S0,S2
+?SMS4,S0,S2
 ```
 
 **Map Serial3 to multiple destinations including remote WCB:**
 ```
-?SM3,S0,S2,W2S4
+?SMS3,S0,S2,W2S4
 ```
 This sends Serial3 data to:
 - Local USB (S0)
@@ -176,19 +176,19 @@ This sends Serial3 data to:
 
 **Map Serial5 to remote WCB only:**
 ```
-?SM5,W3S1
+?SMS5,W3S1
 ```
 
 ### Mapping Behavior
 
 When a serial mapping is active:
-1. **Input broadcast is automatically blocked** for that port (equivalent to `?SBI<port>0`)
+1. **Input broadcast is automatically blocked** for that port (equivalent to `?SBIS<port>OFF`)
 2. ESP-NOW broadcasts are **NOT** sent (unless explicitly mapped to remote WCB)
 3. **Targeted commands still work** - mappings only affect broadcasts
 
 **Example:**
 ```
-?SM4,S0,S2        # Map Serial4 to USB and Serial2
+?SMS4,S0,S2        # Map Serial4 to USB and Serial2
 
 Serial4 receives "test":
   ❌ Normal broadcast BYPASSED
@@ -208,7 +208,7 @@ Serial4 receives ";S1data":
 
 **Remove mapping from a port:**
 ```
-?SMR4           # Remove Serial4 mapping
+?SMRS4           # Remove Serial4 mapping
 ```
 
 **Clear all mappings:**
@@ -221,20 +221,20 @@ Serial4 receives ";S1data":
 **Use Case 1: Port Monitoring**
 Mirror Serial3 to USB for debugging:
 ```
-?SM3,S0
+?SMS3,S0
 ```
 **Note:** S0 is used to identify the USB port
 
 **Use Case 2: Data Forwarding**
 Forward RC receiver data from Serial4 to multiple destinations:
 ```
-?SM4,S1,W2S1,W3S1    # Forward to local Serial1 and remote WCB2 & WCB3
+?SMS4,S1,W2S1,W3S1    # Forward to local Serial1 and remote WCB2 & WCB3
 ```
 
 **Use Case 3: Isolated Communication**
 Create a private channel between Serial5 and a remote WCB:
 ```
-?SM5,W2S5       # Only send to WCB2's Serial5, nowhere else
+?SMS5,W2S5       # Only send to WCB2's Serial5, nowhere else
 ```
 
 ## Special Cases & Overrides
@@ -284,7 +284,7 @@ Serial4 mapped to: Local USB, Local Serial2, WCB2 Serial3
 
 ### Enable Broadcast Output on a Port
 
-**Syntax:** `?SBO<port>1`
+**Syntax:** `?SBOS<port>ON`
 
 **Example - Enable Serial3:**
 ```
@@ -294,17 +294,12 @@ Serial4 mapped to: Local USB, Local Serial2, WCB2 Serial3
 **Response:**
 ```
 DEBUG: Saving Broadcast Setting:
-Broadcast setting for Serial1 saved as 1
-Broadcast setting for Serial2 saved as 1
-Broadcast setting for Serial3 saved as 1
-Broadcast setting for Serial4 saved as 1
-Broadcast setting for Serial5 saved as 1
 Serial3 broadcast output ENABLED
 ```
 
 ### Disable Broadcast Output on a Port
 
-**Syntax:** `?SBO<port>0`
+**Syntax:** `?SBOS<port>OFF`
 
 **Example - Disable Serial4:**
 ```
@@ -314,21 +309,16 @@ Serial3 broadcast output ENABLED
 **Response:**
 ```
 DEBUG: Saving Broadcast Setting:
-Broadcast setting for Serial1 saved as 1
-Broadcast setting for Serial2 saved as 1
-Broadcast setting for Serial3 saved as 0
-Broadcast setting for Serial4 saved as 1
-Broadcast setting for Serial5 saved as 1
 Serial3 broadcast output DISABLED
 ```
 
 ### Block Broadcast Input from a Port
 
-**Syntax:** `?SBI<port>0`
+**Syntax:** `?SBIS<port>OFF`
 
 **Example - Block broadcasts from Serial4:**
 ```
-?SBI40
+?SBIS40
 ```
 
 **Response:**
@@ -338,11 +328,11 @@ Serial4 broadcast input DISABLED
 
 ### Allow Broadcast Input from a Port
 
-**Syntax:** `?SBI<port>1`
+**Syntax:** `?SBIS<port>ON`
 
 **Example - Allow broadcasts from Serial4:**
 ```
-?SBI41
+?SBIS41
 ```
 
 **Response:**
@@ -350,7 +340,7 @@ Serial4 broadcast input DISABLED
 Serial4 broadcast input ENABLED
 ```
 
-**Note:** Serial mappings automatically block input broadcasts - you typically don't need to use `?SBI` manually when using mappings.
+**Note:** Serial mappings automatically block input broadcasts - you typically don't need to use `?SBIS` manually when using mappings.
 
 ### Legacy Commands (Deprecated)
 
@@ -366,8 +356,8 @@ Serial3 broadcast output ENABLED (via deprecated command)
 ```
 
 **Recommendation:** Update your configurations to use the new commands:
-- Replace `?S<port>1` with `?SBO<port>1`
-- Replace `?S<port>0` with `?SBO<port>0`
+- Replace `?S<port>1` with `?SBOS<port>ON`
+- Replace `?S<port>0` with `?SBOS<port>OFF`
 
 ## Broadcast Loop Prevention
 
@@ -527,8 +517,8 @@ Monitor a port without disrupting its operation:
 
 **Try:**
 ```
-?SBO<port>1     # Enable broadcast output on port
-?SBI<port>1     # Allow broadcast input from port
+?SBOS<port>ON     # Enable broadcast output on port
+?SBIS<port>ON     # Allow broadcast input from port
 ?SMR<port>      # Remove mapping if present
 ```
 
@@ -541,14 +531,14 @@ Monitor a port without disrupting its operation:
 
 **Solutions:**
 1. Use targeted commands (`;W`, `;S`) instead of broadcasts
-2. Block input broadcasts on ports that echo: `?SBI<port>0`
+2. Block input broadcasts on ports that echo: `?SBIS<port>OFF`
 3. Review mappings with `?SMLIST`
 4. Check for proper termination on serial lines
 
 ### Some Ports Not Receiving
 
 **Check:**
-1. Port broadcast output enabled: `?SBO<port>1`
+1. Port broadcast output enabled: `?SBOS<port>ON`
 2. Serial mapping overriding: `?SMLIST`
 3. Baud rate configuration matches device
 4. Physical wiring and connections
@@ -584,17 +574,17 @@ Monitor a port without disrupting its operation:
 ### Broadcast Control
 | Command | Description |
 |---------|-------------|
-| `?SBO<port>1` | Enable broadcast output on Serial port (1-5) - port WILL receive broadcasts |
-| `?SBO<port>0` | Disable broadcast output on Serial port (1-5) - port WON'T receive broadcasts |
-| `?SBI<port>0` | Block broadcast input from Serial port (1-5) - port CAN'T send broadcasts |
-| `?SBI<port>1` | Allow broadcast input from Serial port (1-5) - port CAN send broadcasts |
+| `?SBOS<port>ON` | Enable broadcast output on Serial port (1-5) - port WILL receive broadcasts |
+| `?SBOS<port>OFF` | Disable broadcast output on Serial port (1-5) - port WON'T receive broadcasts |
+| `?SBIS<port>OFF` | Block broadcast input from Serial port (1-5) - port CAN'T send broadcasts |
+| `?SBIS<port>ON` | Allow broadcast input from Serial port (1-5) - port CAN send broadcasts |
 | `?CONFIG` | Display current broadcast settings for all ports |
 
 ### Legacy Commands (Deprecated)
 | Command | Description | Modern Equivalent |
 |---------|-------------|-------------------|
-| `?S<port>1` | ⚠️ Enable broadcasts (deprecated) | `?SBO<port>1` |
-| `?S<port>0` | ⚠️ Disable broadcasts (deprecated) | `?SBO<port>0` |
+| `?S<port>1` | ⚠️ Enable broadcasts (deprecated) | `?SBOS<port>ON` |
+| `?S<port>0` | ⚠️ Disable broadcasts (deprecated) | `?SBOS<port>OFF` |
 
 ### Serial Mapping Control
 | Command | Description |
@@ -623,8 +613,8 @@ The system processes commands in this order:
 
 1. **Check for targeted command** - If `;S` or `;W` prefix, send directly (bypass all broadcast logic)
 2. **Check for serial mapping** - If active, mapping takes complete control
-3. **Check broadcast input** - If input blocked (`?SBI<port>0`), stop here
-4. **Serial ports** - Send to all ports with broadcast output enabled (`?SBO<port>1`, in order, skipping restricted/disabled)
+3. **Check broadcast input** - If input blocked (`?SBIS<port>OFF`), stop here
+4. **Serial ports** - Send to all ports with broadcast output enabled (`?SBOS<port>ON`, in order, skipping restricted/disabled)
 5. **ESP-NOW** - Broadcast to all WCBs (unless blocked by mapping)
 
 Commands are queued and processed asynchronously, so exact timing may vary slightly between destinations.
@@ -636,8 +626,8 @@ All broadcast and mapping settings are stored in NVS (Non-Volatile Storage) and 
 ## Related Commands
 
 - `?CONFIG` - View all broadcast settings and mappings
-- `?SBO<port>1/0` - Enable/disable broadcast output on port
-- `?SBI<port>1/0` - Enable/disable broadcast input from port
+- `?SBOS<port>ON/0` - Enable/disable broadcast output on port
+- `?SBIS<port>ON/0` - Enable/disable broadcast input from port
 - `?SM<port>,<dests>` - Create serial mapping
 - `?SMLIST` - List all mappings
 - `;W<wcb>command` - Targeted ESP-NOW (not broadcast)
