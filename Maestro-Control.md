@@ -51,21 +51,21 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 **Connection diagram:**
 
 ```
-┌─────────────────────────────────────┐
+┌──────────────────────────────────────┐
 │           WCB #1                     │
 │                                      │
-│  Serial1 TX ──────────────> Maestro RX
-│  Serial1 RX <────────────── Maestro TX
+│  Serial1 TX ──────────> Maestro RX   |
+│  Serial1 RX <────────── Maestro TX   |
 │              (ID: 1)                 │
-└─────────────────────────────────────┘
+└──────────────────────────────────────┘
 
-┌─────────────────────────────────────┐
+┌──────────────────────────────────────┐
 │           WCB #2                     │
 │                                      │
-│  Serial1 TX ──────────────> Maestro RX
-│  Serial1 RX <────────────── Maestro TX
+│  Serial1 TX ──────────> Maestro RX   |
+│  Serial1 RX <────────── Maestro TX   |
 │              (ID: 2)                 │
-└─────────────────────────────────────┘
+└──────────────────────────────────────┘
 ```
 
 ### Wiring Details
