@@ -58,7 +58,6 @@ Command Messages Sent:
 --- End of ESP-NOW Statistics ---
    ```
 
-
 **Note:** Statistics are not stored in NVS and reset on reboot.
 
 ### Board Identity
@@ -85,37 +84,35 @@ Command Messages Sent:
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?SxBAUD` | Set baud rate for Serial x | `?S1115200` |
-| `?SBOx0` or `?SBOx1` | Disable/Enable broadcast OUTPUT for Serial x | `?SBO30` |
-| `?SBIx0` or `?SBIx1` | Disable/Enable broadcast INPUT from Serial x | `?SBI31` |
-| `?SLx,label` | Set label for Serial x | `?SL3,Stealth` |
-| `?SLCx` | Clear label for Serial x | `?SLC3` |
+| `?BAUDSx,yyyyy` | Set baud rate for Serial x | `?BAUDS1,115200` |
+| `?SBOSxON` / `?SBOSxOFF` | Enable/Disable broadcast OUTPUT for Serial x | `?SBOS3ON` |
+| `?SBISxON` / `?SBISxOFF` | Enable/Disable broadcast INPUT from Serial x | `?SBIS3OFF` |
+| `?SLSx,label` | Set label for Serial x | `?SLSS3,Stealth` |
+| `?SLCSx` | Clear label for Serial x | `?SLCS3` |
 
 **Broadcast Control:**
-- **Output (SBO):** Controls whether Serial port sends broadcasts to other ports
-- **Input (SBI):** Controls whether Serial port's received data triggers broadcasts
+- **Output (SBOS):** Controls whether Serial port sends broadcasts to other ports
+- **Input (SBIS):** Controls whether Serial port's received data triggers broadcasts
 - When both are enabled (default), port fully participates in broadcast system
 - Disable output to prevent a port from receiving broadcast data
 - Disable input to prevent a port's data from being broadcast to others
 
-**Deprecated Commands:**
-- `?Sx0` / `?Sx1` - Still works but shows deprecation warning. Use `?SBOx0` / `?SBOx1` instead
-
 **Valid Baud Rates:** 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
 
-**Example Label from boot message:** 
+**Example Label from boot message:**
 ```
 Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (Stealth)
 ```
 
 **Examples:**
 ```
-?S1115200              // Set Serial1 to 115200 baud
-?SBO31                 // Enable Serial3 broadcast output
-?SBI30                 // Disable Serial3 broadcast input (block from triggering broadcasts)
-?SL3,Stealth           // Label Serial3 as "Stealth"
-?SLC3                  // Clear Serial3 label
+?BAUDS1,115200         // Set Serial1 to 115200 baud
+?SBOS3ON               // Enable Serial3 broadcast output
+?SBIS3OFF              // Disable Serial3 broadcast input (block from triggering broadcasts)
+?SLSS3,Stealth         // Label Serial3 as "Stealth"
+?SLCS3                // Clear Serial3 label
 ```
+
 ### Serial Port Monitoring & Mapping
 
 | Command | Description | Example |
@@ -132,7 +129,7 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 
 **Behavior:**
 - When a serial mapping is active, it REPLACES normal broadcast behavior
-- Input blocking (`?SBIx0`) is automatically enabled for mapped ports
+- Input blocking is automatically enabled for mapped ports
 - Data from mapped port ONLY goes to specified destinations
 - Other ports continue normal broadcast operation
 
@@ -141,19 +138,12 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 ?SMS3,S0,S1             // Serial3 → Local USB + Serial1 only
 ?SMS3,S0,W2S4           // Serial3 → Local USB + WCB2 Serial4
 ?SMS4,W1S1,W2S1,W3S1    // Serial4 → Broadcast to Serial1 on WCB1,2,3
-?SMLIST                // Show all mappings
+?SMLIST                 // Show all mappings
 ?SMRS3                  // Remove Serial3 mapping, restore normal broadcast
 ```
 
-**Use Cases:**
-- Debug monitoring without interfering with normal operations
-- Create dedicated communication channels between specific devices
-- Mirror one serial port to multiple remote locations
-- Isolate test equipment from production systems
-
 **Raw Mode Format:**
 - Add `R` suffix to input port: `SxR` = Read raw bytes (no string processing)
-- Can mix modes: raw input with text output or vice versa (though rarely useful)
 
 **Raw Mode Behavior:**
 - **Input with R:** Reads bytes immediately (no terminator waiting)
@@ -162,37 +152,22 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 - Uses dedicated FreeRTOS task for low-latency forwarding (<10ms)
 - Bypasses normal string processing completely
 
-**Use Cases:**
-- Binary protocol devices (MP3 Trigger, MIDI, DMX)
-- Devices requiring exact byte sequences
-- High-speed binary data transfer
-- Protocols sensitive to terminators
-
 **Examples:**
 ```
 ?SMS3R,S5               // Serial3 raw → Serial5 (local)
 ?SMS3R,W1S5             // Serial3 raw → WCB1 Serial5 (remote)
 ?SMS2R,W3S2             // Serial2 raw → WCB3 Serial2
 ?SMS3R,S1,W2S4          // Serial3 raw → Serial1 + WCB2 Serial4 (both get raw)
-?SMS3R,S5,W1S5,W2S5     // Serial3 raw → Multiple destinations (all raw)
 ?SMLIST                 // Show all mappings with raw indicator
 ?SMRS3                  // Remove Serial3 mapping
 ```
+
 **Comparison: Normal vs Raw Mapping:**
 
 | Mapping Type | Command | Input Processing | Output Processing |
 |--------------|---------|------------------|-------------------|
 | Normal | `?SMS3,S5` | Wait for `\r` or `\n` | Append `\r` to output |
 | Raw | `?SMS3R,S5` | Read immediately | Write exact bytes (no `\r`) |
-
-**Important Notes:**
-- The `R` flag is ONLY on the input port (`SxR`)
-- There is NO `R` flag on destination ports
-- ALL outputs receive raw bytes when input is raw
-- Cannot mix raw and text outputs in same mapping
-- Broadcast input/output automatically disabled when mapping created
-- Re-enabled when mapping removed
-
 
 ### Stored Commands
 
@@ -217,16 +192,67 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?KYBER_LOCAL` | Enable Kyber connected locally | `?KYBER_LOCAL` |
-| `?KYBER_REMOTE` | Enable Kyber on remote board | `?KYBER_REMOTE` |
-| `?KYBER_CLEAR` | Clear Kyber settings | `?KYBER_CLEAR` |
+| `?KYBER_LOCAL,Sx,Mx:WxSy:baud,...` | Configure Kyber Local mode with port and Maestro targets | `?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200` |
+| `?KYBER_REMOTE` | Enable raw Pololu packet forwarding (Maestro ID 1 or 2 only) | `?KYBER_REMOTE` |
+| `?KYBER_LIST` | Display current Kyber config and generate copy-paste setup commands | `?KYBER_LIST` |
+| `?KYBER_CLEAR` | Clear all Kyber settings and restore affected ports | `?KYBER_CLEAR` |
+
+**KYBER_LOCAL Parameters:**
+- `Sx` = Serial port Kyber's Maestro output is connected to
+- `Mx:WxSy:baud` = Maestro ID, target WCB, target serial port, baud rate
+- Multiple Maestros defined with commas: `M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600`
+
+**What KYBER_LOCAL does automatically:**
+- Sets Kyber port to 115200 baud, disables broadcast
+- Sets each Maestro port to specified baud, disables broadcast
+- Prints copy-paste setup commands for all other WCBs
+- Reboots
+
+**KYBER_REMOTE notes:**
+- Only needed on WCBs hosting Maestro ID 1 or 2
+- Maestros with ID 3+ are controlled via `?M` commands only — no `?KYBER_REMOTE` needed
+- Typically applied automatically from `?KYBER_LIST` generated commands
+
+**Examples:**
+```
+?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
+?KYBER_REMOTE
+?KYBER_LIST
+?KYBER_CLEAR
+```
 
 ### Maestro Support
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?MAESTRO_ENABLE` | Set Serial1 to 57600 for Maestro | `?MAESTRO_ENABLE` |
+| `?MAESTRO,Mx:WxSy:baud,...` | Configure Maestro routing table | `?MAESTRO,M1:W2S1:115200,M2:W3S1:57600` |
+| `?MAESTRO_LIST` | Display current Maestro configuration | `?MAESTRO_LIST` |
+| `?MAESTRO_CLEAR,Mx` | Remove a single Maestro by ID | `?MAESTRO_CLEAR,M1` |
+| `?MAESTRO_DEFAULT` | Clear all Maestro configuration | `?MAESTRO_DEFAULT` |
+| `?MAESTRO_ENABLE` | Set Serial1 to 57600 for quick Maestro testing | `?MAESTRO_ENABLE` |
 | `?MAESTRO_DISABLE` | Restore Serial1 baud rate | `?MAESTRO_DISABLE` |
+
+**MAESTRO Parameters:**
+- `Mx` = Maestro ID (1-9)
+- `WxSy` = WCB number and serial port where Maestro is physically connected
+- `baud` = Baud rate for that serial port
+
+**What MAESTRO does automatically:**
+- Sets each Maestro's serial port to the specified baud rate
+- Disables broadcast input and output on all Maestro ports
+- Saves configuration to NVS
+
+**Important:** Run `?MAESTRO` on **every WCB** in the system so all boards know the full routing table.
+
+**Examples:**
+```
+?MAESTRO,M1:W2S1:115200                           // Single Maestro
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200            // Two Maestros, same WCB
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600  // Three Maestros, two WCBs
+?MAESTRO_LIST                                     // Show current config
+?MAESTRO_CLEAR,M2                                 // Remove Maestro 2
+?MAESTRO_DEFAULT                                  // Clear all
+```
 
 ### Command Character Customization
 
@@ -298,14 +324,14 @@ See **[Timer Commands](Timer-Commands)** for detailed information.
 
 **Maestro ID Options:**
 - `0` = Broadcast to all Maestros
-- `1-8` = Specific Maestro (must match WCB number)
-- `9` = Local Maestro only
+- `1-8` = Specific Maestro by ID
+- `9` = Local Maestro only (this WCB)
 
 **Examples:**
 ```
 ;M11              → Maestro 1, sequence 1
 ;M05              → All Maestros, sequence 5
-;M91              → Local Maestro, sequence 1
+;M91              → Local Maestro only, sequence 1
 ```
 
 ## ?CHK - Checksum Verification
@@ -313,7 +339,6 @@ See **[Timer Commands](Timer-Commands)** for detailed information.
 | Command | Description | Example |
 |---------|-------------|---------|
 | `?CHK[checksum]` | Validates the integrity of a command chain using CRC32 checksum. | `?D%^?LF?^?CC;^?CHK1A2B3C4D` |
-
 
 **Description:**  
 Validates the integrity of a command chain using CRC32 checksum. Calculates checksum of all commands before `?CHK` and compares with provided value. If checksum fails, remaining commands in chain are discarded.
@@ -329,7 +354,6 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 **See Also:**
 - [Checksum Verification Guide](Checksum) - Detailed usage and calculation methods
 - `?BACKUP` - Generate configuration with checksums
-
 
 ---
 
@@ -354,8 +378,28 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ;W2;S1Hello            // Test WCB2 Serial1
 ?CStest,;M11           // Store command
 ;Ctest                 // Recall command
-?SM3,S0,S1             // Map Serial3 to USB + Serial1
+?SMS3,S0,S1            // Map Serial3 to USB + Serial1
+```
 
+### Maestro Setup
+```
+// Configure routing table on all WCBs:
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
+
+// Test individual Maestros:
+;M11   // Maestro 1
+;M21   // Maestro 2
+;M00   // All home
+```
+
+### Kyber Setup
+```
+// On the Kyber board — run this first:
+?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
+
+// Copy the generated commands to each other WCB
+// Then verify:
+?KYBER_LIST
 ```
 
 ### PWM Setup
@@ -391,12 +435,24 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 
 ### Configure Serial Ports
 ```
-?S1115200              // Set Serial1 to 115200
-?SBO31                 // Enable Serial3 broadcast output
-?SBO40                 // Disable Serial4 broadcast output
-?SBI30                 // Block Serial3 from triggering broadcasts
-?SL3,Debug             // Label Serial3 as "Debug"
-?SMS3,S0                // Map Serial3 to USB only (debug monitor)
+?BAUDS1,115200         // Set Serial1 to 115200
+?SBOS3ON               // Enable Serial3 broadcast output
+?SBOS4OFF              // Disable Serial4 broadcast output
+?SBIS3OFF              // Block Serial3 from triggering broadcasts
+?SLSS3,Debug           // Label Serial3 as "Debug"
+?SMS3,S0               // Map Serial3 to USB only (debug monitor)
+```
+
+### Multi-Maestro System
+```
+// All boards — same routing table:
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
+
+// WCB2 also needs:
+// (baud and broadcast auto-configured by ?MAESTRO)
+
+// Test:
+;M11^;T500^;M21^;T500^;M31   // Cascade all Maestros
 ```
 
 ### Complex Animation
@@ -463,23 +519,41 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ?M2AB                  // MAC octet 2
 ?M3CD                  // MAC octet 3
 ```
+
+### Kyber Examples
+```
+?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600   // Full setup from Kyber board
+?KYBER_REMOTE                                                   // On WCBs with Maestro ID 1 or 2
+?KYBER_LIST                                                     // Show config + copy-paste commands
+?KYBER_CLEAR                                                    // Remove all Kyber settings
+```
+
+### Maestro Examples
+```
+?MAESTRO,M1:W2S1:115200                                        // Single Maestro
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600          // Multi-Maestro
+?MAESTRO_LIST                                                  // Show routing table
+?MAESTRO_CLEAR,M2                                              // Remove Maestro 2
+?MAESTRO_DEFAULT                                               // Clear all
+```
+
 ### Serial Broadcast Control Examples
 ```
-?SBO31                 // Enable Serial3 output broadcasts
-?SBO30                 // Disable Serial3 output broadcasts
-?SBI31                 // Enable Serial3 input broadcasts
-?SBI30                 // Block Serial3 from broadcasting (isolate input)
-?SMS3,S0,S1             // Serial3 monitoring - send to USB + Serial1 only
-?SMRS3                  // Remove Serial3 monitoring, restore broadcasts
-?SMLIST                // Show all monitoring mappings
+?SBOS3ON               // Enable Serial3 broadcast output
+?SBOS3OFF              // Disable Serial3 broadcast output
+?SBIS3ON               // Enable Serial3 broadcast input
+?SBIS3OFF              // Block Serial3 from broadcasting (isolate input)
+?SMS3,S0,S1            // Serial3 mapping - send to USB + Serial1 only
+?SMRS3                 // Remove Serial3 mapping, restore broadcasts
+?SMLIST                // Show all mappings
 ```
 
 ### Serial Labeling Examples
 ```
-?SL1,Maestro           // Label Serial1 as "Maestro"
-?SL3,Stealth           // Label Serial3 as "Stealth"
-?SL5,RC                // Label Serial5 as "RC"
-?SLC3                  // Clear Serial3 label
+?SLSS1,Maestro         // Label Serial1 as "Maestro"
+?SLSS3,Stealth         // Label Serial3 as "Stealth"
+?SLSS5,RC              // Label Serial5 as "RC"
+?SLCS3                // Clear Serial3 label
 ```
 
 ### Serial Examples
@@ -518,8 +592,11 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 - **[Timer Commands](Timer-Commands)** - Time-based command execution
 - **[Serial Communication](Serial-Communication)** - Using serial ports
 - **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless messaging
+- **[Kyber Support](Kyber-Support)** - Kyber and multi-Maestro configuration
+- **[Maestro Control](Maestro-Control)** - Direct Maestro control
 - **[Serial Monitoring](Serial-Monitoring)** - Advanced serial port routing and monitoring
 - **[Broadcast Control](Broadcast-Control)** - Managing broadcast behavior
+
 ---
 
-**Navigation:** [Configuratoin Guide](Configuration-Guide)|[Home](Home) | [Serial Communications →](Serial-Communication)
+**Navigation:** [Configuration Guide](Configuration-Guide) | [Home](Home) | [Serial Communications →](Serial-Communication)

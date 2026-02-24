@@ -20,7 +20,7 @@ This chapter walks through the complete test bed setup - the three-board system 
 
 "Let me show you the complete setup. I have three WCB boards here, and I'm going to walk through each one, showing you what's connected and why.
 
-[POINT TO DIAGRAM OR PHYSICAL SETUP]
+[POINT TO DIAGRAM OR PHYSICAL SETUP] 
 
 These three boards form a wireless mesh network. They can all talk to each other - WCB1 can send commands to WCB2 or WCB3, WCB2 can talk to WCB1 or WCB3, and so on. Any board can communicate with any other board. This is the power of ESP-NOW - true peer-to-peer mesh networking.
 

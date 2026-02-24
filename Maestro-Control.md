@@ -1,6 +1,6 @@
 # Maestro Control
 
-The WCB can directly control Pololu Maestro servo controllers without requiring Kyber or the Pololu Maestro library. This provides simple, efficient servo sequence triggering across single or multiple boards from Stealth/Shadow control systems.
+The WCB can directly control Pololu Maestro servo controllers without requiring Kyber or the Pololu Maestro library. This provides simple, efficient servo sequence triggering across single or multiple boards.
 
 ---
 
@@ -26,9 +26,11 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 
 - ✅ **No library required** - Built-in protocol implementation
 - ✅ **Simple command syntax** - `;Mxyy` format
-- ✅ **Multi-board support** - Up to 8 Maestros across your WCB network
-- ✅ **Broadcast capable** - Trigger all Maestros simultaneously
+- ✅ **Multi-Maestro support** - Up to 9 Maestros across your WCB network, on any serial port
+- ✅ **Flexible port assignment** - Maestros no longer required on Serial1; any port can be used
+- ✅ **Broadcast capable** - Trigger all Maestros simultaneously with `;M0xx`
 - ✅ **ESP-NOW enabled** - Remote Maestro control via wireless
+- ✅ **Automatic port configuration** - Baud rates and broadcast settings applied automatically
 - ✅ **Sequence triggering only** - Restart Script command supported
 
 ### Limitations
@@ -43,28 +45,19 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 
 ### Physical Connections
 
-**Required:**
-- Maestro must be connected to **Serial1**
-- One Maestro per WCB board
-- Maestro ID must match WCB number
+Maestros can be connected to **any serial port (S1-S5)** on any WCB. The port assignment is defined in the `?MAESTRO` configuration command.
 
-**Connection diagram:**
+**Example — Two Maestros on WCB2:**
 
 ```
 ┌──────────────────────────────────────┐
-│           WCB #1                     │
+│           WCB2                       │
 │                                      │
-│  Serial1 TX ──────────> Maestro RX   |
-│  Serial1 RX <────────── Maestro TX   |
-│              (ID: 1)                 │
-└──────────────────────────────────────┘
-
-┌──────────────────────────────────────┐
-│           WCB #2                     │
+│  Serial1 TX ──────────> Maestro 1 RX │
+│  Serial1 RX <────────── Maestro 1 TX │
 │                                      │
-│  Serial1 TX ──────────> Maestro RX   |
-│  Serial1 RX <────────── Maestro TX   |
-│              (ID: 2)                 │
+│  Serial2 TX ──────────> Maestro 2 RX │
+│  Serial2 RX <────────── Maestro 2 TX │
 └──────────────────────────────────────┘
 ```
 
@@ -72,28 +65,27 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 
 | From | To | Notes |
 |------|-----|-------|
-| WCB Serial1 TX | Maestro RX | |
-| WCB Serial1 RX | Maestro TX | Optional for future features |
+| WCB Serial TX | Maestro RX | TX → RX |
+| WCB Serial RX | Maestro TX | RX ← TX |
 | WCB GND | Maestro GND | Required |
-| WCB 5V | Maestro 5V | Optional - can power separately |
+| WCB 5V | Maestro 5V | Optional — can power separately |
 
 > **⚠️ Important:** TX from WCB goes to RX on Maestro, and vice versa!
 
 ### Maestro Configuration
 
-**Set Maestro device ID:**
+**Set Maestro device ID in Maestro Control Center:**
 1. Connect Maestro to computer via USB
 2. Open Maestro Control Center
 3. Go to Serial Settings
-4. Set "Device Number" to match WCB number
-   - Maestro on WCB1 → Device Number: 1
-   - Maestro on WCB2 → Device Number: 2
-   - etc.
+4. Set "Device Number" to the Maestro ID you'll use in WCB commands
 5. Click "Apply Settings"
 
 **Set serial mode:**
 - Serial Mode: **Pololu Protocol**
-- Baud Rate: **57600** or **115200** (must match WCB)
+- Baud Rate: **115200** (recommended) or **57600**
+
+> **📝 Note:** The Maestro device number does NOT need to match the WCB number anymore. Maestro IDs are assigned independently in the `?MAESTRO` command.
 
 ---
 
@@ -106,7 +98,7 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 ```
 
 **Parameters:**
-- `x` = Maestro ID (0-8)
+- `x` = Maestro ID (0-9)
 - `yy` = Script number (0-99)
 
 ### Maestro ID Options
@@ -114,7 +106,8 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 | ID | Target | Description |
 |----|--------|-------------|
 | `0` | Broadcast | All Maestros execute sequence |
-| `1-8` | Specific | Only Maestro with matching ID |
+| `1-8` | Specific | Only the Maestro with this ID |
+| `9` | Local only | Maestro on this WCB only |
 
 ### Script Numbers
 
@@ -134,81 +127,117 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 ;M25
 ```
 
-**Trigger all Maestros, sequence 4 :**
+**Trigger all Maestros, sequence 4:**
 ```
 ;M04
 ```
 
+**Trigger local Maestro only, sequence 2:**
+```
+;M92
+```
 
 ---
 
 ## Configuration
 
-### Step 1: Set Serial1 Baud Rate
+### Setting Up the Maestro Routing Table
 
-**If using 115200 (recommended):**
-```
-?S1115200
-```
+All WCBs in the system need to know where each Maestro is located. This is done with the `?MAESTRO` command.
 
-**If using 57600:**
+**Format:**
 ```
-?S157600
+?MAESTRO,Mx:WxSy:baud,...
 ```
 
-Match this with your Maestro's configured baud rate.
+**Parameters:**
+- `Mx` = Maestro ID (1-9)
+- `WxSy` = WCB number and serial port where this Maestro is physically connected
+- `baud` = Baud rate for that serial port
 
-### Step 2: Enable Maestro Communication (Optional)
-
-**Quick baud rate change:**
+**Example — Three Maestros across two WCBs:**
 ```
-?MAESTRO_ENABLE
-```
-
-This command:
-- Saves current Serial1 baud rate
-- Changes Serial1 to 57600 (Maestro default)
-- Useful for quick testing
-
-**Restore original baud rate:**
-```
-?MAESTRO_DISABLE
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
 ```
 
-### Step 3: Verify Configuration
+This tells the WCB:
+- Maestro 1 is on WCB2, Serial1, at 115200 baud
+- Maestro 2 is on WCB2, Serial2, at 115200 baud
+- Maestro 3 is on WCB3, Serial1, at 57600 baud
+
+**What this does automatically:**
+- Sets each Maestro's serial port to the specified baud rate
+- Disables broadcast input and output on all Maestro ports
+- Saves configuration to NVS
+
+> **📝 Note:** Run this command on **every WCB** in the system so they all know the full routing table.
+
+---
+
+### Viewing Maestro Configuration
 
 ```
-?CONFIG
+?MAESTRO_LIST
 ```
 
-Check Serial1 baud rate:
+**Example output:**
 ```
-Serial1 Baud Rate: 115200, Broadcast: Enabled
+--- Maestro Configuration ---
+Maestro 1: WCB2 S1 at 115200 baud
+Maestro 2: WCB2 S2 at 115200 baud
+Maestro 3: WCB3 S1 at 57600 baud
+--- End of Maestro Configuration ---
 ```
+
+---
+
+### Clearing Maestro Configuration
+
+**Remove a single Maestro:**
+```
+?MAESTRO_CLEAR,M1
+```
+
+**Remove all Maestros:**
+```
+?MAESTRO_DEFAULT
+```
+
+Clearing a Maestro re-enables broadcast on its serial port and restores the baud rate to 9600.
+
+---
+
+### Legacy Commands (Still Supported)
+
+These commands from earlier firmware versions still work but are less flexible than `?MAESTRO`:
+
+| Command | Description |
+|---------|-------------|
+| `?MAESTRO_ENABLE` | Sets Serial1 to 57600 baud for quick Maestro testing |
+| `?MAESTRO_DISABLE` | Restores Serial1 to its previously saved baud rate |
+
+---
 
 ### Complete Setup Example
 
-**Single Maestro:**
+**Three-board system with three Maestros:**
+
+WCB1 (no Maestro, controller board):
 ```
-?HW24^?WCB1^?WCBQ1^?S1115200^?REBOOT
+?HW24^?WCB1^?WCBQ3^?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
 ```
 
-**Multiple Maestros (configure each board):**
-
-WCB1:
+WCB2 (Maestro 1 on S1, Maestro 2 on S2):
 ```
-?HW24^?WCB1^?WCBQ3^?S1115200^?REBOOT
+?HW24^?WCB2^?WCBQ3^?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
 ```
 
-WCB2:
+WCB3 (Maestro 3 on S1):
 ```
-?HW24^?WCB2^?WCBQ3^?S1115200^?REBOOT
+?HW24^?WCB3^?WCBQ3^?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
 ```
 
-WCB3:
-```
-?HW24^?WCB3^?WCBQ3^?S1115200^?REBOOT
-```
+> **📝 Note:** All boards get the same `?MAESTRO` routing table. The WCB uses it to know where to send any `?M` command it receives.
 
 ---
 
@@ -216,53 +245,51 @@ WCB3:
 
 ### Example 1: Single Maestro Control
 
-**Hardware:**
-- WCB1 with Maestro (ID: 1)
-- Maestro sequence 1: Wave animation
+**Hardware:** WCB2 with Maestro 1 on S1
+
+**Configuration (all boards):**
+```
+?MAESTRO,M1:W2S1:115200
+```
 
 **Command:**
 ```
 ;M11
 ```
 
-**Result:**
-- WCB1 sends command to local Maestro
-- Maestro executes sequence 1 (wave)
+**Result:** Maestro 1 on WCB2 executes sequence 1.
 
 ---
 
 ### Example 2: Multi-Maestro Broadcast
 
 **Hardware:**
-- WCB1 with Maestro (ID: 1) - Dome panels
-- WCB2 with Maestro (ID: 2) - Body panels
-- WCB3 with Maestro (ID: 3) - Utility arms
+- WCB2: Maestro 1 on S1 (dome panels)
+- WCB2: Maestro 2 on S2 (body panels)
+- WCB3: Maestro 3 on S1 (utility arms)
+
+**Configuration (all boards):**
+```
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
+```
 
 **Command:**
 ```
 ;M05
 ```
 
-**Result:**
-- All three Maestros execute sequence 5 simultaneously
-- Synchronized movement across entire droid
+**Result:** All three Maestros execute sequence 5 simultaneously.
 
 ---
 
 ### Example 3: Specific Maestro Control
-
-**Hardware:**
-- Multiple WCBs with Maestros
-- Want to trigger only dome (WCB1)
 
 **Command:**
 ```
 ;M12
 ```
 
-**Result:**
-- Only Maestro on WCB1 executes sequence 2
-- Other Maestros ignore command
+**Result:** Only Maestro 1 executes sequence 2. WCB2 receives the command via ESP-NOW and executes it on Serial1.
 
 ---
 
@@ -273,14 +300,11 @@ WCB3:
 ;M00
 ```
 
-**Result:**
-- All Maestros execute sequence 0
-- Typically configured as home/neutral position
-- Useful for reset or shutdown
+**Result:** All Maestros execute sequence 0 (home position).
 
 ---
 
-### Example 5: Chained Maestro Commands
+### Example 5: Chained Timed Sequence
 
 **Command:**
 ```
@@ -292,25 +316,25 @@ WCB3:
 2. Wait 2 seconds
 3. Maestro 1 executes sequence 2
 4. Wait 3 seconds
-5. Maestro 1 returns to neutral (sequence 0)
+5. Maestro 1 returns to neutral
 
 ---
 
-### Example 6: Remote Maestro Control
+### Example 6: Multi-Board Choreography
 
-**Setup:**
-- Controller connected to WCB1 (no Maestro)
-- Maestro connected to WCB2 (ID: 2)
-
-**Command (sent to WCB1):**
+**Command:**
 ```
-;W2;M21
+;M11^;T500^;M21^;T500^;M31^;T2000^;M00
 ```
 
 **Result:**
-- WCB1 forwards command via ESP-NOW to WCB2
-- WCB2's Maestro executes sequence 1
-- Wireless servo control!
+1. Maestro 1 sequence 1 (dome opens)
+2. Wait 0.5 seconds
+3. Maestro 2 sequence 1 (body panels open)
+4. Wait 0.5 seconds
+5. Maestro 3 sequence 1 (arms deploy)
+6. Wait 2 seconds
+7. All Maestros return to neutral
 
 ---
 
@@ -325,31 +349,6 @@ WCB3:
 ```
 ;Cdome_wave
 ```
-
-**Result:**
-- Maestro 1 wave sequence 1
-- Wait 2 seconds
-- Maestro 1 wave sequence 2
-- Wait 1 second
-- Return to neutral
-
----
-
-### Example 8: Multi-Board Choreography
-
-**Command:**
-```
-;M11^;T500^;M21^;T500^;M31^;T2000^;M00
-```
-
-**Result:**
-1. WCB1 Maestro sequence 1 (dome opens)
-2. Wait 0.5 seconds
-3. WCB2 Maestro sequence 1 (body panels open)
-4. Wait 0.5 seconds
-5. WCB3 Maestro sequence 1 (arms deploy)
-6. Wait 2 seconds
-7. All Maestros return to neutral
 
 ---
 
@@ -369,120 +368,82 @@ WCB uses the **Pololu Protocol** to communicate with Maestros:
 0xAA, 0x01, 0x27, 0x05
 ```
 
+The `device_id` in the protocol matches the Maestro ID configured in Maestro Control Center.
+
 ### Baud Rate Considerations
 
 **115200 (Recommended):**
 - Faster communication
 - Modern standard
-- Better for multiple commands
+- Requires hardware serial (Serial1-2) for reliability at this speed
 
-**57600 ():**
-- Maestro's default setting
-- More reliable over long distances
-- May work better with electrical noise
+**57600:**
+- Maestro's traditional default setting
+- More reliable over longer cable runs
+- Works on software serial (Serial3-5)
 
 **Changing Maestro baud rate:**
 1. Open Maestro Control Center
 2. Serial Settings tab
 3. Set "Baud Rate"
 4. Click "Apply Settings"
-
-### Script Number Limitations
-
-- **Range:** 0-99 (but Maestro supports 0-127)
-- **WCB limitation:** Command parsing limited to 2 digits
-- **Workaround:** Use Maestro Control Center to trigger scripts >99
+5. Update your `?MAESTRO` command to match
 
 ### ESP-NOW Integration
 
-When Maestro command targets remote board:
-1. Command parsed on local WCB
-2. Formatted as ESP-NOW message
-3. Transmitted to target WCB
-4. Target WCB executes on local Maestro
+When a Maestro command targets a remote WCB:
+1. Command parsed on receiving WCB
+2. WCB looks up Maestro ID in routing table
+3. If target WCB is remote, formatted as ESP-NOW message
+4. Target WCB receives and executes on its local serial port
 5. Total latency: ~5-15ms
+
+### Script Number Limitations
+
+- **Range:** 0-99 (Maestro supports 0-127, WCB parsing limited to 2 digits)
+- **Workaround for scripts >99:** Use Maestro Control Center directly
 
 ---
 
 ## Best Practices
 
-### Maestro Configuration
+### Planning Your Maestro Setup
 
-**1. Use Pololu Protocol:**
-- Most compatible with WCB
-- Supports device addressing
-- Simple command structure
+**1. Assign Maestro IDs logically:**
+```
+Maestro 1: Dome (Kyber raw packets — must be ID 1 or 2 if using Kyber)
+Maestro 2: Body panels (Kyber raw packets — must be ID 1 or 2 if using Kyber)
+Maestro 3: Utility arms (command-only — any ID 3+ works)
+```
 
-**2. Match baud rates:**
-- Maestro and WCB must match exactly
-- 115200 recommended for modern setups
-- 57600 for compatibility
+**2. Match baud rates carefully:**
+- Set baud rate in both Maestro Control Center AND the `?MAESTRO` command
+- Use 115200 on hardware serial ports (S1-S2) for best performance
+- 57600 is safer for software serial ports (S3-S5) or long cables
 
-**3. Set device IDs correctly:**
-- Maestro ID must equal WCB number
-- Test each Maestro individually first
-- Use broadcast only after individual testing
+**3. Always define sequence 0 as home position** for easy reset and troubleshooting.
 
-**4. Create sequence 0:**
-- Always define sequence 0 as home position
-- Use for startup and shutdown
-- Makes troubleshooting easier
+**4. Run `?MAESTRO` on every WCB** — all boards need the full routing table.
 
 ### Command Best Practices
 
-**1. Test individual Maestros first:**
+**Test individual Maestros before broadcast:**
 ```
 ;M11  // Test Maestro 1
 ;M21  // Test Maestro 2
 ;M31  // Test Maestro 3
+;M00  // All home
+;M01  // Test broadcast
 ```
 
-**2. Then test broadcast:**
-```
-;M00  // All to home
-;M01  // All sequence 1
-```
-
-**3. Use stored commands for complex sequences:**
+**Use stored commands for complex sequences:**
 ```
 ?CSshow,;M11^;T2000^;M21^;T2000^;M31^;T3000^;M00
 ```
 
-**4. Add timing for choreography:**
+**Cascading effect with timing:**
 ```
-;M11^;T1000^;M21^;T1000^;M31  // Cascading effect
-```
-
-### System Design
-
-**1. Plan your Maestro IDs:**
-```
-WCB1 (Dome)  → Maestro ID: 1
-WCB2 (Body)  → Maestro ID: 2
-WCB3 (Base)  → Maestro ID: 3
-```
-
-**2. Document your sequences:**
-```
-Script 0: Home position
-Script 1: Wave
-Script 2: Scream
-Script 3: Panel open
-Script 4: Panel close
-...
-```
-
-**3. Use consistent numbering:**
-- Same script numbers across Maestros
-- Easier to remember
-- Simplifies broadcast commands
-
-**4. Test communication:**
-```
-?CONFIG  // Verify settings
-;M11     // Test local
-;W2Test  // Test ESP-NOW
-;M21     // Test remote
+;M11^;T1000^;M21^;T1000^;M31
 ```
 
 ---
@@ -494,25 +455,21 @@ Script 4: Panel close
 **Symptom:** Command sent but no servo movement
 
 **Solutions:**
-- ✅ Verify Serial1 baud rate matches Maestro
+- ✅ Run `?MAESTRO_LIST` to verify routing table
+- ✅ Verify serial port baud rate matches Maestro: `?CONFIG`
 - ✅ Check physical TX/RX connections (TX → RX)
-- ✅ Verify Maestro device ID matches WCB number
+- ✅ Verify Maestro device ID matches ID in `?MAESTRO` command
 - ✅ Test Maestro with Maestro Control Center
 - ✅ Check Maestro is set to Pololu Protocol
-- ✅ Verify Maestro is powered (6V typical)
-- ✅ Check script number exists in Maestro
-- ✅ Enable debug: `?DON` to see commands
+- ✅ Verify Maestro is powered (6V typical for servos)
+- ✅ Enable debug: `?DON`
 
 ### Wrong Maestro Responds
 
-**Symptom:** Different Maestro than intended moves
-
 **Solutions:**
-- ✅ Verify Maestro device IDs are correct
-- ✅ Check WCB numbers are set correctly
-- ✅ Ensure no duplicate Maestro IDs
-- ✅ Test each Maestro individually
-- ✅ Use `;M9x` to test local only
+- ✅ Check Maestro device IDs in Maestro Control Center
+- ✅ Run `?MAESTRO_LIST` to review routing table
+- ✅ Check for duplicate IDs across Maestros
 
 ### Broadcast Not Working
 
@@ -520,100 +477,25 @@ Script 4: Panel close
 
 **Solutions:**
 - ✅ Test each Maestro individually first
-- ✅ Verify ESP-NOW configuration on all WCBs
-- ✅ Check all WCBs have same password/MAC octets
-- ✅ Ensure all WCBs within range
-- ✅ Verify all Maestros have same sequence programmed
-- ✅ Check all Serial1 ports at same baud rate
-
-### Intermittent Operation
-
-**Symptom:** Sometimes works, sometimes doesn't
-
-**Solutions:**
-- ✅ Check power supply stability
-- ✅ Verify ground connections
-- ✅ Test with shorter wire runs
-- ✅ Check for loose connections
-- ✅ Look for electrical interference
-- ✅ Test with lower baud rate (57600)
+- ✅ Verify `?MAESTRO` routing table is set on ALL WCBs: `?CONFIG`
+- ✅ Check all WCBs have same ESP-NOW password and MAC octets
+- ✅ Ensure all WCBs are powered and within range
 
 ### Sequence Not Executing
 
-**Symptom:** Maestro receives command but doesn't move
-
 **Solutions:**
-- ✅ Verify script exists in Maestro
+- ✅ Verify script number exists in the Maestro
 - ✅ Test script in Maestro Control Center
-- ✅ Check servos are properly connected
-- ✅ Verify servo power supply (6V typical)
+- ✅ Check servo power supply (6V typical)
 - ✅ Look for script errors in Maestro
-- ✅ Check servo channel configuration
 
 ### Garbled Communication
 
-**Symptom:** Random servo movements or no response
-
 **Solutions:**
-- ✅ Verify baud rates match exactly
-- ✅ Check for ground loops
-- ✅ Ensure proper TX/RX connection
-- ✅ Test different serial cable
-- ✅ Move cables away from motors
-- ✅ Add ferrite beads if needed
-
----
-
-## Advanced Techniques
-
-### Multi-Stage Sequences
-
-**Cascading panel opening:**
-```
-;M11^;T200^;M21^;T200^;M31^;T200^;M41
-```
-
-**Wave effect:**
-```
-;M11^;T500^;M21^;T500^;M31^;T500^;M41^;T1000^;M00
-```
-
-### Synchronized Actions
-
-**All panels open together:**
-```
-;M03
-```
-All Maestros execute their "open" sequence simultaneously.
-
-**Choreographed routine:**
-```
-?CSroutine,;M11^;M21^;T2000^;M12^;M22^;T1000^;M00
-```
-
-### Error Recovery
-
-**Return all to safe state:**
-```
-;M00
-```
-
-**Emergency stop (stored command):**
-```
-?CSemergency,;M00^?STOP
-```
-
-### Testing Sequences
-
-**Create test sequence:**
-```
-?CStest,;M91^;T1000^;M92^;T1000^;M93^;T1000^;M90
-```
-
-**Run test:**
-```
-;Ctest
-```
+- ✅ Verify baud rates match exactly on both sides
+- ✅ Check ground connection between WCB and Maestro
+- ✅ Use hardware serial (S1-S2) for 115200 baud
+- ✅ Move cables away from servo power lines
 
 ---
 

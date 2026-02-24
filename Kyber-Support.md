@@ -33,10 +33,11 @@ The Kyber Control System is an RC control expansion board designed specifically 
 The WCB acts as a communication hub for Kyber-based systems:
 
 - ✅ **MarcDuino serial commands** - Routes commands from Kyber's MarcDuino port
-- ✅ **Maestro communication forwarding** - Bridges Kyber's Maestro port to physical Maestro controller
+- ✅ **Maestro communication forwarding** - Bridges Kyber's Maestro port to one or more physical Maestro controllers
 - ✅ **Low-latency serial forwarding** - Dedicated FreeRTOS task for minimal delay
-- ✅ **Two modes** - Local (Kyber + Maestro on same WCB) or Remote (Maestro on different WCB)
-- ✅ **Automatic port reservation** - Serial1 and Serial2 protected from conflicts
+- ✅ **Flexible port assignment** - Kyber port and all Maestro ports are user-configurable
+- ✅ **Multi-Maestro support** - Up to 9 Maestros across your WCB network, all managed from a single Kyber command
+- ✅ **Automatic port configuration** - Baud rates and broadcast settings applied automatically
 - ✅ **Transparent bridging** - Raw data forwarding maintains protocol integrity
 - ✅ **Wireless Maestro control** - ESP-NOW enables remote Maestro operation
 
@@ -44,44 +45,44 @@ The WCB acts as a communication hub for Kyber-based systems:
 
 > **⚠️ ESP-NOW Required:** Kyber support requires ESP-NOW to be enabled. It does not work in serial-only mode.
 
-> **📝 Port Reservation:** When Kyber Local is enabled, Serial1 and Serial2 are reserved and cannot be used for PWM or normal serial communication.  When Kyber Remote is enabled, Serial1 is reserved and cannot be used for PWM or normal serial communication.
+> **📝 Port Reservation:** The Kyber port and all configured Maestro ports are reserved automatically and cannot be used for PWM or normal serial communication.
 
 ---
 
 ## Kyber Modes
-The WCB can handle the Kyber Serial strings by default and no further configuration is necessary.  If you want to utilize the Maestro capability of the Kyber through the WCB, please proceed.
+
+The WCB handles Kyber serial strings by default — no configuration is required for MarcDuino-style commands. If you want to utilize the Maestro capability of the Kyber through the WCB, proceed with the configuration below.
 
 ### Kyber Local Mode
 
-**Use when:** Kyber Control System and Maestro are both connected to the same WCB
+**Use when:** The Kyber Control System is physically connected to this WCB, and you want to forward Maestro commands to one or more Maestros (on this WCB or remote WCBs).
 
-**How it works:**
-- Kyber Control System reads RC receiver via sBus
-- Kyber processes button presses and generates commands
-- Kyber outputs MarcDuino commands via its MarcDuino serial port 
-- Kyber outputs Maestro commands via its Maestro serial port
-- WCB forwards data between Kyber's Maestro port (WCB's Serial2) and physical Maestro (WCB's Serial1)
-- WCB also handles MarcDuino commands from Kyber on Serial3-5 (Handled by default WCB setup)
-
-**Configuration:**
+**Configuration format:**
 ```
-?KYBER_LOCAL
+?KYBER_LOCAL,Sx,Mx:WxSy:baud,...
 ```
 
-**Connections:**
-- **Kyber Maestro port** → WCB Serial2
-- **Physical Maestro controller** → WCB Serial1  
-- **Kyber MarcDuino port** → WCB Serial3-5 (your choice)
-- **RC Receiver sBus** → Kyber sBus input
+**Parameters:**
+- `Sx` = Serial port the Kyber Maestro output is connected to on this WCB
+- `Mx` = Maestro ID (1-9)
+- `WxSy` = Target WCB number and serial port for that Maestro
+- `baud` = Baud rate for that Maestro's serial port
 
-**Data flow:**
-- RC Buttons → Kyber → Serial2 → WCB → Serial1 → Maestro (servo control)
-- Maestro responses → Serial1 → WCB → Serial2 → Kyber
-- RC Buttons → Kyber MarcDuino port → WCB Serial3-5 → Other devices
+**Example — Kyber on S2, two Maestros on WCB2, one on WCB3:**
+```
+?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
+```
+
+**What this does automatically:**
+- Sets the Kyber port (S2) to 115200 baud and disables broadcast input/output
+- Sets each Maestro's serial port to the specified baud and disables broadcast input/output
+- Generates copy-paste setup commands for all other WCBs in the system
+- Reboots to apply
 
 **Boot message:**
 ```
 Kyber is Local
+Kyber targeting mode: Enabled
 Kyber_Local Task Created
 ```
 
@@ -89,35 +90,61 @@ Kyber_Local Task Created
 
 ### Kyber Remote Mode
 
-**Use when:** Kyber Control System on one WCB, Maestro on a different WCB (e.g., Kyber in body, Maestro in dome)
+**Use when:** This WCB has a Maestro physically connected to it, and that Maestro has ID 1 or 2. These Maestros receive raw Pololu binary packets forwarded from the Kyber board via ESP-NOW.
 
-**How it works:**
-- Kyber Control System reads RC receiver via sBus
-- Kyber processes button presses and generates commands
-- WCB with Kyber forwards Maestro commands via ESP-NOW to remote WCB
-- Remote WCB outputs commands to physical Maestro
-- Enables wireless servo control without physical connection between sections
+> **📝 Note:** Only Maestros with ID 1 or 2 require `?KYBER_REMOTE`. Maestros with ID 3 or higher are controlled via standard `?M` commands — they do not need `?KYBER_REMOTE` set.
 
 **Configuration:**
 ```
 ?KYBER_REMOTE
 ```
 
-**Connections:**
+This is typically applied automatically by the copy-paste commands generated when you run `?KYBER_LOCAL` or `?KYBER_LIST` on the Kyber board.
 
-**Remote WCB with Maestro:**
-- Physical Maestro → WCB Serial1
-
-**Data flow:**
-```
-RC Buttons → Kyber → WCB Serial2 → ESP-NOW → Remote WCB Serial1 → Maestro
-```
-
-**Boot message (on Remote WCB):**
+**Boot message:**
 ```
 Kyber is Remote
 Kyber_Remote Task Created
 ```
+
+---
+
+### Viewing Kyber Configuration
+
+Use `?KYBER_LIST` to display the current Kyber configuration and generate copy-paste setup commands for all WCBs in the system.
+
+**Command:**
+```
+?KYBER_LIST
+```
+
+**Example output:**
+```
+--- Kyber Configuration ---
+Kyber is Local
+Targeting mode: Enabled
+
+Kyber Targets:
+  Maestro 1 → WCB2 S1
+  Maestro 2 → WCB2 S2
+  Maestro 3 → WCB3 S1
+
+──────────────────────────────────────────────────────
+📋 COPY-PASTE SETUP COMMANDS:
+──────────────────────────────────────────────────────
+
+WCB1 (this board):
+?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
+
+WCB2:
+?KYBER_REMOTE^?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
+
+WCB3:
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
+──────────────────────────────────────────────────────
+```
+
+> **📝 Note:** WCB3 does not get `?KYBER_REMOTE` in this example because it only hosts Maestro ID 3. Only WCBs hosting Maestro ID 1 or 2 need `?KYBER_REMOTE`.
 
 ---
 
@@ -129,8 +156,9 @@ Kyber_Remote Task Created
 ```
 
 **Result:**
-- Removes Kyber mode settings from NVS
-- Serial1 and Serial2 return to normal operation
+- Removes Kyber mode and target settings from NVS
+- Re-enables broadcast input/output on the Kyber port and all Maestro ports
+- Restores affected serial ports to 9600 baud
 - Requires reboot to take effect
 
 ---
@@ -156,21 +184,13 @@ Kyber_Remote Task Created
 │  MarcDuino Port → WCB Serial3-5      │
 └─────────────────────────────────────┘
                ↓
-┌─────────────────────────────────────┐
-│           WCB Board                  │
-│    (Communication Hub)               │
-│                                      │
-│  Serial1 ↔ Maestro Controller       │
-│  Serial2 ↔ Kyber Maestro Port       │
-│  Serial3-5 ↔ Kyber MarcDuino/Other  │
-└─────────────────────────────────────┘
-               ↓
-┌─────────────────────────────────────┐
-│     Pololu Maestro Controller       │
-│       (Servo Controller)             │
-│                                      │
-│  Controls servos for panels, etc.   │
-└─────────────────────────────────────┘
+┌─────────────────────────────────────┐    ┌──────────────────────┐
+│           WCB1 (Kyber Board)        │    │       WCB2           │
+│    (Communication Hub)              │    │                      │
+│                                     │    │  Serial1 ↔ Maestro 1 │
+│  Serial2 ↔ Kyber Maestro Port       │    │  Serial2 ↔ Maestro 2 │
+│  Serial3-5 ↔ Kyber MarcDuino/Other  │    │                      │
+└─────────────────────────────────────┘    └──────────────────────┘
 ```
 
 **Physical connections:**
@@ -178,10 +198,10 @@ Kyber_Remote Task Created
 | From | To | Notes |
 |------|-----|-------|
 | RC Receiver sBus | Kyber sBus input | FrSky or compatible |
-| Kyber Maestro TX | WCB Serial2 RX | Baud: 115200 or 57600 |
-| Kyber Maestro RX | WCB Serial2 TX | Baud: 115200 or 57600 |
-| WCB Serial1 TX | Maestro RX | Baud: 115200 or 57600 |
-| WCB Serial1 RX | Maestro TX | For future bidirectional |
+| Kyber Maestro TX | WCB Serial2 RX | Baud: 115200 |
+| Kyber Maestro RX | WCB Serial2 TX | Baud: 115200 |
+| WCB2 Serial1 TX | Maestro 1 RX | Baud: 115200 |
+| WCB2 Serial2 TX | Maestro 2 RX | Baud: 115200 |
 | Kyber MarcDuino | WCB Serial3-5 | Baud: 9600 typical |
 
 > **⚠️ TX → RX, RX → TX:** Remember TX from one device connects to RX of the other!
@@ -193,22 +213,27 @@ Kyber_Remote Task Created
 **System diagram:**
 
 ```
-┌──────────────────┐         ┌──────────────────┐
-│  WCB #1 (Kyber)  │ ESP-NOW │  WCB #2 (Maestro)│
-│                  │◄───────►│                  │
-│  Serial2 ←→ Kyber│         │ Serial1 ←→Maestro│
-│  Serial3-5 ←→ MD │         │                  │
-└──────────────────┘         └──────────────────┘
+┌──────────────────┐  ESP-NOW  ┌──────────────────────┐
+│  WCB1 (Kyber)    │◄─────────►│  WCB2 (Maestro 1+2)  │
+│                  │           │                      │
+│  S2 ← Kyber      │           │  S1 ↔ Maestro 1      │
+│  S3-5 ← MarcDuino│           │  S2 ↔ Maestro 2      │
+└──────────────────┘           └──────────────────────┘
+                                         ▲
+                                    ESP-NOW (;M commands)
+                                         ▼
+                               ┌──────────────────────┐
+                               │  WCB3 (Maestro 3)    │
+                               │                      │
+                               │  S1 ↔ Maestro 3      │
+                               └──────────────────────┘
 ```
 
-**WCB #1 (with Kyber):**
-- Serial2: Connected to Kyber Maestro port
-- Serial3-5: Connected to Kyber MarcDuino port
-- Configuration: `?KYBER_REMOTE`
+**WCB1 (Kyber board):** Runs `?KYBER_LOCAL` — has Kyber physically connected
 
-**WCB #2 (with Maestro):**
-- Serial1: Connected to Maestro
-- Configuration: `?KYBER_REMOTE` (same on both!)
+**WCB2 (Maestro IDs 1 & 2):** Runs `?KYBER_REMOTE` — receives raw Pololu packets from Kyber
+
+**WCB3 (Maestro ID 3+):** Runs `?MAESTRO` only — receives standard `?M` commands, no raw packets needed
 
 ---
 
@@ -216,79 +241,72 @@ Kyber_Remote Task Created
 
 ### Step-by-Step Setup
 
-**Step 1: Configure Serial Baud Rates**
+The simplest approach is to configure everything from the Kyber board in a single command.
 
-For Serial1 (Maestro):
+**Step 1: Run the KYBER_LOCAL command on WCB1**
 ```
-?S1115200
-```
-
-For Serial2 (Kyber Maestro port):
-```
-?S2115200
+?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
 ```
 
-> **📝 Note:** Maestro can use 57600 or 115200. Check your Maestro configuration.  Traditionally, it has used 57600, but newwer versions coming out in the future will use 115200, so please ensure you are setting the correct value.
+This will:
+- Configure WCB1
+- Print copy-paste commands for WCB2 and WCB3
+- Reboot WCB1
 
-**Step 2: Enable Kyber Mode**
+**Step 2: Copy and paste the generated commands to each remaining WCB**
 
-For local setup:
+The output will look like:
 ```
-?KYBER_LOCAL
-```
+WCB2:
+?KYBER_REMOTE^?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
 
-For remote setup (on BOTH boards):
-```
-?KYBER_REMOTE
-```
-
-**Step 3: Reboot**
-```
-?REBOOT
+WCB3:
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
 ```
 
-Or press physical reset button.
-
-**Step 4: Verify**
+**Step 3: Verify on each board**
 ```
 ?CONFIG
 ```
 
-Look for:
+---
+
+### Manual Step-by-Step Setup
+
+If you prefer to configure each board manually:
+
+**WCB1 (Kyber board):**
 ```
-Kyber is Local
-```
-or
-```
-Kyber is Remote
+?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
 ```
 
-Also check serial port configuration:
+**WCB2 (hosts Maestro ID 1 and 2 — needs KYBER_REMOTE):**
 ```
-Serial1: Used by Kyber (Local)
-Serial2: Used by Kyber (Local)
+?KYBER_REMOTE^?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
 ```
+
+**WCB3 (hosts Maestro ID 3 only — no KYBER_REMOTE needed):**
+```
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
+```
+
+> **📝 Note:** All WCBs need the full `?MAESTRO` routing table so they know where to forward any `?M` command they receive.
 
 ---
 
-### Complete Configuration Example
+### Baud Rate Notes
 
-**Local Kyber (single board):**
-```
-?HW24^?WCB1^?WCBQ1^?S1115200^?S2115200^?KYBER_LOCAL^?REBOOT
-```
+> **📝 Note:** The Kyber port baud rate is automatically set to 115200 when you run `?KYBER_LOCAL`. Each Maestro port baud rate is set to whatever you specify in the command. Match the baud rate to your Maestro's configured baud rate.
 
-**Remote Kyber (two boards):**
+**Recommended baud rates:**
 
-On Kyber board:
-```
-?HW24^?WCB1^?WCBQ2^?S2115200^?KYBER_REMOTE^?REBOOT
-```
+| Port | Device | Recommended Baud |
+|------|--------|-----------------|
+| Kyber port (e.g. S2) | Kyber Maestro output | 115200 |
+| Maestro port (e.g. S1) | Pololu Maestro | 115200 (newer) or 57600 (older) |
+| MarcDuino port (S3-5) | Kyber MarcDuino output | 9600 |
 
-On Maestro board:
-```
-?HW24^?WCB2^?WCBQ2^?S1115200^?KYBER_REMOTE^?REBOOT
-```
+Check your Maestro's configured baud rate in Maestro Control Center under Serial Settings.
 
 ---
 
@@ -296,24 +314,24 @@ On Maestro board:
 
 ### FreeRTOS Task Architecture
 
-When Kyber mode is enabled, WCB creates dedicated FreeRTOS tasks for low-latency data forwarding.
+When Kyber Local mode is enabled, WCB creates a dedicated FreeRTOS task for low-latency data forwarding between the Kyber port and the local Maestro port(s).
 
 **Kyber Local Task:**
 ```cpp
 void KyberLocalTask(void *pvParameters) {
     while (true) {
-        forwardMaestroDataToLocalKyber();  // Serial1 → Serial2
-        forwardDataFromKyber();             // Serial2 → Serial1
-        vTaskDelay(pdMS_TO_TICKS(5));       // 5ms delay
+        forwardMaestroDataToLocalKyber();  // Local Maestro port → Kyber port
+        forwardDataFromKyber();             // Kyber port → Local Maestro port(s)
+        vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
 ```
 
-**Kyber Remote Task:**
+**Kyber Remote Task** (on WCBs with Maestro ID 1 or 2):
 ```cpp
 void KyberRemoteTask(void *pvParameters) {
     while (true) {
-        forwardMaestroDataToRemoteKyber();  // Serial1 → ESP-NOW
+        forwardMaestroDataToRemoteKyber();  // Local Maestro port → ESP-NOW
         vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
@@ -321,103 +339,84 @@ void KyberRemoteTask(void *pvParameters) {
 
 ### Data Flow
 
-**Local Mode:**
+**Local Maestros (same WCB as Kyber):**
 ```
-Kyber → Serial2 → Serial1 → Maestro
-Maestro → Serial1 → Serial2 → Kyber
+Kyber Maestro port → WCB Kyber port → Local Maestro serial port → Maestro
+Maestro → Local Maestro serial port → WCB Kyber port → Kyber
 ```
 
-**Remote Mode:**
+**Remote Maestros with ID 1 or 2 (raw Pololu packet forwarding):**
 ```
-Kyber → Serial2 → ESP-NOW → Remote Serial1 → Maestro
-Maestro → Serial1 → ESP-NOW → Kyber Serial2
+Kyber → WCB Kyber port → ESP-NOW raw packet → Remote WCB Maestro port → Maestro
+Maestro → Remote WCB Maestro port → ESP-NOW raw packet → Kyber port
+```
+
+**Remote Maestros with ID 3+ (standard command routing):**
+```
+;Mx command received → WCB looks up Maestro routing table → sends ESP-NOW command to target WCB → target executes on local Maestro port
 ```
 
 ### Buffer Management
 
 - **Buffer size:** 64 bytes per transfer
 - **Update rate:** Every 5ms (200Hz)
-- **Protocol:** Raw byte forwarding (no parsing)
+- **Protocol:** Raw byte forwarding for IDs 1-2, command-based for IDs 3+
 - **Latency:** <1ms local, ~5-10ms remote
-
-### Why Dedicated Tasks?
-
-- **Priority handling:** Kyber/Maestro communication takes priority
-- **Non-blocking:** Doesn't interfere with command processing
-- **Low latency:** Immediate forwarding without queue delays
-- **Reliability:** Dedicated resources prevent data loss
 
 ---
 
 ## Usage Examples
 
-### Example 1: Local Kyber with MarcDuino Commands
+### Example 1: Single WCB with Local Maestro
 
-**Setup:**
-- Kyber connected to WCB Serial2 (Maestro port)
-- Maestro connected to WCB Serial1
-- Controller connected to WCB Serial3
+**Hardware:**
+- WCB1 with Kyber on S2 and Maestro on S1
 
 **Configuration:**
 ```
-?S1115200
-?S2115200
-?S3115200
-?KYBER_LOCAL
-?REBOOT
+?KYBER_LOCAL,S2,M1:W1S1:115200
 ```
 
-**Send MarcDuino command from controller:**
-```
-:SE00
-```
-
-**Result:**
-- Command received on Serial3
-- Forwarded to Kyber MarcDuino port
-- Kyber processes and sends to Maestro
-- Maestro executes servo sequence
+**Result:** Kyber on S2 forwards Maestro traffic to S1 on the same board.
 
 ---
 
-### Example 2: Remote Kyber for Dome Control
+### Example 2: Kyber in Body, Maestros in Dome and Body
 
-**Setup:**
-- WCB1 in body with Kyber
-- WCB2 in dome with Maestro
-- Controller in body connected to WCB1
+**Hardware:**
+- WCB1: Kyber on S2
+- WCB2: Maestro 1 on S1 (dome), Maestro 2 on S2 (body panels)
+- WCB3: Maestro 3 on S1 (utility arms)
 
-**WCB1 Configuration:**
+**Run on WCB1:**
 ```
-?WCB1^?WCBQ2^?S2115200^?KYBER_REMOTE^?REBOOT
-```
-
-**WCB2 Configuration:**
-```
-?WCB2^?WCBQ2^?S1115200^?KYBER_REMOTE^?REBOOT
+?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
 ```
 
-**Usage:**
-- Send commands to WCB1
-- Kyber processes commands
-- Maestro control data sent via ESP-NOW to WCB2
-- Dome Maestro executes sequences
-- No physical connection between body and dome needed!
+**Copy generated commands to WCB2:**
+```
+?KYBER_REMOTE^?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
+```
+
+**Copy generated commands to WCB3:**
+```
+?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600^?REBOOT
+```
+
+**Trigger Maestro 1 from any WCB:**
+```
+;M11
+```
 
 ---
 
-### Example 3: Multiple Kyber Commands
+### Example 3: Checking Current Setup
 
-**Chain MarcDuino commands:**
 ```
-:SE01^:PH^:PS1
+?KYBER_LIST
 ```
 
-**Result:**
-- Sound effect 1
-- Open panel
-- Panel sequence 1
-- All executed in sequence
+This shows your current Kyber configuration and regenerates the copy-paste commands for all WCBs — useful if you need to reconfigure a replacement board.
 
 ---
 
@@ -433,149 +432,44 @@ Maestro → Serial1 → ESP-NOW → Kyber Serial2
 ;Cdome_wave
 ```
 
-**Result:**
-- Play sound effect 5
-- Open panel
-- Wait 1 second
-- Panel sequence 3
-- Wait 2 seconds
-- Return panel to neutral
-
 ---
 
 ## Technical Details
 
-### Serial Port Baud Rates
-
-**Recommended settings:**
-
-| Port | Device | Baud Rate |
-|------|--------|-----------|
-| Serial1 | Maestro | 57600 or 115200 |
-| Serial2 | Kyber Maestro | 115200 |
-| Serial3-5 | Kyber MarcDuino | 9600 |
-
-> **📝 Note:** Check your Maestro configuration. Some use 57600, others use 115200.
-
-### Task Priority
-
-Kyber tasks run at priority 1:
-```cpp
-xTaskCreatePinnedToCore(KyberLocalTask, "Kyber Local Task", 4096, NULL, 1, NULL, 1);
-```
-
-This ensures consistent performance without blocking other operations.
-
-### Memory Usage
-
-- **Stack size:** 4096 bytes per task
-- **Buffer overhead:** Minimal (64-byte buffers)
-- **NVS storage:** 1 key ("K_Location")
-
-### Performance Characteristics
-
-**Local mode:**
-- Latency: <1ms typical
-- Throughput: Limited only by serial baud rate
-- Reliability: Direct hardware connection
-
-**Remote mode:**
-- Latency: 5-15ms typical
-- Additional overhead: ESP-NOW transmission time
-- Range: ~100m line of sight
-- Reliability: 99%+ with good signal
-
 ### Port Priority System
 
-When Kyber is enabled, boot messages show:
+Kyber ports take highest priority. At boot, configured Kyber and Maestro ports are reserved before anything else:
 
 ```
-Serial1: Used by Kyber (Local)
-Serial2: Used by Kyber (Local)
-Serial3 Baud Rate: 9600, Broadcast: Enabled
+Serial2: Reserved for Kyber (broadcast disabled)
+Serial1: Reserved for Maestro (broadcast disabled)
 ```
 
 **Priority order:**
-1. Kyber (Serial1 & Serial2)
+1. Kyber ports (Kyber port + all Maestro ports)
 2. PWM passthrough
 3. Normal serial communication
 
-This prevents conflicts and ensures Kyber always has access to its required ports.
+### NVS Storage
 
----
+Kyber settings are stored in the `kyber_settings` NVS namespace:
+- `K_Location` — local / remote / (empty)
+- `K_Port` — Kyber serial port number
+- `K_Targets` — JSON-style list of Maestro targets
 
-## Best Practices
+### Performance Characteristics
 
-### Configuration
+**Local mode (same WCB):**
+- Latency: <1ms typical
+- Throughput: Limited only by serial baud rate
 
-**1. Set baud rates first:**
-```
-?S1115200^?S2115200^?KYBER_LOCAL^?REBOOT
-```
+**Remote mode (Maestro ID 1-2, raw packets):**
+- Latency: 5-15ms typical
+- ESP-NOW transmission overhead
 
-**2. Verify after reboot:**
-```
-?CONFIG
-```
-
-**3. Test MarcDuino commands:**
-```
-:SE00  // Test sound
-:PH    // Test panel
-```
-
-**4. Test Maestro forwarding:**
-- Verify servo responses
-- Check timing
-- Confirm bidirectional communication
-
-### Physical Setup
-
-**1. Use quality connections:**
-- Solid wire or proper connectors
-- Avoid loose breadboard connections
-- Keep wires short where possible
-
-**2. Common ground:**
-- Ensure all devices share common ground
-- Ground loops can cause communication issues
-- Use star grounding if possible
-
-**3. Power supply:**
-- Stable 5V for all devices
-- Separate power for servos if high current
-- Capacitors near devices for noise reduction
-
-### Troubleshooting Workflow
-
-**If Kyber not working:**
-
-1. **Check configuration:**
-   ```
-   ?CONFIG
-   ```
-   Verify Kyber mode is set
-
-2. **Check serial settings:**
-   - Baud rates match devices
-   - TX/RX not swapped
-   - Physical connections secure
-
-3. **Test each connection:**
-   - Kyber → WCB Serial2
-   - WCB Serial1 → Maestro
-   - Controller → WCB Serial3-5
-
-4. **Enable debug:**
-   ```
-   ?DON
-   ```
-   Watch for data flow messages
-
-5. **Verify ESP-NOW (remote mode):**
-   ```
-   ;W2Test  // Test WCB communication
-   ```
+**Remote mode (Maestro ID 3+, command routing):**
+- Latency: 5-15ms typical
+- Identical to normal ESP-NOW command delivery
 
 ---
 
@@ -586,75 +480,47 @@ This prevents conflicts and ensures Kyber always has access to its required port
 **Symptom:** Kyber commands sent but Maestro doesn't respond
 
 **Solutions:**
-- ✅ Verify Kyber mode enabled: `?CONFIG`
-- ✅ Check Serial1 baud matches Maestro (57600 or 115200)
-- ✅ Verify Serial2 baud is 115200
-- ✅ Check physical TX/RX connections (TX → RX)
+- ✅ Run `?KYBER_LIST` to verify configuration
+- ✅ Check baud rate matches Maestro (57600 or 115200)
+- ✅ Verify TX/RX connections (TX → RX)
 - ✅ Test Maestro directly (bypass WCB)
-- ✅ Verify Maestro is powered and functional
-- ✅ Check for Maestro configuration issues
+- ✅ Enable debug: `?DON`
 
-### MarcDuino Commands Not Working
+### Wrong Maestro Responds
 
-**Symptom:** Commands sent but no response from Kyber
+**Symptom:** Different Maestro than intended moves
 
 **Solutions:**
-- ✅ Verify MarcDuino port baud rate (typically 9600)
-- ✅ Check which serial port Kyber MarcDuino is connected to
-- ✅ Test with direct serial monitor to Kyber
-- ✅ Verify Kyber is powered and functional
-- ✅ Check command syntax (should start with `:`)
-- ✅ Enable debug to see if WCB receives commands
+- ✅ Verify Maestro device IDs in Maestro Control Center match IDs in your `?KYBER_LOCAL` command
+- ✅ Run `?KYBER_LIST` to review routing table
+- ✅ Test individual Maestros: `;M11`, `;M21`, etc.
 
 ### Remote Mode Not Forwarding
 
 **Symptom:** Local Kyber works but remote Maestro doesn't respond
 
 **Solutions:**
-- ✅ Verify both boards have `?KYBER_REMOTE` set
-- ✅ Check ESP-NOW configuration (password, MAC octets)
+- ✅ Verify WCBs with Maestro ID 1 or 2 have `?KYBER_REMOTE` set: `?CONFIG`
+- ✅ Verify all WCBs have the `?MAESTRO` routing table set: `?CONFIG`
+- ✅ Check ESP-NOW configuration (password, MAC octets) matches on all boards
 - ✅ Test basic ESP-NOW: `;W2Test`
-- ✅ Verify boards are in range (~100m)
-- ✅ Check remote board shows "Kyber_Remote Task Created"
-- ✅ Verify Serial1 on remote board is 115200
-- ✅ Test with known-good ESP-NOW command first
+- ✅ Check remote board shows "Kyber_Remote Task Created" at boot
 
 ### Port Conflicts
 
 **Symptom:** PWM or other features interfere with Kyber
 
 **Solutions:**
-- ✅ Kyber always takes priority over Serial1/2
-- ✅ Don't configure PWM on Serial1 or Serial2
+- ✅ Kyber ports take priority — don't configure PWM on Kyber or Maestro ports
 - ✅ Clear PWM mappings if conflict: `?PCLEAR`
-- ✅ Check boot message shows ports reserved for Kyber
-- ✅ Use Serial3-5 for PWM or other features
+- ✅ Check boot message shows ports reserved correctly
 
 ### Intermittent Operation
 
-**Symptom:** Sometimes works, sometimes doesn't
-
 **Solutions:**
-- ✅ Check power supply stability
-- ✅ Verify all ground connections
-- ✅ Look for loose wires or connectors
-- ✅ Check for electrical noise/interference
-- ✅ Test with shorter wire runs
-- ✅ Add decoupling capacitors if needed
+- ✅ Check power supply stability and ground connections
 - ✅ Verify ESP-NOW signal strength (remote mode)
-
-### Data Corruption
-
-**Symptom:** Garbled commands or random servo movements
-
-**Solutions:**
-- ✅ Verify baud rates match exactly
-- ✅ Check for ground loops
-- ✅ Ensure cables are not running near motors/power
-- ✅ Test with different USB cable
-- ✅ Check for poor connections
-- ✅ Verify power supply noise is low
-- ✅ Try different serial port on WCB
+- ✅ Check for loose connectors on Kyber and Maestro serial connections
 
 ---
 
@@ -663,8 +529,7 @@ This prevents conflicts and ensures Kyber always has access to its required port
 - **[Maestro Control](Maestro-Control)** - Maestro without Kyber
 - **[Serial Communication](Serial-Communication)** - Serial port configuration
 - **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless messaging
-- **[Command Reference](Command-Reference)** - MarcDuino command syntax
-- **[Getting Started](Getting-Started)** - Initial setup
+- **[Command Reference](Command-Reference)** - Full command reference
 
 ---
 

@@ -57,22 +57,22 @@ The WCB supports three serial communication modes:
 
 **Format:**
 ```
-?SxBAUD
+?BAUDSx,yyyyy
 ```
 
 Where:
 - `x` = Serial port number (1-5)
-- `BAUD` = Baud rate
+- `yyyyy` = Baud rate
 
 **Valid Baud Rates:**
 - 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
 
 **Examples:**
 ```
-?S19600      // Set Serial1 to 9600 (default)
-?S1115200    // Set Serial1 to 115200
-?S257600     // Set Serial2 to 57600
-?S39600      // Set Serial3 to 9600
+?BAUDS1,9600       // Set Serial1 to 9600 (default)
+?BAUDS1,115200     // Set Serial1 to 115200
+?BAUDS2,57600      // Set Serial2 to 57600
+?BAUDS3,9600       // Set Serial3 to 9600
 ```
 
 **Notes:**
@@ -93,7 +93,7 @@ Serial labels provide human-readable port names for debugging and documentation.
 
 **Clear label:**
 ```
-?SLSCx
+?SLCSx
 ```
 
 Where:
@@ -102,11 +102,11 @@ Where:
 
 **Examples:**
 ```
-?SLS1,Maestro         // Label Serial1 for Maestro servo controller
-?SLS2,Kyber           // Label Serial2 for Kyber RC system
-?SLS3,MP3             // Label Serial3 for MP3 Trigger
-?SLS4,Debug           // Label Serial4 for debug output
-?SLSC3                // Clear Serial3 label
+?SLSS1,Maestro        // Label Serial1 for Maestro servo controller
+?SLSS2,Kyber          // Label Serial2 for Kyber RC system
+?SLSS3,MP3            // Label Serial3 for MP3 Trigger
+?SLSS4,Debug          // Label Serial4 for debug output
+?SLCS3                // Clear Serial3 label
 ```
 
 **Benefits:**
@@ -165,14 +165,14 @@ Serial Baud Rates and Broadcast Settings:
 
 **Enable/Disable Broadcast Output:**
 ```
-?SBOx1    // Enable - port receives broadcasts
-?SBOx0    // Disable - port does NOT receive broadcasts
+?SBOSxON    // Enable - port receives broadcasts
+?SBOSxOFF   // Disable - port does NOT receive broadcasts
 ```
 
 **Enable/Disable Broadcast Input:**
 ```
-?SBIx1    // Enable - port's input triggers broadcasts (default)
-?SBIx0    // Disable - port's input does NOT trigger broadcasts (isolated)
+?SBISxON    // Enable - port's input triggers broadcasts (default)
+?SBISxOFF   // Disable - port's input does NOT trigger broadcasts (isolated)
 ```
 
 Where `x` = Serial port number (1-5)
@@ -181,54 +181,46 @@ Where `x` = Serial port number (1-5)
 
 **Scenario 1: Normal Broadcast (Default)**
 ```
-?SBO11    // Serial1 receives broadcasts
-?SBI11    // Serial1 input triggers broadcasts
+?SBOS1ON    // Serial1 receives broadcasts
+?SBIS1ON    // Serial1 input triggers broadcasts
 ```
 **Result:** Port fully participates in broadcast system
 
 **Scenario 2: Receive-Only Port**
 ```
-?SBO21    // Serial2 receives broadcasts
-?SBI20    // Serial2 input does NOT trigger broadcasts
+?SBOS2ON    // Serial2 receives broadcasts
+?SBIS2OFF   // Serial2 input does NOT trigger broadcasts
 ```
 **Result:** Serial2 sees all broadcasts but its input doesn't broadcast to others
 
 **Scenario 3: Isolated Port**
 ```
-?SBO30    // Serial3 does NOT receive broadcasts
-?SBI30    // Serial3 input does NOT trigger broadcasts
+?SBOS3OFF   // Serial3 does NOT receive broadcasts
+?SBIS3OFF   // Serial3 input does NOT trigger broadcasts
 ```
 **Result:** Serial3 completely isolated from broadcast system
 
 **Scenario 4: Send-Only Port**
 ```
-?SBO40    // Serial4 does NOT receive broadcasts
-?SBI41    // Serial4 input triggers broadcasts
+?SBOS4OFF   // Serial4 does NOT receive broadcasts
+?SBIS4ON    // Serial4 input triggers broadcasts
 ```
 **Result:** Serial4 can broadcast but doesn't receive broadcasts
-
-### Deprecated Command
-
-**Legacy broadcast toggle (still works with warning):**
-```
-?Sx0 / ?Sx1
-```
-This now controls broadcast OUTPUT only and shows deprecation warning. Use `?SBOx0` / `?SBOx1` instead.
 
 ### Examples
 
 **Isolate debug port from broadcasts:**
 ```
-?SLS3,Debug           // Label it
-?SBO30               // Disable receiving broadcasts
-?SBI30               // Disable triggering broadcasts
+?SLSS3,Debug          // Label it
+?SBOS3OFF             // Disable receiving broadcasts
+?SBIS3OFF             // Disable triggering broadcasts
 ```
 
 **Create monitoring port:**
 ```
-?SLS4,Monitor         // Label it
-?SBO41               // Receives broadcasts
-?SBI40               // Doesn't trigger broadcasts (passive monitoring)
+?SLSS4,Monitor        // Label it
+?SBOS4ON              // Receives broadcasts
+?SBIS4OFF             // Doesn't trigger broadcasts (passive monitoring)
 ```
 
 **See Also:** [Broadcast Control Guide](Broadcast-Control) for advanced broadcast management
@@ -319,13 +311,13 @@ WxSy      // WCB x, Serial y
 ### Automatic Broadcast Control
 
 When you create a serial mapping:
-- ✅ Broadcast INPUT automatically disabled (`?SBIx0`)
-- ✅ Broadcast OUTPUT automatically disabled (`?SBOx0`)
+- ✅ Broadcast INPUT automatically disabled
+- ✅ Broadcast OUTPUT automatically disabled
 - ✅ Port excluded from normal broadcast processing
 
 When you remove a mapping:
-- ✅ Broadcast INPUT re-enabled (`?SBIx1`)
-- ✅ Broadcast OUTPUT re-enabled (`?SBOx1`)
+- ✅ Broadcast INPUT re-enabled
+- ✅ Broadcast OUTPUT re-enabled
 - ✅ Port returns to normal broadcast operation
 
 ### Viewing Mappings
@@ -362,7 +354,6 @@ Mapping 2: Serial5 -> W1S2, W2S2, W3S2
 **Isolated test equipment:**
 ```
 ?SMS2,S0              // Test port only visible on USB
-?SBO20                // Already auto-disabled by mapping
 ```
 
 ---
@@ -440,8 +431,8 @@ Where:
 - Immediate flush
 
 **Automatic Configuration:**
-- Broadcast input disabled (`?SBIx0`)
-- Broadcast output disabled (`?SBOx0`)
+- Broadcast input disabled
+- Broadcast output disabled
 - Port excluded from normal serial command processing
 - Settings restored when mapping removed
 
@@ -460,9 +451,11 @@ The SparkFun MP3 Trigger is a perfect example of why raw mode is needed.
 
 **Configuration:**
 ```
-WCB1: ?S59600              // Set Serial5 baud rate
-WCB3: ?S29600              // Set Serial2 baud rate
-WCB3: ?SMS2R,W1S5          // Map Serial2 → WCB1 Serial5 (RAW mode)
+WCB1: ?BAUDS5,9600            // Set Serial5 baud rate
+WCB1: ?SLSS5,MP3              // Label it
+WCB3: ?BAUDS2,9600            // Set Serial2 baud rate
+WCB3: ?SLSS2,Buttons          // Label it
+WCB3: ?SMS2R,W1S5             // Map Serial2 → WCB1 Serial5 (RAW mode)
 ```
 
 **Operation:**
@@ -670,7 +663,7 @@ Use the delimiter character `^` (default, configurable) to chain multiple comman
 
 **Configuration:**
 ```
-?S19600
+?BAUDS1,9600
 ```
 
 **Send command:**
@@ -690,8 +683,8 @@ Use the delimiter character `^` (default, configurable) to chain multiple comman
 
 **Configuration:**
 ```
-?SLS3,Debug           // Label the port
-?SMS3,S0             // Map Serial3 → USB only
+?SLSS3,Debug          // Label the port
+?SMS3,S0              // Map Serial3 → USB only
 ```
 
 **Result:**
@@ -709,10 +702,10 @@ Use the delimiter character `^` (default, configurable) to chain multiple comman
 
 **Configuration:**
 ```
-WCB1: ?S59600
-WCB1: ?SLS5,MP3
-WCB3: ?S29600
-WCB3: ?SLS2,Buttons
+WCB1: ?BAUDS5,9600
+WCB1: ?SLSS5,MP3
+WCB3: ?BAUDS2,9600
+WCB3: ?SLSS2,Buttons
 WCB3: ?SMS2R,W1S5    // Raw mode mapping
 ```
 
@@ -787,15 +780,15 @@ Device sends to WCB1 Serial5: "SYNC"
 
 **Configuration:**
 ```
-?SLS4,TestEquipment
-?SBO40               // Disable receiving broadcasts
-?SBI40               // Disable triggering broadcasts
+?SLSS4,TestEquipment
+?SBOS4OFF             // Disable receiving broadcasts
+?SBIS4OFF             // Disable triggering broadcasts
 ```
 
 **Alternative using mapping:**
 ```
-?SLS4,TestEquipment
-?SMS4,S0             // Map to USB only (auto-disables broadcasts)
+?SLSS4,TestEquipment
+?SMS4,S0              // Map to USB only (auto-disables broadcasts)
 ```
 
 ---
@@ -811,12 +804,12 @@ Device sends to WCB1 Serial5: "SYNC"
 
 **Configuration:**
 ```
-?S1115200^?S2115200^?S39600^?S457600^?S519200^?REBOOT
+?BAUDS1,115200^?BAUDS2,115200^?BAUDS3,9600^?BAUDS4,57600^?BAUDS5,19200^?REBOOT
 ```
 
 **Label them:**
 ```
-?SLS1,Maestro^?SLS2,Kyber^?SLS3,Legacy^?SLS4,Custom^?SLS5,Sensors
+?SLSS1,Maestro^?SLSS2,Kyber^?SLSS3,Legacy^?SLSS4,Custom^?SLSS5,Sensors
 ```
 
 ---
@@ -984,20 +977,20 @@ Bytes sent exactly as received, no terminator added:
 
 **For standard devices (Arduino, controllers):**
 ```
-?S19600
-?S29600
+?BAUDS1,9600
+?BAUDS2,9600
 ```
 
 **For high-speed devices (Maestro, Kyber):**
 ```
-?S1115200      // Use hardware serial
-?S2115200      // Use hardware serial
+?BAUDS1,115200     // Use hardware serial
+?BAUDS2,115200     // Use hardware serial
 ```
 
 **For binary devices:**
 ```
-?S39600        // MP3 Trigger typical
-?SMS3R,W1S5    // Use raw mode
+?BAUDS3,9600       // MP3 Trigger typical
+?SMS3R,W1S5        // Use raw mode
 ```
 
 **For custom applications:**
@@ -1012,25 +1005,25 @@ Bytes sent exactly as received, no terminator added:
 
 **Full participation (default):**
 ```
-?SBO11    // Receives broadcasts
-?SBI11    // Triggers broadcasts
+?SBOS1ON    // Receives broadcasts
+?SBIS1ON    // Triggers broadcasts
 ```
 
 **Passive monitoring:**
 ```
-?SBO21    // Receives broadcasts
-?SBI20    // Doesn't trigger broadcasts
+?SBOS2ON    // Receives broadcasts
+?SBIS2OFF   // Doesn't trigger broadcasts
 ```
 
 **Complete isolation:**
 ```
-?SBO30    // Doesn't receive broadcasts
-?SBI30    // Doesn't trigger broadcasts
+?SBOS3OFF   // Doesn't receive broadcasts
+?SBIS3OFF   // Doesn't trigger broadcasts
 ```
 
 **Or use mapping for isolation:**
 ```
-?SMS3,S0  // Isolated to USB only
+?SMS3,S0    // Isolated to USB only
 ```
 
 ---
@@ -1178,7 +1171,7 @@ TestBroadcast       // No prefix = broadcast
 **Symptom:** Device responding to commands meant for other devices
 
 **Solutions:**
-- ✅ Disable broadcast output on that port: `?SBOx0`
+- ✅ Disable broadcast output on that port: `?SBOSxOFF`
 - ✅ Or create dedicated mapping: `?SMSx,destination`
 - ✅ Check mapping status: `?SMLIST`
 - ✅ Verify broadcast settings: `?CONFIG`
@@ -1276,11 +1269,11 @@ TestBroadcast       // No prefix = broadcast
 
 **Solutions:**
 - ✅ Check broadcast enabled: `?CONFIG`
-- ✅ Enable if needed: `?SBOx1` (for receiving)
-- ✅ Disable if unwanted: `?SBOx0`
+- ✅ Enable if needed: `?SBOSxON` (for receiving)
+- ✅ Disable if unwanted: `?SBOSxOFF`
 - ✅ Check for active mappings: `?SMLIST` (mappings disable broadcasts)
 - ✅ Verify port not reserved for Kyber or PWM
-- ✅ Check broadcast input not blocked: `?SBIx1`
+- ✅ Check broadcast input not blocked: `?SBISxON`
 
 ---
 
