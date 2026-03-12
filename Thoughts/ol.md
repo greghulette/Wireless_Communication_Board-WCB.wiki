@@ -58,22 +58,6 @@ This means you can have devices that 'listen' or 'don't listen' to everything ha
 
 ---
 
-### Unicast vs Broadcast
-
-#### 1.3.1.4 Unicast Communication
-
-Unicast means sending a message to one specific board. When you want to control a device on WCB2 from WCB1, you send a unicast message directly to WCB2. Only WCB2 receives and processes that command. This is perfect for targeted control - moving a specific servo, triggering a sound on a specific board, or sending data to one particular device. The syntax is simple: you just specify which board number you're targeting in your command.
-
-#### 1.3.1.5 Broadcast (Input/Output)
-
-Broadcast means sending a message to ALL boards simultaneously. When you broadcast a command, every WCB in your network receives it and processes it based on their individual configuration. This is powerful for synchronized actions - imagine all your servos moving at once, or all your sound boards playing synchronized audio. 
-
-But broadcast goes beyond just sending commands to multiple boards. Each serial port can be configured for broadcast input or output filteting. If a serial port has broadcast INPUT enabled, any command that comes in on that port gets automatically rebroadcast to the other boards.  If it is disabled, that port is not allowed to send broadcasts into the network. If a serial port has broadcast OUTPUT enabled, any command received by that WCB - whether from another board or another serial port - gets forwarded out that port.
-
-This means you can have devices that 'listen' or 'don't listen' to everything happening in your system, or devices that 'announce' their commands to everyone. We'll explore the power of broadcast filtering configurations throughout this video."
-
----
-
 ## 1.4 Hardware Versions
 
 "Before we dive into the configuration chapters, I need to talk about hardware versions. The WCB firmware supports multiple hardware platforms, and they're all fully interoperable with each other. You can mix and match versions in the same network - they all speak the same language.

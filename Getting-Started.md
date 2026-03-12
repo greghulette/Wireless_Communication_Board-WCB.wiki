@@ -1,16 +1,24 @@
 # Getting Started with WCB
 
-This guide will walk you through setting up your Wireless Communication Board from unboxing to first communication test. Follow these steps in order for the smoothest experience.
+This guide will walk you through setting up your Wireless Communication Board — from unboxing to first communication test.
+
+**Choose your setup method:**
+
+| | **WCB Setup Wizard** | **Arduino IDE** |
+|---|---|---|
+| **Best for** | Most users | Developers / code changes |
+| **Does** | Firmware + configuration in one guided flow | Compile and upload source code |
+| **Software needed** | Chrome or Edge browser | Arduino IDE + libraries |
+| **Time** | ~10 minutes | 30-60 minutes |
 
 ---
 
 ## Table of Contents
 - [What You'll Need](#what-youll-need)
 - [Step 1: Install Drivers](#step-1-install-drivers)
-- [Step 2: Install Arduino IDE & Libraries](#step-2-install-arduino-ide--libraries)
-- [Step 3: Load Firmware](#step-3-load-firmware)
-- [Step 4: Configure Your WCB](#step-4-configure-your-wcb)
-- [Step 5: Test Communication](#step-5-test-communication)
+- [Step 2: WCB Setup Wizard (Recommended)](#step-2-wcb-setup-wizard-recommended)
+- [Step 3: Arduino IDE (Developers)](#step-3-arduino-ide-developers)
+- [Step 4: Test Communication](#step-4-test-communication)
 - [Next Steps](#next-steps)
 - [Troubleshooting](#troubleshooting)
 
@@ -18,31 +26,27 @@ This guide will walk you through setting up your Wireless Communication Board fr
 
 ## What You'll Need
 
-### Hardware
+### Hardware (Both Methods)
 - ✅ WCB board (any version)
-- ✅ USB cable (Micro USB for v1.0/v2.x, USB-C for v3.1)
+- ✅ USB cable (Micro USB for v1.0/v2.x, USB-C for v3.1/v3.2) — **data cable, not charge-only**
 - ✅ Computer with Windows, Mac, or Linux
-- ✅ 5V power supply (if not using USB power)
-- ✅ (Optional) Serial devices to connect
 
-### Software
-- ✅ Arduino IDE 1.8.x or 2.x
-- ✅ ESP32 Board Support Package
-- ✅ Required libraries (listed below)
-- ✅ USB-to-Serial driver (if needed)
+### For the Setup Wizard
+- ✅ Google Chrome or Microsoft Edge
+- ✅ USB driver (see Step 1)
 
-### Knowledge
-- ✅ Basic Arduino IDE usage
-- ✅ Serial monitor operation
-- ✅ Basic command line (helpful but not required)
-
-> **⏱️ Time Required:** 30-60 minutes for first-time setup
+### For Arduino IDE
+- ✅ USB driver (see Step 1)
+- ✅ Arduino IDE 2.x
+- ✅ ESP32 Board Support Package + required libraries
 
 ---
 
 ## Step 1: Install Drivers
 
-### For Version 2.x and 3.1 Boards
+A USB driver is required for both methods. Install this first.
+
+### For Version 2.x, 3.1, and 3.2 Boards
 
 **Driver needed:** CP2102N USB-to-UART Bridge
 
@@ -54,155 +58,123 @@ This guide will walk you through setting up your Wireless Communication Board fr
 2. Run the installer
 3. Restart your computer if prompted
 4. Connect WCB via USB
-5. Verify device appears in Device Manager (Windows) or `ls /dev/tty*` (Mac/Linux)
 
 ### For Version 1.0 Boards
 
-Version 1.0 uses the LilyGo T7 Mini32, which typically uses CH340 or CP2102 drivers. Check your specific board's documentation.
+Version 1.0 uses the LilyGo T7 Mini32, which typically uses a CH340 or CP2102 driver. Check your specific board's documentation.
 
 ### Verify Driver Installation
 
 **Windows:**
-- Open Device Manager
-- Look under "Ports (COM & LPT)"
+- Open Device Manager → **Ports (COM & LPT)**
 - You should see "Silicon Labs CP210x USB to UART Bridge (COMx)"
 
 **Mac:**
-- Open Terminal
-- Run: `ls /dev/tty.*`
-- Look for something like `/dev/tty.SLAB_USBtoUART`
+- Terminal: `ls /dev/tty.*`
+- Look for `/dev/tty.SLAB_USBtoUART`
 
 **Linux:**
-- Open Terminal
-- Run: `ls /dev/ttyUSB*`
+- Terminal: `ls /dev/ttyUSB*`
 - Should show `/dev/ttyUSB0` or similar
 
 ---
 
-## Step 2: Install Arduino IDE & Libraries
+## Step 2: WCB Setup Wizard (Recommended)
+
+The WCB Setup Wizard handles everything in a single guided browser session — it flashes the latest firmware **and** walks you through all essential configuration steps. No Arduino IDE, no manual command entry required.
+
+🔗 **[Launch the WCB Setup Wizard](https://greghulette.github.io/Wireless_Communication_Board-WCB/Wizard)**
+
+**Requirements:** Google Chrome or Microsoft Edge, USB driver from Step 1.
+
+**The wizard covers:** hardware version selection → firmware flash → board identity → ESP-NOW network settings → optional features (Maestro, Kyber, MP3 Trigger, ETM) → verify.
+
+For a full walkthrough of each stage, multi-board tips, and troubleshooting, see the **[Setup Wizard](Setup-Wizard)** page.
+
+> **🎉 Done!** Once the wizard completes, skip to [Step 4: Test Communication](#step-4-test-communication)
+
+---
+
+## Step 3: Arduino IDE (Developers)
+
+Use this path if you want to modify the WCB source code. If you just need to load firmware and configure your board, use the [Setup Wizard](#step-2-wcb-setup-wizard-recommended) instead.
 
 ### Install Arduino IDE
 
 **Download:**
 - 🔗 [Arduino IDE 2.x](https://www.arduino.cc/en/software) (recommended)
-- 🔗 [Arduino IDE 1.8.x](https://www.arduino.cc/en/software) (also works)
-
-**Installation:**
-1. Download installer for your OS
-2. Run installer
-3. Launch Arduino IDE
 
 ### Install ESP32 Board Support
 
-**Method 1: Via Boards Manager (Recommended)**
-
-1. Open Arduino IDE
-2. Go to **File → Preferences**
-3. In "Additional Board Manager URLs" add:
+1. Open Arduino IDE → **File → Preferences**
+2. In "Additional Board Manager URLs" add:
    ```
    https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
    ```
-4. Click **OK**
-5. Go to **Tools → Board → Boards Manager**
-6. Search for "esp32"
-7. Install **"esp32 by Espressif Systems"** version **3.1.0 or higher**
-8. Wait for installation to complete
+3. Click **OK**
+4. Go to **Tools → Board → Boards Manager**
+5. Search for "esp32" and install **"esp32 by Espressif Systems"** version **3.3.4**
+
+> **⚠️ Use version 3.3.4 specifically.**
+> Versions 3.3.5 and 3.3.6 have critical bugs affecting USB CDC serial input and compilation. Do not use any version newer than 3.3.4 until this is resolved.
 
 ### Install Required Libraries
 
-**Method: Via Library Manager**
+Go to **Tools → Manage Libraries** (Ctrl+Shift+I) and install:
 
-1. Go to **Tools → Manage Libraries** (or Ctrl+Shift+I)
-2. Search and install each library:
+| Library | Author | Version |
+|---------|--------|---------|
+| EspSoftwareSerial | Dirk Kaar, Peter Lerup | 8.1.0 |
+| Adafruit NeoPixel | Adafruit | 1.15.3 |
 
-**Library 1: EspSoftwareSerial**
-- Search: "EspSoftwareSerial"
-- Author: Dirk Kaar, Peter Lerup
-- Version: 8.1.0 or higher
-- Click **Install**
-
-**Library 2: Adafruit NeoPixel**
-- Search: "Adafruit NeoPixel"
-- Author: Adafruit
-- Version: 1.12.4 or higher
-- Click **Install**
-- If prompted to install dependencies, click **Install All**
-
-### Verify Installation
-
-**Check ESP32 boards:**
-- Go to **Tools → Board → esp32**
-- You should see a long list of ESP32 boards
-
-**Check libraries:**
-- Go to **Sketch → Include Library**
-- You should see both "EspSoftwareSerial" and "Adafruit NeoPixel" in the list
-
----
-
-## Step 3: Load Firmware
+If prompted to install dependencies for NeoPixel, click **Install All**.
 
 ### Download WCB Firmware
 
-**Option 1: GitHub (Recommended)**
 ```bash
 git clone https://github.com/greghulette/Wireless_Communication_Board-WCB.git
 ```
 
-**Option 2: Download ZIP**
-1. Go to [WCB GitHub Repository](https://github.com/greghulette/Wireless_Communication_Board-WCB)
-2. Click **Code → Download ZIP**
-3. Extract the ZIP file
-4. Navigate to the `Code` folder
-
-### Open Firmware in Arduino IDE
-
-1. Navigate to downloaded/cloned repository
-2. Open `WCB/Code/WCB.ino`
-3. Arduino IDE will open with all project files
+Or download ZIP from [GitHub](https://github.com/greghulette/Wireless_Communication_Board-WCB) → Code → Download ZIP, then navigate to `Code/WCB/`.
 
 ### Configure Board Settings
 
-**For Version 1.0:**
-- **Board:** Tools → Board → ESP32 Arduino → ESP32 Dev Module
+**Board selection:**
 
-**For Version 2.1/2.3/2.4:**
-- **Board:** Tools → Board → ESP32 Arduino → ESP32 Dev Module
+| Hardware Version | Board Setting |
+|-----------------|---------------|
+| v1.0 | ESP32 Arduino → LilyGo T-Display |
+| v2.1 / v2.3 / v2.4 | ESP32 Arduino → ESP32 Dev Module |
+| v3.1 / v3.2 | ESP32 Arduino → ESP32S3 Dev Module |
 
-**For Version 3.1:**
-- **Board:** Tools → Board → ESP32 Arduino → ESP32S3 Dev Module
+**Common settings (all versions):**
 
-**Common Settings (all versions):**
-- **Upload Speed:** 921600
-- **CPU Frequency:** 240MHz (WiFi/BT)
-- **Flash Frequency:** 80MHz
-- **Flash Mode:** QIO
-- **Flash Size:** 4MB (32Mb)
-- **Partition Scheme:** Default 4MB with spiffs
-- **Core Debug Level:** None
-- **Erase All Flash Before Sketch Upload:** Disabled (unless factory resetting)
+| Setting | Value |
+|---------|-------|
+| Upload Speed | 921600 |
+| CPU Frequency | 240MHz (WiFi/BT) |
+| Flash Frequency | 80MHz |
+| Flash Mode | QIO |
+| Flash Size | 4MB (32Mb) |
+| Partition Scheme | Default 4MB with spiffs |
+| Core Debug Level | None |
+| Erase All Flash Before Sketch Upload | Disabled |
 
 ### Upload Firmware
 
-1. Connect WCB to computer via USB
-2. Select correct **Port:** Tools → Port → (your COM port or /dev/tty.*)
-3. Click **Upload** button (→)
-4. Wait for compilation and upload
-   - Status will show: "Connecting....." then upload progress
-   - Takes 1-2 minutes first time
-5. When complete, you'll see "Hard resetting via RTS pin..."
+1. Open `WCB.ino` from the `Code/WCB/` folder
+2. Connect WCB via USB
+3. Select your port: **Tools → Port**
+4. Click **Upload** (→) and wait ~1-2 minutes
+5. Upload complete when you see "Hard resetting via RTS pin..."
 
-> **⚠️ Common Issue:** If upload fails with "Failed to connect", try:
-> - Hold BOOT button while clicking Upload
-> - Release BOOT after "Connecting..." appears
-> - Check USB cable is data-capable (not charge-only)
+> **⚠️ "Failed to connect"?** Hold the **BOOT** button while clicking Upload, release after "Connecting..." appears. Also check that your USB cable supports data (not charge-only).
 
 ### Verify Upload
 
-1. Open **Serial Monitor:** Tools → Serial Monitor (or Ctrl+Shift+M)
-2. Set baud rate to **115200**
-3. Press RESET button on WCB
-4. You should see boot messages:
+1. Open Serial Monitor (Ctrl+Shift+M), set baud to **115200**
+2. Press RESET on the WCB
+3. You should see:
    ```
    -------------------------------------------------------
    Booting up the Wireless Communication Board X (WX)
@@ -210,15 +182,89 @@ git clone https://github.com/greghulette/Wireless_Communication_Board-WCB.git
    -------------------------------------------------------
    ```
 
-> **🎉 Success!** If you see boot messages, firmware is loaded correctly!
+After loading firmware via Arduino IDE, use the [Configuration Guide](Configuration-Guide) to configure your board manually via serial commands.
 
 ---
 
-## Next Steps Configure Your WCB
+## Step 4: Test Communication
 
+Open a serial monitor at **115200 baud** (Arduino IDE Serial Monitor, PuTTY, or the wizard's built-in console) and run a quick test.
 
+**Enable debug mode:**
+```
+?DEBUG,ON
+```
 
+**View current settings:**
+```
+?config
+```
 
+**Test sending to Serial1:**
+```
+;S1Test
+```
 
+**Expected debug output:**
+```
+Processing input from Serial0: ;S1Test
+Sent to Serial1: Test
+```
 
-**Navigation:** [← Hardwware Versions ](Hardware-Versions) | [Home](Home) | [Configuration Guide](Configuration-Guide)
+**Test ESP-NOW (if you have multiple WCBs configured):**
+```
+;W2Hello
+```
+
+**Expected output:**
+```
+Sending Unicast ESP-NOW message to WCB2: Hello
+ESP-NOW message sent successfully!
+```
+
+---
+
+## Next Steps
+
+1. **[Configuration Guide](Configuration-Guide)** — Full manual configuration reference (used with Arduino IDE path, or to make changes after running the wizard)
+2. **[Command Reference](Command-Reference)** — Bookmark this for day-to-day use
+3. **[Network Design](Network-Design)** — Planning a multi-WCB system
+4. **[Debug Mode](Debug-Mode)** — Diagnosing issues
+
+---
+
+## Troubleshooting
+
+### No Boot Messages After Flashing
+
+- ✅ Verify baud rate is **115200**
+- ✅ Check USB cable supports data (not charge-only)
+- ✅ Press the RESET button on the board
+- ✅ Try a different USB port or cable
+
+### Wizard Port Not Listed in Browser
+
+- ✅ Install the driver first (Step 1) and reconnect the USB cable
+- ✅ Use Chrome or Edge — Firefox and Safari don't support Web Serial
+- ✅ Check Device Manager (Windows) to confirm the driver is active
+
+### "SET YOUR HARDWARE VERSION" at Boot
+
+This is normal on a fresh firmware load. Run `?HW,xx` to set your hardware version, then `?reboot`. The wizard handles this automatically if you used it.
+
+### Upload Failed (Arduino IDE)
+
+- ✅ Hold **BOOT** while clicking Upload, release after "Connecting..." appears
+- ✅ Verify the correct board and port are selected
+- ✅ Try reducing upload speed: Tools → Upload Speed → 115200
+
+### Board Not Responding to Commands
+
+- ✅ Verify serial monitor baud rate is 115200
+- ✅ Ensure your terminal sends a carriage return (`\r`) with commands
+- ✅ Enable debug: `?DEBUG,ON`
+- ✅ See the [Troubleshooting Guide](Troubleshooting) for more
+
+---
+
+**Navigation:** [← Hardware Versions](Hardware-Versions) | [Home](Home) | [Configuration Guide →](Configuration-Guide)

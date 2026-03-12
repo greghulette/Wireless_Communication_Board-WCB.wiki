@@ -9,18 +9,25 @@ Version history and release notes for WCB firmware.
 **Version String:** `5.5_281025RJAN2026`
 
 ### New Features
+- **Native MP3 Trigger Support** - First-class integration with SparkFun MP3 Trigger v2.x
+  - New config command: `?MP3,S<port>:<baud>:V<vol>` — claims port exclusively
+  - Audio commands via `;A` prefix: `PLAY`, `PLAYFS`, `STOP`, `NEXT`, `PREV`, `VOLUP`, `VOLDN`, `VOL`
+  - Per-play finish callbacks with `ONFIN` syntax
+  - Volume sent before every play command (handles MP3 Trigger boot-time reset)
+  - See [MP3 Trigger](MP3-Trigger) for full details
+
 - **Raw Serial Mapping** - Binary device support for protocols without text terminators
   - New command syntax: `?SMSxR,outputs` (R flag only on input)
   - Reads bytes immediately, writes exact bytes (no `\r` terminator)
   - Dedicated FreeRTOS task for <10ms latency
   - ESP-NOW Target ID 8 for raw serial transport
   - Automatic broadcast disabling on mapped ports
-  - Support for devices like MP3 Trigger, MIDI, DMX controllers
+  - Support for devices like MIDI, DMX controllers
   - Examples: `?SMS3R,S5` or `?SMS3R,W1S5`
   - See [Raw Serial Mapping Guide](Raw-Serial-Mapping-Guide) for details
 
-  ### Bug Fixes
-  **Local WCB Identfier now ignores Local ID** - Previously if you sent a command with Wx and x was the local ID, then it would fail.  This update will now ignore the local ID and process the command.  
+### Bug Fixes
+- **Local WCB Identifier now ignores Local ID** - Previously if you sent a command with Wx and x was the local ID, then it would fail. This update will now ignore the local ID and process the command.
 
 ## Version 5.4 
 
@@ -184,6 +191,11 @@ Version history and release notes for WCB firmware.
 
 ## Hardware Version History
 
+### Version 3.2 (2025)
+- ESP32-S3 based
+- Refined layout from V3.1
+- Updated pin assignments
+
 ### Version 3.1 (2024)
 - ESP32-S3 based
 - DIY-friendly design
@@ -225,9 +237,9 @@ Version history and release notes for WCB firmware.
 
 **Process:**
 ```
-?WCB_ERASE              # Clear old settings
-?HW21^?WCB1^...         # Reconfigure
-?CSwave,;M11^...        # Re-store commands
+?ERASE,NVS                        // Clear old settings
+?HW,21^?WCB,1^...                 // Reconfigure
+?SEQ,SAVE,wave,;M11^...           // Re-store commands
 ```
 
 ### 3.x to 4.x
@@ -243,7 +255,7 @@ Version history and release notes for WCB firmware.
 
 ## Known Issues
 
-### Current (v5.1)
+### Current (v5.5)
 
 **Minor Issues:**
 - Software serial (Serial3-5) unreliable above 57600 baud
@@ -253,12 +265,13 @@ Version history and release notes for WCB firmware.
 - Use hardware serial (Serial1-2) for >57600 baud
 - Chain multiple timer groups for longer sequences
 
-### Resolved in v5.1
+### Resolved in Previous Versions
 
-- ✅ Kyber GPIO conflicts (fixed with priority system)
-- ✅ NVS namespace length errors (fixed with shorter names)
-- ✅ ESP-NOW broadcast loops (fixed with flag system)
-- ✅ Serial buffer overflow (fixed with queue system)
+- ✅ Kyber GPIO conflicts (fixed in v5.1 with priority system)
+- ✅ NVS namespace length errors (fixed in v5.1 with shorter names)
+- ✅ ESP-NOW broadcast loops (fixed in v5.1 with flag system)
+- ✅ Serial buffer overflow (fixed in v5.1 with queue system)
+- ✅ Local WCB identifier ignoring local ID (fixed in v5.5)
 
 ---
 
@@ -270,8 +283,12 @@ Version history and release notes for WCB firmware.
 
 ## Compatibility Matrix
 
-| Firmware | HW v1.0 | HW v2.1 | HW v2.3 | HW v2.4 | HW v3.1 |HW v3.2 |
+| Firmware | HW v1.0 | HW v2.1 | HW v2.3 | HW v2.4 | HW v3.1 | HW v3.2 |
 |----------|---------|---------|---------|---------|---------|---------|
+| v5.5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| v5.4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| v5.3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| v5.2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | v5.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | v5.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | v4.x | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -283,16 +300,16 @@ Version history and release notes for WCB firmware.
 
 ## Support Policy
 
-**Current version:** v5.3
+**Current version:** v5.5
 - Full support and updates
 - Bug fixes and improvements
 - New feature development
 
-**Previous version:** v5.0
+**Previous version:** v5.4
 - Full support
 - No new features
 
-**Older versions:** v4.x and earlier
+**Older versions:** v5.3 and earlier
 - Full support
 - Upgrade recommended
 
@@ -302,7 +319,7 @@ Version history and release notes for WCB firmware.
 
 ### Reporting Bugs
 
-1. Enable debug mode: `?DON`
+1. Enable debug mode: `?DEBUG,ON`
 2. Capture serial output
 3. Note firmware version: Check boot message
 4. Capture backup with `?backup`

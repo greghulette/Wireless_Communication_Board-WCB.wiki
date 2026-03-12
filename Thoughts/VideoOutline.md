@@ -12,6 +12,7 @@ This document outlines the complete video demonstration guide for the Wireless C
 - Serial command routing and bridging
 - RC integration capabilities
 - Multi-board coordination
+    - All Versions are interoperable.  
 
 ### Key Features at a Glance
 - ESP-NOW wireless (up to 7 WCBs in a network)

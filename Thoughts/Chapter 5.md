@@ -51,25 +51,25 @@ Fresh boards have all ports set to 9600 baud with broadcast enabled. We need to 
 "Let me show you what we're configuring for our three-board test bed:
 
 **WCB1 (Body Board):**
-- Serial1: Maestro ID1 - 115200 baud (Kyber 2.0)
-- Serial2: Kyber Marcduino Port - 9600 baud
-- Serial3: MP3 Trigger - 9600 baud
-- Serial4: Control Board (demo) - 9600 baud
-- Serial5: Not used
+- Serial1: Maestro ID1 - 115200 baud (Kyber 2.x = 115200/ Kyber 1.x = 57600)
+- Serial2: Kyber Maestro Port - 115200 baud  (Kyber 2.0)
+- Serial3: Kyber Mardcuino Port - 9600 baud
+- Serial4: Control Board (demo) - 57600 baud
+- Serial5: MP3 Trigger - 9600 baud
 
 **WCB2 (Dome Plate Board):**
 - Serial1: Maestro ID2 - 115200 baud
-- Serial2: Maestro ID2 Channel 1 output - 115200 baud (passthrough)
-- Serial3: Uppity Spinner/Periscope - 9600 baud
-- Serial4: Custom Servo Controller - 9600 baud
-- Serial5: Not used
+- Serial2: Maestro ID2 Channel 1 Input
+- Serial3: Servo (No Baud Rate)
+- Serial4: Uppity Spinner/Periscope - 9600 baud
+- Serial5: Custom Servo Controller - 9600 baud
 
 **WCB3 (Dome Board):**
 - Serial1: Maestro ID3 - 57600 baud (different from ID1 and ID2)
-- Serial2: Marcduino Clone - 9600 baud
-- Serial3: MP3 Trigger - 9600 baud
-- Serial5: Servo (through Maestro) - 57600 baud
-- Serial4: Not used
+- Serial2: Marcduino Clone MP3 Trigger Port- 9600 baud
+- Serial3: Marcduino Clone Serial Port - 9600 baud
+- Serial5: Not Used
+- Serial4: Servo (through Maestro) - 57600 baud
 
 Notice that not all Maestros use the same baud rate. The WCB handles this because each port is independent."
 
@@ -209,21 +209,19 @@ Your MP3 Trigger should play sounds when commanded, but it shouldn't broadcast i
 **Scenario 2 - Isolated Devices:**
 Your Control Board is for local testing only. You don't want it responding to network commands. Disable broadcast OUTPUT on that port.
 
-**Scenario 3 - Kyber Bridging:**
-When using Kyber with KYBER_LOCAL and KYBER_REMOTE, you don't want the Maestro commands being broadcast as text. The raw Maestro protocol is already being bridged. Disable broadcast on Kyber ports.
 
 **Broadcast Commands:**
 
-To disable broadcast INPUT on a port: `?S[port]0`
-To enable broadcast INPUT on a port: `?S[port]1`
+To disable broadcast INPUT on a port: `?SBI[port]0`
+To enable broadcast INPUT on a port: `?SBI[port]1`
 
 Wait - that's the same as baud rate commands! Here's how it works:
 - If you type a short number (0 or 1), it toggles broadcast
 - If you type a long number (9600, 115200), it sets baud rate
 
 Examples:
-- `?S10` = Disable broadcast INPUT on Serial1
-- `?S11` = Enable broadcast INPUT on Serial1
+- `?SBI10` = Disable broadcast INPUT on Serial1
+- `?SBI11` = Enable broadcast INPUT on Serial1
 - `?S19600` = Set Serial1 to 9600 baud"
 
 ---
@@ -235,7 +233,8 @@ Examples:
 **Scenario: Control Board Demo**
 
 The Control Board on WCB1 Serial4 is for local testing. We want:
-- Commands sent directly to WCB1 Serial4 to reach the Control Board
+- Commands sent from the Control Board are not allowed to be broadcasted to all devices
+- Broadcasted commands should only be sent to the servo controller on WCB2 Serial 5
 - Broadcast commands from other boards to NOT reach the Control Board
 
 This demonstrates selective filtering.
@@ -244,41 +243,120 @@ This demonstrates selective filtering.
 
 On WCB1, type:
 ```
-?S40
+?SBI40
 ```
 
 Response:
 ```
-Serial4 broadcast Disabled and stored in NVS
+Serial4 broadcast input DISABLED
 ```
 
 Verify with `?CONFIG`:
 ```
-Serial4 Baud Rate: 9600,  Broadcast: Disabled
+ Serial4 Baud Rate: 9600, Broadcast Input: Disabled, Broadcast Output: Enabled
 ```
+
+Let's renable it for now with 
+```
+?SBI41
+```
+Response: 
+```
+Serial4 broadcast input ENABLED
+```
+
 
 **Test the Filtering:**
 
-With WCB1, WCB2, and WCB3 all powered and connected:
+With the control board, WCB1, WCB2, and WCB3 all powered and connected and debug turned on:
 
-**Test 1 - Direct Command to Serial4:**
+**Test 1 - Direct Command to from the Control Board (CB):**
+
+On the CB, type:
+```
+:D308   //This is the command to trigger the servo controller
+```
+Now, lets disbable the broadcast input
+
+**Disable Broadcast Output on WCB1 Serial4:**
+
 On WCB1, type:
 ```
-;S4test to control board
+?SBI40
 ```
 
-This sends directly to Serial4. The Control Board receives it because we're addressing the port directly, not broadcasting.
+Response:
+```
+Serial4 broadcast input DISABLED
+```
+Let's issue the same command again.  Nothing happens on the WCBs.  that's because we didn't allow the message to be propogated.
 
-**Test 2 - Broadcast Command:**
+So how do we get the control board to trigger the servo controller?  Lets use a unicast message
+
+```
+;w2;s5:D308
+```
+you saw that it triggered the servo controller, but you don't see the command going anywhere but that serial port.
+
+So what happens if you want the control board to be able to talk to W2S5, but don't have access to the code on that board to be able to modify the commands it sends, but don't want it to send it everywhere, we can specifically configure to allow a source port to only broadcast to specific destination ports with what's called a Serail Mapping.  A serial map creates a paring of a source and destination that broadcasts can traverse.  So in our example, we want to map the source of W1S4 to the desitnation of W2S5. We do this with the ```?SMS[local source port],[destination, destination]```  As you can see, you can have multiple destinations. 
+
+Lets set this up.  
+
+```
+?SMS4,W2S5
+```
+Now lets rerun the broadcast command from the CB
+
+```:D308```
+
+You saw that the servo wagged back and forth and notice the debug messages on the WCB.  The broadcast message was converted to unicast messages.  
+
+Lets add another destination to show what that would look like
+
+```
+?SMS4,W2S5,W3S4
+```
+
+Now rerun that command on the CB and watch the debug message on WCB3.
+
+
+
+**Test 2 - Broadcast Output Command:**
 On WCB1, type:
 ```
 broadcast test message
 ```
 
-This broadcasts to all WCBs. Because Serial4 broadcast OUTPUT is disabled:
-- WCB1: Message goes to Serial1, 2, 3, 5 (NOT Serial4)
-- WCB2: Message goes to all serial ports
-- WCB3: Message goes to all serial ports
+This broadcasts to all serial ports and all WCBs
+```
+Processing input from Serial0 (USB): broadcast test message
+Broadcasting command: broadcast test message
+Sent to Serial1: broadcast test message
+Sent to Serial2: broadcast test message
+Sent to Serial3: broadcast test message
+Sent to Serial4: broadcast test message
+Sent to Serial5: broadcast test message
+ESP-NOW message sent successfully!
+Broadcasted via ESP-NOW: broadcast test message
+```
+
+Now lets prevent any messages beign sent to the control board
+
+```?SBO40```
+
+Now, lets resend that broadcast message:
+
+```
+Processing input from Serial0 (USB): broadcast test message
+Broadcasting command: broadcast test message
+Sent to Serial1: broadcast test message
+Sent to Serial2: broadcast test message
+Sent to Serial3: broadcast test message
+Sent to Serial5: broadcast test message
+ESP-NOW message sent successfully!
+Broadcasted via ESP-NOW: broadcast test message
+```
+You see that the message is no longer being send to Serial 4
 
 The Control Board does NOT see the broadcast message.
 
@@ -291,63 +369,6 @@ message from WCB2
 This broadcast reaches WCB1, but because Serial4 broadcast is disabled, the Control Board doesn't see it.
 
 This is broadcast filtering in action!"
-
----
-
-## 5.8 Testing Serial Communication with Devices
-
-"Now let's verify our devices are actually responding at the configured baud rates.
-
-**Method 1 - Visual Feedback:**
-
-If your device has visible feedback (LEDs, servos, sounds), send test commands:
-
-**Maestro Test:**
-```
-;S1test maestro
-```
-If the Maestro is working, you might see servos twitch or LEDs blink.
-
-**MP3 Trigger Test:**
-Send a track trigger command (format depends on your MP3 Trigger setup).
-
-**Method 2 - Serial Monitor Responses:**
-
-Some devices echo back responses. With debug mode enabled (`?DON`), you can see serial traffic.
-
-**Method 3 - Wrong Baud Rate Test:**
-
-To confirm baud rate matters, try setting the wrong rate:
-
-Current: Serial1 at 115200 (Maestro working)
-
-Change to wrong baud:
-```
-?S19600
-```
-
-Try communicating with Maestro:
-```
-;S1test
-```
-
-The Maestro won't respond - wrong baud rate.
-
-Change back to correct baud:
-```
-?S1115200
-```
-
-Now it works again.
-
-**Method 4 - Loopback Test:**
-
-If you don't have devices connected yet, you can test the ports themselves:
-- Connect TX to RX on a serial port (loopback)
-- Send a command to that port
-- With debug enabled, you'll see the message loop back
-
-This verifies the port is working, even without a real device."
 
 ---
 
@@ -401,74 +422,6 @@ Fix:
 
 ---
 
-## 5.10 Advanced: Enabling Maestro Mode
-
-"If you're using Pololu Maestro servo controllers with the WCB, there's a special configuration mode.
-
-**What is Maestro Mode?**
-
-Maestro Mode changes Serial1's baud rate to 57600 specifically for Maestro protocol compatibility. This is useful for older Kyber systems or specific Maestro setups.
-
-**Enable Maestro Mode:**
-```
-?MAESTRO_ENABLE
-```
-
-Response:
-```
-Saved original baud rate of 9600 for Serial 1
-Updating to 57600 to support Maestro
-Baud rate for Serial1 updated to 57600
-```
-
-The WCB saves your original baud rate and switches to 57600.
-
-**Disable Maestro Mode:**
-```
-?MAESTRO_DISABLE
-```
-
-This restores your original Serial1 baud rate.
-
-**When to Use This:**
-- If you're using Maestro protocol at 57600 baud
-- If you're integrating with older Kyber systems
-- Most new setups won't need this - you can set the baud rate directly with `?S157600` or `?S1115200` for Kyber 2.0
-
-**Note:** This command only affects Serial1. For Maestros on other ports, just set the baud rate directly."
-
----
-
-## 5.11 Summary of Configured Serial Ports
-
-"Let's review what we've configured:
-
-**WCB1 (Body Board):**
-- Serial1: 115200 baud, Broadcast Enabled (Maestro ID1)
-- Serial2: 9600 baud, Broadcast Enabled (Kyber Marcduino)
-- Serial3: 9600 baud, Broadcast Enabled (MP3 Trigger)
-- Serial4: 9600 baud, Broadcast DISABLED (Control Board)
-- Serial5: 9600 baud, Broadcast Enabled (unused)
-
-**WCB2 (Dome Plate Board):**
-- Serial1: 115200 baud, Broadcast Enabled (Maestro ID2)
-- Serial2: 115200 baud, Broadcast Enabled (Maestro passthrough)
-- Serial3: 9600 baud, Broadcast Enabled (Uppity Spinner)
-- Serial4: 9600 baud, Broadcast Enabled (Servo Controller)
-- Serial5: 9600 baud, Broadcast Enabled (unused)
-
-**WCB3 (Dome Board):**
-- Serial1: 57600 baud, Broadcast Enabled (Maestro ID3)
-- Serial2: 9600 baud, Broadcast Enabled (Marcduino Clone)
-- Serial3: 9600 baud, Broadcast Enabled (MP3 Trigger)
-- Serial4: 9600 baud, Broadcast Enabled (unused)
-- Serial5: 57600 baud, Broadcast Enabled (Servo)
-
-**All Settings Saved:**
-All these settings are stored in NVS and will survive reboots and power cycles. Your serial ports are now configured and ready to communicate with your devices."
-
----
-
 ## 5.12 What We've Accomplished
 
 "Let's review what we've done in this chapter:
@@ -484,6 +437,7 @@ All these settings are stored in NVS and will survive reboots and power cycles. 
 **Your WCBs can now:**
 - Communicate with devices at the correct baud rates
 - Filter broadcasts selectively by port
+- Serial ports can be mapped to one another
 - Handle different baud rates on different ports
 - Maintain configuration through power cycles
 
@@ -493,7 +447,7 @@ The serial ports are configured. Your boards can talk to your devices."
 
 ## 5.13 Chapter Wrap-Up
 
-"Great work! Your WCB boards now have their serial ports properly configured for your connected devices. You understand baud rates, broadcast filtering, and how to test communication.
+"Great work! Your WCB boards now have their serial ports properly configured for your connected devices. You understand baud rates, broadcast filtering, mapping and how to test communication.
 
 In the next chapter, we'll explore command syntax and routing. We'll learn how to:
 - Send commands to specific serial ports

@@ -140,7 +140,7 @@
 ### Script with Visual Pairing
 
 **ESP-NOW Wireless (2:45-2:52)**
-> "Let me highlight the key features you'll master in this guide. First, **ESP-NOW wireless networking**. These three boards are communicating right now [SHOW LED FLASHING]. I could add six more boards if I needed to. They form a mesh network - any board can talk to any other board."
+> "Let me highlight the key features you'll master in this guide. First, **ESP-NOW wireless networking**. These three boards are communicating right now [SHOW LED FLASHING]. I could add 4 more boards if I needed to. They form a full mesh network - any board can talk to any other board."
 
 **Visual:** Show quick command on WCB1 making WCB2 and WCB3 respond simultaneously
 
@@ -152,25 +152,16 @@
 **Visual:** Serial monitor showing `?CONFIG` with stored command list, then show `;Cmysequence` triggering action
 
 ---
+**Maestro Integration (3:08-3:15)**
+> "**Maestro servo integration**. Built-in support for Pololu Maestro controllers. Trigger scripts locally or remotely. That servo I just moved? It's connected to a Maestro on WCB2, but I controlled it wirelessly from WCB1."
+> **Visual:** Point to Maestro on WCB2, show serial monitor on WCB1 with command, servo moves
+
+---
 
 **Timer-Based Sequences (3:00-3:08)**
 > "**Timer-based sequences**. Watch this: [TRIGGER SEQUENCE]. First servo moves... wait... sound plays... wait... second servo moves. All from one command with built-in delays."
 
 **Visual:** Show servo moving, count "1... 2...", sound plays, count "1...", second servo moves. Use time-lapse or speed up slightly if needed.
-
----
-
-**Maestro Integration (3:08-3:15)**
-> "**Maestro servo integration**. Built-in support for Pololu Maestro controllers. Trigger scripts locally or remotely. That servo I just moved? It's connected to a Maestro on WCB2, but I controlled it wirelessly from WCB1."
-
-**Visual:** Point to Maestro on WCB2, show serial monitor on WCB1 with command, servo moves
-
----
-
-**Serial Bridging (3:15-3:22)**
-> "**Flexible serial bridging**. The WCB doesn't care what protocol your devices use. Maestro commands, MP3 trigger commands, Marcduino commands - it routes them all. You could even bridge two devices that have never talked to each other before."
-
-**Visual:** Quick montage of different devices responding to commands
 
 ---
 
@@ -237,13 +228,13 @@
 ### Script
 > "Before we dive in, a quick note about hardware versions. The WCB firmware supports multiple hardware platforms:
 >
-> **Version 1.0** was based on the LilyGo T7 V1.5 ESP32 board. This was the original prototype platform.
+> **Version 1.0** was based on the LilyGo T7 V1.5 ESP32 board. This was the original platform.
 >
 > **Versions 2.1, 2.3, and 2.4** are custom PCB designs with integrated ESP32 modules. These have onboard NeoPixel status LEDs and optimized pin layouts. Version 2.4 is the most current custom board design.
 >
-> **Version 3.1** is the DIY-friendly version - designed to be breadboard or perfboard friendly for makers who want to build their own.
+> **Version 3.2** is the current DIY-friendly version - designed to be breadboard or perfboard friendly for makers who want to build their own.  The KiCad PCB files  and Gerber files are on the GitHub for anyone to place an order for themselves.  I do offer these bare PCBs to the Astromech club members.  
 >
-> The firmware automatically adapts to your hardware version. You just need to tell it which version you have during initial setup, and it configures all the pin mappings automatically. My boards here are version [YOUR VERSION], but everything in this guide applies to all versions."
+> The firmware adapts to your hardware version with one simple command. You just need to tell it which version you have during initial setup, and it configures all the pin mappings automatically. We will use all 3 versions in this demonstration to show how they are interoperable with each other"
 
 ### On-Screen Comparison
 - **Table** showing:

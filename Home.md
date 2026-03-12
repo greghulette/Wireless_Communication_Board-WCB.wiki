@@ -16,8 +16,10 @@ New to WCB? Start here:
 1. **[Overview of the WCB's](Overview)** - Theory and concepts behind the WCBs.
 2. **[Hardware Versions](Hardware-Versions)** - Hardware Versions
 3. **[Getting Started](Getting-Started)** - Hardware setup and first configuration
-4. **[Configuration Guide](Configuration-Guide)** - Setting up your WCB system
-5. **[Command Reference](Command-Reference)** - Complete command list
+4. **[Setup Wizard](Setup-Wizard)** - Browser-based guided setup: flash firmware + configure in one session
+5. **[Config Tool](Config-Tool)** - Browser-based tool for targeted changes, imports, and managing a running system
+6. **[Configuration Guide](Configuration-Guide)** - Setting up your WCB system
+6. **[Command Reference](Command-Reference)** - Complete command list
 
 
 ---
@@ -27,6 +29,7 @@ New to WCB? Start here:
 ### Communication Systems
 - **[Serial Communication](Serial-Communication)** - Unicast and broadcast messaging across 5 serial ports
 - **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless mesh networking between WCB boards
+- **[Ensured Transmission Mode (ETM)](ETM)** - Guaranteed delivery with ACK, retry, and heartbeat monitoring
 - **[Stored Commands](Stored-Commands)** - Save and recall command sequences
 
 ### Advanced Features
@@ -34,23 +37,25 @@ New to WCB? Start here:
 - **[PWM Passthrough](PWM-Passthrough)** - Distribute RC PWM signals across multiple boards
 - **[Kyber Support](Kyber-Support)** - Integration with Kyber controller
 - **[Maestro Control](Maestro-Control)** - Control Pololu Maestro servo controllers
+- **[MP3 Trigger](MP3-Trigger)** - Native SparkFun MP3 Trigger audio control
 - **[Checksum](Checksum)** - Data/command integrity check
+- **[Serial & PWM Mapping](Serial-Communication#serial-port-mapping)** - Route serial data and PWM signals between ports and boards
+
 ---
 
 ## 🔧 Hardware & Setup
 
-- **[Hardware Versions](Hardware-Versions)** - Version 1.0, 2.x, and 3.1 specifications
+- **[Hardware Versions](Hardware-Versions)** - Version 1.0, 2.x, 3.1, and 3.2 specifications
 - **[Pin Maps](Pin-Maps)** - Complete pin assignments for each version
 - **[Power Requirements](Power-Requirements)** - How to properly power your WCB
-- **[Firmware Installation](Firmware-Installation)** - Loading software onto your board
+- **[Getting Started](Getting-Started)** - Firmware installation and first configuration
 
 ---
 
 ## 🎯 Integration Guides
 
 - **[Stealth Controller](Stealth-Integration)** - Configure WCB with Stealth controller
-- **[Multi-Board Setup](Multi-Board-Setup)** - Networking multiple WCBs
-- **[Network Design](Network-Design)** - Planning your WCB system architecture
+- **[Network Design](Network-Design)** - Planning and networking multiple WCBs
 
 ---
 
@@ -65,7 +70,7 @@ New to WCB? Start here:
 
 ## 📚 Reference
 
-- **[Command Syntax](Command-Syntax)** - Detailed syntax rules
+- **[Command Reference](Command-Reference)** - Complete command list with syntax rules
 - **[Technical Specifications](Technical-Specifications)** - Complete technical details
 - **[Code Examples](Code-Examples)** - Ready-to-use examples
 - **[Changelog](Changelog)** - Version history and updates
@@ -74,7 +79,7 @@ New to WCB? Start here:
 
 ## 🌐 Community & Support
 
-- **[Astromech.net Forum](https://astromech.net/forums/showthread.php?44271.md)** - Order boards and get support
+- **[Astromech.net Forum](https://astromech.net/forums/showthread.php?44271)** - Order boards and get support
 - **[GitHub Repository](https://github.com/greghulette/Wireless_Communication_Board-WCB)** - Source code and issues
 - **[Discord](https://discord.gg/nF2vXW5G9C)** - Discord for support
 
@@ -97,7 +102,8 @@ New to WCB? Start here:
 **Advanced:**
 - [PWM Signal Distribution](PWM-Passthrough#multiple-outputs)
 - [Timer-Based Sequences](Timer-Commands#complex-sequences)
-- [Multi-Board Choreography](Multi-Board-Setup#synchronized-actions)
+- [Multi-Board Choreography](Network-Design)
+- [MP3 Audio Playback](MP3-Trigger)
 
 ---
 

@@ -1,4 +1,4 @@
-# Chapter 7: Stored Commands - Script
+# Chapter 7: Stored Commands - Script (REVISED)
 
 **Target Duration:** 8-10 minutes
 
@@ -6,7 +6,7 @@
 
 ## 7.1 Introduction
 
-"We've learned how to chain commands together to create complex sequences. But what if you have a sequence you use all the time? Typing `;S5T01^;M110^;M215` every single time gets old fast.
+"We've learned how to chain commands together to create complex sequences. But what if you have a sequence you use all the time? Typing `;W3;S3TRACK01^;M115^;M210^;M315` every single time gets old fast.
 
 That's where Stored Commands come in.
 
@@ -34,7 +34,7 @@ A stored command is a name-value pair saved in the WCB's NVS (non-volatile stora
 **Why Use Them:**
 Instead of typing:
 ```
-;S5T10^;M115^;M210^;M315
+;W3;S3TRACK10^;M115^;M210^;M315
 ```
 
 You store it as 'dance' and just type:
@@ -72,9 +72,9 @@ You store it as 'dance' and just type:
 - `,` = Comma separator
 - `[command_sequence]` = The full command to store
 
-**Example 1 - Simple Sound:**
+**Example 1 - Simple Servo Command:**
 
-Let's store a command to trigger our servo controller:
+Let's store a command to trigger our servo controller on WCB2:
 ```
 ?CSservo,;W2;S5:D308
 ``` 
@@ -84,7 +84,7 @@ Response:
 Stored: Key='servo', Value=';W2;S5:D308'
 ```
 
-Now, to trigger that command, just type:
+Now, to trigger that servo, just type:
 ```
 ;Cservo
 ```
@@ -93,14 +93,14 @@ The WCB looks up 'servo', finds `;W2;S5:D308`, and executes it.
 
 **Example 2 - Multi-Board Sequence:**
 
-Let's store a complex sequence:
+Let's store a complex sequence that triggers sound via Marcduino and moves servos on three boards:
 ```
-?CSdance,;S5T10^;M115^;M210^;M315
+?CSdance,;W3;S3TRACK10^;M115^;M210^;M315
 ```
 
 Response:
 ```
-Stored: Key='dance', Value=';S5T10^;M115^;M210^;M315'
+Stored: Key='dance', Value=';W3;S3TRACK10^;M115^;M210^;M315'
 ```
 
 Now execute it:
@@ -108,7 +108,11 @@ Now execute it:
 ;Cdance
 ```
 
-All four commands execute - sound plays, three Maestro scripts trigger across three boards.
+All four commands execute:
+- Sound command sent to WCB3's Marcduino (Serial3)
+- Maestro script 15 triggers on WCB1
+- Maestro script 10 triggers on WCB2
+- Maestro script 15 triggers on WCB3
 
 **Naming Best Practices:**
 - Use descriptive names: 'wave', 'scream', 'happy'
@@ -130,10 +134,10 @@ All four commands execute - sound plays, three Maestro scripts trigger across th
 
 Example:
 ```
-;Csound5
+;Cservo
 ```
 
-This looks up 'sound5' and executes the stored command.
+This looks up 'servo' and executes the stored command.
 
 **Method 2 - As Part of a Chain:**
 
@@ -180,8 +184,8 @@ Scroll down to the stored commands section, or use the dedicated list command if
 The output shows:
 ```
 --- Stored Commands ---
-Key: 'sound5' -> Value: ';S5T05'
-Key: 'dance' -> Value: ';S5T10^;M115^;M210^;M315'
+Key: 'servo' -> Value: ';W2;S5:D308'
+Key: 'dance' -> Value: ';W3;S3TRACK10^;M115^;M210^;M315'
 Key: 'wave' -> Value: ';M120'
 --- End of Stored Commands ---
 ```
@@ -213,12 +217,12 @@ Pick a system that works for your RC controller and stick with it."
 
 To update, use the same name with new content:
 ```
-?CSdance,;S5T11^;M116^;M211^;M316
+?CSdance,;W3;S3TRACK11^;M116^;M211^;M316
 ```
 
 Response:
 ```
-Stored: Key='dance', Value=';S5T11^;M116^;M211^;M316'
+Stored: Key='dance', Value=';W3;S3TRACK11^;M116^;M211^;M316'
 ```
 
 The old 'dance' command is replaced with the new one.
@@ -241,9 +245,9 @@ The old 'dance' command is replaced with the new one.
 ;Cwave
 ```
 
-3. Not quite right? Update it:
+3. Not quite right? Update it to add sound:
 ```
-?CSwave,;M120^;S5T02
+?CSwave,;M120^;W3;S3TRACK02
 ```
 
 4. Test again:
@@ -251,7 +255,7 @@ The old 'dance' command is replaced with the new one.
 ;Cwave
 ```
 
-Much better! Now it moves servos AND plays a sound.
+Much better! Now it moves servos AND plays a sound via Marcduino.
 
 This iterative workflow is how you perfect your sequences without constantly updating your RC controller."
 
@@ -309,11 +313,38 @@ All stored commands cleared
 
 ## 7.8 Using Comments in Stored Commands
 
-"Remember from Chapter 6 that you can add comments with `***`? This is especially useful in stored commands.
+"You can add comments to command chains using `***` (three asterisks).
 
+**Syntax:** `***comment text`
+
+**Example:**
+```
+;M15^***wait for servo^;S5TRACK1^***play sound^;M210
+```
+
+**What happens:**
+- Any command starting with `***` is ignored
+- Comments don't execute
+- Great for documentation in stored commands
+- Helps you remember what complex sequences do
+
+**When to use:**
+- Documenting stored commands
+- Marking timing points
+- Explaining complex sequences
+- Debugging (comment out parts of a sequence)
+
+**Example in Stored Command:**
+```
+?CSmove_sequence,***start sequence^;M15^***wait^;M210^***finish
+```
+
+Later when you recall this command, the `***` parts are skipped, but they help you understand what's happening."
+
+---
 **Example with Comments:**
 ```
-?CSsequence1,***start^;M115^***servo move^;S5T05^***sound^;M210^***remote servo
+?CSsequence1,***start^;M115^***servo move^;W3;S3TRACK05^***sound^;M210^***remote servo
 ```
 
 When recalled, the `***` parts are ignored, but they help you remember what each part does.
@@ -322,7 +353,7 @@ When recalled, the `***` parts are ignored, but they help you remember what each
 
 When you list stored commands:
 ```
-Key: 'sequence1' -> Value: '***start^;M115^***servo move^;S5T05^***sound^;M210^***remote servo'
+Key: 'sequence1' -> Value: '***start^;M115^***servo move^;W3;S3TRACK05^***sound^;M210^***remote servo'
 ```
 
 You can see your documentation right there.
@@ -346,7 +377,7 @@ Add comments when:
 
 You have a 'dance' command stored on WCB1:
 ```
-WCB1: ?CSdance,;S5T10^;M115
+WCB1: ?CSdance,;W3;S3TRACK10^;M115
 ```
 
 If you try to recall it from WCB2:
@@ -400,7 +431,7 @@ This is my preferred approach - one source of truth for all sequences."
 
 Your RC controller (Kyber, Shadow, Stealth, etc.) sends simple text commands. To trigger a complex sequence, you'd need to program:
 ```
-;S5T10^;M115^;M210^;M315
+;W3;S3TRACK10^;M115^;M210^;M315
 ```
 
 ...into your RC controller. If you change the sequence, you need to reprogram the controller.
@@ -409,7 +440,7 @@ Your RC controller (Kyber, Shadow, Stealth, etc.) sends simple text commands. To
 
 1. Store the sequence on WCB1:
 ```
-?CSdance,;S5T10^;M115^;M210^;M315
+?CSdance,;W3;S3TRACK10^;M115^;M210^;M315
 ```
 
 2. Program your RC controller to send:
@@ -429,10 +460,10 @@ Let's say you're using a Kyber. You program buttons to send:
 
 On WCB1, you store:
 ```
-?CSwave,;M110^;S5T01
+?CSwave,;M110^;W3;S3TRACK01
 ?CSnod,;M111
-?CSdance,;S5T10^;M115^;M210
-?CSscared,;M120^;S5T15^;W3;S2panic
+?CSdance,;W3;S3TRACK10^;M115^;M210
+?CSscared,;M120^;W3;S3TRACK15^;W3;S2panic
 ```
 
 Button press → Simple command → Complex sequence executes.
@@ -441,7 +472,7 @@ Button press → Simple command → Complex sequence executes.
 
 Let's say 'scared' needs to be scarier. Just update WCB1:
 ```
-?CSscared,;M120^;M121^;S5T15^;S5T16^;W3;S2panic^;W2;S3alarm
+?CSscared,;M120^;M121^;W3;S3TRACK15^;W3;S3TRACK16^;W3;S2panic^;W2;S3alarm
 ```
 
 Press the button - new sequence! No RC controller reprogramming needed."
@@ -452,19 +483,19 @@ Press the button - new sequence! No RC controller reprogramming needed."
 
 "Let's look at real-world examples:
 
-**Example 1 - Sound Effects:**
+**Example 1 - Sound Effects via Marcduino:**
 ```
-?CShappy,;S5T01
-?CSsad,;S5T02
-?CSscream,;S5T03
-?CSlaughing,;S5T04
+?CShappy,;W3;S3TRACK01
+?CSsad,;W3;S3TRACK02
+?CSscream,;W3;S3TRACK03
+?CSlaughing,;W3;S3TRACK04
 ```
 
-Simple names for sounds, easy to remember.
+Simple names for sounds, easy to remember. All routed through Marcduino on WCB3.
 
 **Example 2 - Body Movements:**
 ```
-?CSwave,;M110^;S5T01
+?CSwave,;M110^;W3;S3TRACK01
 ?CSnod,;M111
 ?CSlean_left,;M112
 ?CSlean_right,;M113
@@ -474,34 +505,34 @@ Simple names for sounds, easy to remember.
 ```
 ?CSdome_left,;M310
 ?CSdome_right,;M311
-?CSdome_spin,;M312^;S5T05
+?CSdome_spin,;M312^;W3;S3TRACK05
 ```
 
 **Example 4 - Choreographed Sequence:**
 ```
-?CSdance,***sound^;S5T10^***body^;M115^***pause^;M210^***dome^;M315
+?CSdance,***sound^;W3;S3TRACK10^***body^;M115^***pause^;M210^***dome^;M315
 ```
 
 **Example 5 - Emergency Stop:**
 ```
-?CSstop,;M00^;M00^;M00^;S5TSTOP
+?CSstop,;M00^;W3;S3TRACKSTOP
 ```
 
-All Maestros to script 0 (stop), plus stop command to sound system.
+All Maestros to script 0 (stop), plus stop command to Marcduino.
 
 **Example 6 - System Test:**
 ```
-?CStest_all,;S1test^;W2;S1test^;W3;S1test^;S5T01
+?CStest_all,;S1test^;W2;S1test^;W3;S1test^;W3;S3TRACK01
 ```
 
-Tests Serial1 on all boards, plays a sound.
+Tests Serial1 on all boards, plays a sound via Marcduino.
 
 **Example 7 - Scared Reaction:**
 ```
-?CSscared,;M120^;M121^;S5T15^;W2;S3alarm^;M320^;W3;S2panic
+?CSscared,;M120^;M121^;W3;S3TRACK15^;W2;S3alarm^;M320^;W3;S2panic
 ```
 
-Multiple servos, sound, alarm on WCB2, dome movement on WCB3, dome sound on WCB3."
+Multiple servos on WCB1 and WCB3, sound via Marcduino, alarm on WCB2, panic message on WCB3."
 
 ---
 
@@ -515,7 +546,7 @@ Store individual actions:
 ```
 ?CSmove_body,;M115
 ?CSmove_dome,;M315
-?CSplay_sound,;S5T10
+?CSplay_sound,;W3;S3TRACK10
 ```
 
 Store a sequence that uses them:
@@ -531,7 +562,7 @@ Recall 'full_dance':
 The WCB expands it:
 1. `;Cmove_body` → Looks up and executes `;M115`
 2. `;Cmove_dome` → Looks up and executes `;M315`
-3. `;Cplay_sound` → Looks up and executes `;S5T10`
+3. `;Cplay_sound` → Looks up and executes `;W3;S3TRACK10`
 
 **Benefits:**
 - Modular command design
@@ -605,9 +636,9 @@ No command stored under key: 'dance'
 List all commands with `?CONFIG` and copy them to a text file:
 ```
 # WCB1 Stored Commands
-?CSwave,;M110^;S5T01
+?CSwave,;M110^;W3;S3TRACK01
 ?CSnod,;M111
-?CSdance,;S5T10^;M115^;M210
+?CSdance,;W3;S3TRACK10^;M115^;M210
 ```
 
 Save this file. If you need to reprogram a board, just paste these commands in.
@@ -646,7 +677,8 @@ If you clear a board or need to set up a new board, just paste in your stored co
 ✓ Using comments in stored commands
 ✓ Multi-board command strategies
 ✓ RC controller integration
-✓ Practical examples
+✓ Practical examples with proper Maestro syntax
+✓ Sound routing through Marcduino
 ✓ Nested stored commands
 ✓ Troubleshooting
 ✓ Backing up your command library
@@ -656,7 +688,8 @@ If you clear a board or need to set up a new board, just paste in your stored co
 - Update sequences without reprogramming your RC
 - Organize complex choreography
 - Build modular, maintainable command systems
-- Integrate seamlessly with RC controllers"
+- Integrate seamlessly with RC controllers
+- Route sounds properly through Marcduino"
 
 ---
 
@@ -692,11 +725,17 @@ Timer commands take your choreography from 'fast' to 'perfect' by giving you pre
 - Multiple examples of storing and recalling
 - Chain with stored commands: `;Cdance^;Cwave`
 
+**Key Corrections Highlighted:**
+- Maestro commands use ID-based routing (`;M115` not `;W1;M115`)
+- Sound commands routed to WCB3 Serial3 via Marcduino (`;W3;S3TRACK01`)
+- First example uses realistic servo controller command
+
 **Visual Aids:**
 - Diagram showing name → command mapping
 - Storage location (NVS) visualization
 - RC controller button → stored command flow
 - Multi-board stored command strategy diagram
+- Marcduino sound routing diagram
 
 **Demonstrations Needed:**
 - Store a simple command and recall it

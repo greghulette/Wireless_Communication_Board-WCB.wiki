@@ -6,6 +6,8 @@
 - [Overview](Overview)
 - [Hardware Versions](Hardware-Versions)
 - [Getting Started](Getting-Started)
+- [Setup Wizard](Setup-Wizard)
+- [Config Tool](Config-Tool)
 - [Configuration](Configuration-Guide)
 
 ---
@@ -20,12 +22,15 @@
 ### Communication
 - [Serial Ports](Serial-Communication)
 - [ESP-NOW Wireless](ESP-NOW-Communication)
+- [ETM — Ensured Transmission](ETM)
 - [Broadcasts](Broadcast)
+
 ---
 
 ### Advanced Features
 - [Kyber Support](Kyber-Support)
 - [Maestro Control](Maestro-Control)
+- [MP3 Trigger](MP3-Trigger)
 - [PWM Passthrough](PWM-Passthrough)
 - [Checksum](Checksum)
 

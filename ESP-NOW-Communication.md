@@ -70,7 +70,9 @@ WCBs form a fully meshed network:
 
 Every board can communicate with every other board directly.
 
-### MAC Address System
+## MAC Address System
+
+A MAC address is a unique hardware identifier used to distinguish devices on a network. It consists of 6 groups of two hexadecimal digits (0-9, A-F) called octets, separated by colons — for example `02:22:33:00:00:01`. Each WCB is assigned a MAC address that determines how it sends and receives ESP-NOW messages.
 
 Each WCB has a unique MAC address:
 
@@ -133,6 +135,48 @@ All WCBs in the same network must have matching:
 2. 2nd MAC octet (M2)
 3. 3rd MAC octet (M3)
 
+### Configuration Commands
+
+**Set 2nd MAC octet:**
+```
+?MAC,2,XX
+```
+
+**Set 3rd MAC octet:**
+```
+?MAC,3,XX
+```
+
+Where `XX` is a one- or two-digit hex value (e.g. `22`, `AB`, `FF`).
+
+**Set ESP-NOW password:**
+```
+?EPASS,yourpassword
+```
+
+**Set number of WCBs in network:**
+```
+?WCBQ,n
+```
+
+**Set this board's WCB number:**
+```
+?WCB,n
+```
+
+**Examples:**
+```
+?MAC,2,22            // Set 2nd octet to 0x22
+?MAC,3,33            // Set 3rd octet to 0x33
+?EPASS,my_r2d2_net    // Set network password
+?WCBQ,3               // 3 WCBs in this network
+?WCB,1                // This board is WCB1
+?reboot               // Reboot to apply MAC changes
+```
+
+> **Note:** MAC address changes require a reboot to take effect.
+
+---
 
 ## Command Syntax
 
@@ -145,11 +189,11 @@ All WCBs in the same network must have matching:
 
 Where:
 - `x` = Target WCB number (1-8)
-- `message` = Command to send
+- `message` = Command to send (no comma, no space between number and message)
 
 **Examples:**
 ```
-;W2Test              // Send "Test" to WCB2
+;W2Test              // Send "Test" to WCB2.  Treats Test as a broadcast locally on W2.
 ;W3;S1Hello          // Send ";S1Hello" to WCB3
 ;W1;M11              // Send ";M11" to WCB1
 ```
@@ -206,7 +250,7 @@ Where:
 
 **Result:**
 - WCB2 receives "Hello"
-- Broadcasts to WCB2's serial ports
+- Broadcasts to all of WCB2's serial ports
 
 ---
 
@@ -228,26 +272,24 @@ Where:
 
 ---
 
-### Example 2: Cascading Commands
+### Example 3: Cascading Commands
 
 **Setup:**
 - WCB1, WCB2, WCB3
 
 **Command:**
 ```
-;W1;M11^;T500^;W2;:PP100^;T500^;W3<SE01>
+;W1;M11^;W2:PP100^;W3<SE01>
 ```
 
 **Result:**
 1. WCB1 Maestro sequence 1
-2. Wait 0.5 seconds
-3. WCB2 :PP100
-4. Wait 0.5 seconds
-5. WCB3 <SE01>
+2. WCB2 executes :PP100
+3. WCB3 executes \<SE01\>
 
 ---
 
-### Example 3: Remote Serial Communication
+### Example 4: Remote Serial Communication
 
 **Setup:**
 - Device on WCB1 Serial3
@@ -347,28 +389,77 @@ struct espnow_struct_message {
 
 ---
 
+## ESP-NOW Statistics
+
+The WCB firmware tracks ESP-NOW transmission statistics when ETM is enabled:
+
+Statistics track all transmissions since the last reboot, helping you monitor network health and diagnose communication issues.
+
+### Viewing Statistics
+
+```
+?STATS
+```
+
+Displays ESP-NOW statistics including transmission attempts, successes, failures, and success rates per category.
+
+### Example Output
+```
+-- ESP-NOW Statistics (Since Last Reboot) ---
+Unicast Command Messages:
+  Transmission Attempts: 54, Delivered: 54, Failed: 0
+  Delivery Success Rate: 100.00%
+
+--------------- ETM Per-Board Statistics ---------------
+WCB2: Sent: 27, ACKd: 27, Retries: 0, Failed: 0, Online (last seen 2s ago)
+WCB3: Sent: 27, ACKd: 27, Retries: 0, Failed: 0, Online (last seen 6s ago)
+--------------------------------------------------------
+--- End of ESP-NOW Statistics ---
+```
+
+### Resetting Statistics
+
+Statistics automatically reset on every board reboot or reset with ```?STATS,RESET``` command.
+
+To reset statistics:
+```
+?STATS,RESET
+or
+?reboot
+```
+
+Or power cycle the board.
+
+### Success Rate Interpretation
+
+With proper configuration, you should see 100% success rates. If you see failures:
+
+- **< 99.9% success** - Investigate immediately
+- Check for wireless interference
+- Verify boards are within ESP-NOW range (< 100m line-of-sight)
+- Confirm MAC octets match across boards (`?config`)
+- Verify ESP-NOW passwords match (`?config`)
+
+---
+
 ## Best Practices
 
 ### Network Planning
 
 **1. Choose unique MAC octets:**
 ```
-?M2AB^?M3CD    // Use values unlikely to conflict
+?MAC,2,AB^?MAC,3,CD    // Use values unlikely to conflict
 ```
 
 Avoid:
-- `?M200^?M300` - Too common
-- `?M2FF^?M3FF` - Reserved for broadcast
+- `?MAC,2,00^?MAC,3,00` - Too common
+- `?MAC,2,FF^?MAC,3,FF` - Reserved for broadcast
 
 **2. Use unique passwords:**
 ```
-?EPASSmy_r2d2_greghulette_2024   // Good
-?EPASSastromech                  // Bad
+?EPASS,my_r2d2_greghulette_2024   // Good
+?EPASS,astromech                  // Bad - too obvious
 ```
-
-Avoid:
-- `?EPASS123` - Too simple
-- `?EPASSastromech ` - Too obvious
 
 **3. Document your network:**
 ```
@@ -389,9 +480,9 @@ WCB3: Dome Plate
 
 **2. Avoid metal enclosures:**
 - ESP32 antenna needs clear path
-- Metal boxes severely reduce range (Having all inside the metal R2 is fine since it's not passing through the metal to get to other WCBs)
+- Metal boxes severely reduce range
+- Having all boards inside the metal R2 is fine since signals aren't passing through metal to reach each other
 - Use plastic enclosures when possible
-
 
 **3. Antenna orientation:**
 - PCB antennas are directional
@@ -421,187 +512,13 @@ Test       // Should reach all boards
 - Test near other electronics
 - Verify still reliable
 
-### Troubleshooting Process
-
-**If messages not received:**
-
-1. **Verify configuration:**
-   ```
-   ?CONFIG
-   ```
-   Check password and MAC octets match
-
-2. **Test MAC addresses:**
-   Look at boot message, verify correct format
-
-3. **Check range:**
-   Move boards closer together
-
-4. **Test simple command:**
-   ```
-   ;W2A
-   ```
-   Simplest possible test
-
-5. **Enable debug:**
-   ```
-   ?DON
-   ```
-   Watch for ESP-NOW messages
-6. ## ESP-NOW Statistics Overview
-
-    The WCB firmware tracks ESP-NOW transmission statistics across three categories:
-
-    - **Command Messages** - Standard WCB commands sent between boards (`;Sx`, `;Wx`, `;Mx`, broadcasts)
-    - **PWM Passthrough** - PWM servo control transmissions (`;P` commands)
-    - **Raw Data (Kyber)** - Binary protocol forwarding for Maestro/Kyber communication
-
-    Statistics track all transmissions since the last reboot, helping you monitor network health and diagnose communication issues.
-
-    ---
-
-    ## Viewing Statistics
-
-    ### Stats Command
-    ```
-    ?STATS
-    ```
-
-    Displays ESP-NOW statistics including:
-    - Transmission attempts and successes per category
-    - Success rates as percentages
-    - Combined totals when multiple categories are active
-
-    ### Example Output
-
-    **Basic usage (commands only):**
-    ```
-    --- ESP-NOW Statistics (Since Last Reboot) ---
-    Command Messages:
-    Attempts: 1,234, Success: 1,234, Failed: 0
-    Success Rate: 100.00%
-    --- End of ESP-NOW Statistics ---
-    ```
-
-    **With PWM active:**
-    ```
-    --- ESP-NOW Statistics (Since Last Reboot) ---
-    Command Messages:
-    Attempts: 1,234, Success: 1,234, Failed: 0
-    Success Rate: 100.00%
-
-    PWM Passthrough:
-    Attempts: 5,678, Success: 5,678, Failed: 0
-    Success Rate: 100.00%
-
-    Combined Total:
-    Attempts: 6,912, Success: 6,912, Success Rate: 100.00%
-    --- End of ESP-NOW Statistics ---
-    ```
-
-    **With Kyber bridging active:**
-    ```
-    --- ESP-NOW Statistics (Since Last Reboot) ---
-    Command Messages:
-    Attempts: 987, Success: 987, Failed: 0
-    Success Rate: 100.00%
-
-    Raw Data (Kyber):
-    Attempts: 2,456, Success: 2,456, Failed: 0
-    Success Rate: 100.00%
-
-    Combined Total:
-    Attempts: 3,443, Success: 3,443, Success Rate: 100.00%
-    --- End of ESP-NOW Statistics ---
-    ```
-
-    ---
-
-    ## Understanding the Statistics
-
-    ### Category Display Logic
-
-    The stats display adapts based on your configuration:
-
-    - **Command Messages** - Always displayed (core functionality)
-    - **PWM Passthrough** - Only shown if PWM mappings are active and transmissions have occurred
-    - **Raw Data (Kyber)** - Only shown if `?KYBER_LOCAL` or `?KYBER_REMOTE` is configured, or if bridging transmissions have occurred
-    - **Combined Total** - Only shown when multiple categories are active
-
-    ### Interpreting Activity Levels
-
-    **Command Messages:**
-    - Low activity (< 100 attempts) - Manual control or infrequent automation
-    - Moderate activity (100-1,000) - Active stored command sequences
-    - High activity (> 1,000) - Continuous automation with frequent serial communication
-
-    **PWM Passthrough:**
-    - Frequency depends on `PWM_MIN_TRANSMIT_INTERVAL` setting (default: 15ms)
-    - Default yields ~66 transmissions per second per channel when servo is moving
-    - 5-10 minutes of testing = thousands of attempts is normal
-
-    **Raw Data (Kyber):**
-    - Varies based on Maestro script complexity
-    - Continuous servo movements = sustained high traffic
-    - Intermittent scripts = burst patterns with quiet periods
-
-    ---
-
-    ## Resetting Statistics
-
-    Statistics automatically reset on every board reboot. There is no command to clear stats during operation.
-
-    To reset statistics:
-    ```
-    ?REBOOT
-    ```
-
-    Or power cycle the board.
-
-    **Use Case:** To measure performance over a specific test period:
-    1. Reboot the board
-    2. Run your test scenario
-    3. Check statistics with `?STATS`
-
-    ---
-
-    ## Monitoring Network Health
-
-    ### Establishing Performance Baselines
-
-    To understand your system's normal behavior:
-
-    1. Power on/reboot: `?REBOOT`
-    2. Operate normally for 5-10 minutes
-    3. Check statistics: `?STATS`
-    4. Document typical transmission counts and success rates
-
-    ### Success Rate Interpretation
-
-    With proper configuration, you should see 100% success rates. If you see failures:
-
-    - **< 99.9% success** - Investigate immediately
-    - Check for wireless interference
-    - Verify boards are within ESP-NOW range (< 100m line-of-sight)
-    - Confirm MAC octets match across boards (`?CONFIG`)
-    - Verify ESP-NOW passwords match (`?CONFIG`)
-
-    ### Activity Pattern Analysis
-
-    **Steady Command Activity:**
-    - Indicates active serial communication or automation
-    - Normal during demonstrations or testing
-
-    **Burst PWM Activity:**
-    - PWM only transmits when values change beyond threshold
-    - Servos at rest = low/zero PWM attempts
-    - Active movement = high PWM transmission rates
-
-    **Continuous Kyber Activity:**
-    - Normal during complex Maestro script sequences
-    - Bidirectional communication between Maestro and Kyber generates sustained traffic
+**5. Enable debug if needed:**
+```
+?DEBUG,ON
+```
 
 ---
+
 ## Troubleshooting
 
 ### Messages Not Received
@@ -609,14 +526,16 @@ Test       // Should reach all boards
 **Symptom:** Send command but target board doesn't respond
 
 **Solutions:**
-- ✅ Verify ESP-NOW password matches: `?CONFIG`
+- ✅ Verify ESP-NOW password matches: `?config`
 - ✅ Check MAC octets (M2, M3) match on all boards
 - ✅ Verify WCB numbers are different (1-8)
-- ✅ Check WCBQ matches total boards
+- ✅ Check `?WCBQ,n` matches total number of boards
 - ✅ Boards within range (~100m line of sight)
 - ✅ Test simple command: `;W2A`
-- ✅ Enable debug: `?DON`
-- ✅ Ensure you are not sending a WCB message to the board you are transmitting from (i.e. don't send a message to WCB 1 from WCB1)
+- ✅ Enable debug: `?DEBUG,ON`
+- ✅ Do not send a unicast message to the same board you are transmitting from
+
+---
 
 ### Intermittent Communication
 
@@ -630,6 +549,8 @@ Test       // Should reach all boards
 - ✅ Test different antenna orientations
 - ✅ Look for RF noise sources
 
+---
+
 ### Wrong Board Responds
 
 **Symptom:** Different board than intended receives message
@@ -641,6 +562,8 @@ Test       // Should reach all boards
 - ✅ Test with `;Wx` commands (not broadcast)
 - ✅ Review boot messages for MAC addresses
 
+---
+
 ### Multiple Networks Interfering
 
 **Symptom:** Boards from different projects responding
@@ -651,6 +574,8 @@ Test       // Should reach all boards
 - ✅ Verify M2/M3 values are unique per droid
 - ✅ Check boot messages show correct MAC
 
+---
+
 ### No ESP-NOW at All
 
 **Symptom:** No wireless communication working
@@ -660,6 +585,8 @@ Test       // Should reach all boards
 - ✅ Test with two boards very close together
 - ✅ Check antenna not damaged
 - ✅ Try different ESP32 board
+
+---
 
 ### Range Issues
 
@@ -701,10 +628,10 @@ This maintains protocol integrity for Maestro communication.
 ### Peer Management
 
 WCB automatically:
-- Adds peers for all WCB numbers (1-8)
+- Adds peers for all WCB numbers up to `?WCBQ,n`
 - Adds broadcast peer
-- Removes source board from peer list
-- Manages peer table dynamically
+- Skips source board from peer list
+- Manages peer table on boot
 
 ---
 
@@ -712,10 +639,10 @@ WCB automatically:
 
 - **[Getting Started](Getting-Started)** - Initial ESP-NOW setup
 - **[Command Reference](Command-Reference)** - ESP-NOW commands
-- **[Multi-Board Setup](Multi-Board-Setup)** - Configuring multiple WCBs
-- **[Network Design](Network-Design)** - Planning your network
+- **[Network Design](Network-Design)** - Configuring multiple WCBs
+- **[ETM](ETM)** - Ensured Transmission Mode for guaranteed delivery
 - **[Kyber Support](Kyber-Support)** - Wireless Kyber operation
 
 ---
 
-**Navigation:** [← Serial Communication](Serial-Communication) | [Home](Home) | [Stored Commands →](Broadcast)
+**Navigation:** [← Serial Communication](Serial-Communication) | [Home](Home) | [Stored Commands →](Stored-Commands)

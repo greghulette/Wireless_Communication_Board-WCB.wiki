@@ -25,12 +25,40 @@ Using debug mode to diagnose WCB issues and monitor system activity.
 - [Kyber Common Issues](#common-issues)
 
 ### Quick Commands
+
 | Command | Action |
 |---------|--------|
-| `?DON` | Enable general debug |
-| `?DOFF` | Disable general debug |
-| `?DKON` | Enable Kyber debug |
-| `?DKOFF` | Disable Kyber debug |
+| `?DEBUG,ON` | Enable general debug |
+| `?DEBUG,OFF` | Disable general debug |
+| `?DEBUG,KYBER,ON` | Enable Kyber serial debug |
+| `?DEBUG,KYBER,OFF` | Disable Kyber serial debug |
+| `?DEBUG,ETM,ON` | Enable ETM packet debug |
+| `?DEBUG,ETM,OFF` | Disable ETM packet debug |
+| `?DEBUG,PWM,ON` | Enable PWM passthrough debug |
+| `?DEBUG,PWM,OFF` | Disable PWM passthrough debug |
+
+---
+
+## Enabling Debug Mode
+
+**Enable all debug output:**
+```
+?DEBUG,ON
+```
+
+**Disable all debug output:**
+```
+?DEBUG,OFF
+```
+
+**Enable per-subsystem debug (without enabling all debug):**
+```
+?DEBUG,KYBER,ON     // Kyber serial forwarding detail
+?DEBUG,ETM,ON       // ETM ACK/retry/heartbeat detail
+?DEBUG,PWM,ON       // PWM channel values and routing
+```
+
+> **📝 Note:** Per-subsystem debug is independent from main debug. You can enable `?DEBUG,KYBER,ON` without turning on all debug output, and vice versa.
 
 ---
 
@@ -128,7 +156,7 @@ Processing command: ;M11^;T2500,;S2#SD0^;T500,;S1:PP100
 **Debug shows received but no "Sent to":**
 - Wrong serial port number
 - Broadcast disabled on that port
-- Port conflict (Kyber enabled)
+- Port conflict (Kyber, Maestro, or MP3 Trigger enabled on that port)
 
 ### ESP-NOW Issues
 **"ESP-NOW send failed":**
@@ -149,7 +177,7 @@ Processing command: ;M11^;T2500,;S2#SD0^;T500,;S1:PP100
 
 ### Test Serial Communication
 ```
-?DON
+?DEBUG,ON
 ;S1test
 ```
 
@@ -161,7 +189,7 @@ Sent to Serial1: test
 
 ### Test ESP-NOW Communication
 ```
-?DON
+?DEBUG,ON
 ;W2hello
 ```
 
@@ -174,8 +202,8 @@ ESP-NOW message sent successfully!
 
 ### Test Stored Commands
 ```
-?DON
-;Cwave
+?DEBUG,ON
+;SEQwave
 ```
 
 **Expected output:**
@@ -187,7 +215,7 @@ Sending Maestro Triggered
 
 ### Test Broadcasts
 ```
-?DON
+?DEBUG,ON
 :DP01
 ```
 
@@ -216,7 +244,7 @@ ESP-NOW message sent successfully!
 **Turn off debug when:**
 - System is working correctly
 - Want cleaner serial output
-- Connecting to device that doesn't like extra output
+- Connecting to a device that doesn't tolerate extra output
 
 ### Reading Debug Output
 
@@ -240,9 +268,9 @@ ESP-NOW message sent successfully!
 ### Using Arduino IDE Serial Monitor
 
 1. Connect WCB via USB
-2. Open Tools → Serial Monitor
-3. Set baud to 115200
-4. Enable debug: `?DON`
+2. Open **Tools → Serial Monitor**
+3. Set baud to **115200**
+4. Enable debug: `?DEBUG,ON`
 5. Execute problematic command
 6. Copy output for analysis
 
@@ -285,6 +313,8 @@ Track a command through the system:
 6. Sent to Serial1: test
 ```
 
+---
+
 # Kyber Debug Mode
 
 ## Overview
@@ -295,14 +325,14 @@ The WCB includes a specialized debug mode for troubleshooting Kyber RC expansion
 
 | Command | Description |
 |---------|-------------|
-| `?dkon` | Enable Kyber debug mode (shows hex values) |
-| `?dkoff` | Disable Kyber debug mode |
+| `?DEBUG,KYBER,ON` | Enable Kyber debug mode (shows hex values) |
+| `?DEBUG,KYBER,OFF` | Disable Kyber debug mode |
 
 ## Understanding the Output
 
 When Kyber debug mode is enabled, you'll see output similar to this:
 ```
-[Kyber Kyber->Maestro] Length: 4 bytes | Hex: AA 0C 27 05 
+[Kyber Kyber->Maestro] Length: 4 bytes | Hex: AA 0C 27 05
 [Kyber Maestro->Kyber] Length: 6 bytes | Hex: AA 0C 01 50 7F 00
 [Kyber ESP-NOW->Local] Length: 4 bytes | Hex: AA 0C 27 03
 ```
@@ -311,8 +341,8 @@ When Kyber debug mode is enabled, you'll see output similar to this:
 
 Each debug line shows:
 - **Direction**: Which way the data is flowing
-  - `Kyber->Maestro`: Data from Kyber (Serial2) to Maestro (Serial1)
-  - `Maestro->Kyber`: Data from Maestro (Serial1) to Kyber (Serial2)
+  - `Kyber->Maestro`: Data from Kyber (Kyber port) to Maestro (Maestro port)
+  - `Maestro->Kyber`: Data from Maestro back to Kyber
   - `Maestro->Remote`: Data being sent to remote WCB via ESP-NOW
   - `ESP-NOW->Local`: Data received from remote WCB for local Kyber
 - **Length**: Number of bytes in the message
@@ -333,8 +363,9 @@ Example: `AA 01 27 05` triggers script #5 on device ID 01 (0x01)
 AA <device_id> 04 <channel> <target_low> <target_high>
 ```
 Example: `AA 01 04 00 70 5E` sets channel 0 to position 6000 (0x5E70 × 0.25µs)
- 
- This is expected results when you are using RC Passthrough and move a joystick on your transmitter.
+
+This is expected output when using RC Passthrough and moving a joystick on your transmitter.
+
 ### Get Position Command
 ```
 AA <device_id> 10 <channel>
@@ -347,10 +378,10 @@ The response will be 2 bytes representing the current position.
 
 Enable debug mode immediately after configuring Kyber to verify data flow:
 ```
-?kyber_local
-?dkon
+?KYBER,LOCAL,S2,M1:W2S1:115200
+?DEBUG,KYBER,ON
 ```
-Issue commands to trigger maestro from the Kyberpad on your transmitter
+Issue commands to trigger Maestro from the Kyberpad on your transmitter.
 
 You should see:
 ```
@@ -361,8 +392,8 @@ You should see:
 
 When using a remote Kyber configuration, debug mode helps verify ESP-NOW bridging:
 ```
-?kyber_remote
-?dkon
+?KYBER,REMOTE
+?DEBUG,KYBER,ON
 ```
 
 Expected output on the WCB with the Maestro:
@@ -380,7 +411,7 @@ Expected output on the WCB with the Kyber:
 
 If servos aren't responding, enable debug to see if commands are reaching the Maestro:
 ```
-?dkon
+?DEBUG,KYBER,ON
 <send your RC input or command>
 ```
 
@@ -388,10 +419,10 @@ If you see no hex output, the problem is before the WCB. If you see commands bei
 
 ## Tips
 
-- **Leave disabled during normal operation**: Debug mode adds Serial output overhead that can slow down high-frequency servo updates
-- **Works with both Kyber configurations**: Useful for both `kyber_local` and `kyber_remote` setups
-- **Independent from main debug**: You can enable Kyber debug (`?dkon`) without enabling general debug (`?don`)
-- **Check your Device ID**: The second byte in most commands is the Maestro device ID. Verify this matches your Maestro configuration (default is usually 0x01 = 1)
+- **Leave disabled during normal operation**: Debug mode adds serial output overhead that can slow down high-frequency servo updates
+- **Works with both Kyber configurations**: Useful for both `?KYBER,LOCAL` and `?KYBER,REMOTE` setups
+- **Independent from main debug**: You can enable Kyber debug without enabling general debug
+- **Check your Device ID**: The second byte in most commands is the Maestro device ID — verify it matches your Maestro configuration in Maestro Control Center
 
 ## Common Issues
 
@@ -399,18 +430,18 @@ If you see no hex output, the problem is before the WCB. If you see commands bei
 
 **Problem**: You send commands but see no debug output.
 
-**Solution**: 
-- Verify Kyber debug is enabled with `?dkon`
-- Check that Kyber location is configured (`?kyber_local` or `?kyber_remote`)
-- Confirm Serial1 and Serial2 baud rates are set to 115200 (Kyber/Maestro standard)
+**Solution**:
+- Verify Kyber debug is enabled: `?DEBUG,KYBER,ON`
+- Check that Kyber location is configured (`?KYBER,LOCAL,...` or `?KYBER,REMOTE`)
+- Confirm the Kyber and Maestro serial port baud rates are set correctly
 
 ### Seeing Garbled or Repeated Hex Values
 
 **Problem**: Hex values don't match Pololu protocol format.
 
 **Solution**:
-- Verify baud rate matches between Maestro and WCB (should be 115200 or 57600)
-- Check physical connections - loose wiring can cause data corruption
+- Verify baud rate matches between Maestro and WCB
+- Check physical connections — loose wiring can cause data corruption
 - Ensure proper ground connection between all devices
 
 ### Commands Sent But No Response from Maestro
@@ -422,16 +453,30 @@ If you see no hex output, the problem is before the WCB. If you see commands bei
 - Check that the Maestro is powered and initialized properly
 - Confirm channel numbers and script numbers exist in your Maestro configuration
 
-## Related Commands
+---
 
-- [`?kyber_local`](Kyber-Configuration#local-configuration) - Configure Kyber connected directly to this WCB
-- [`?kyber_remote`](Kyber-Configuration#remote-configuration) - Configure Kyber connected to a different WCB
-- [`?don` / `?doff`](Debugging#general-debug-mode) - General debug mode (shows command processing)
+## Legacy Commands
+
+These commands from earlier firmware versions still work but the new format above is preferred going forward.
+
+| Legacy | New Format |
+|--------|-----------|
+| `?DON` | `?DEBUG,ON` |
+| `?DOFF` | `?DEBUG,OFF` |
+| `?DKON` | `?DEBUG,KYBER,ON` |
+| `?DKOFF` | `?DEBUG,KYBER,OFF` |
+| `?DPWMON` | `?DEBUG,PWM,ON` |
+| `?DPWMOFF` | `?DEBUG,PWM,OFF` |
+| `?DETMON` | `?DEBUG,ETM,ON` |
+| `?DETMOFF` | `?DEBUG,ETM,OFF` |
+
+---
 
 ## Related Topics
 - [Troubleshooting](Troubleshooting)
 - [Command Reference](Command-Reference)
-- [Getting Started](Getting-Started)
+- [Kyber Support](Kyber-Support)
+- [ETM](ETM)
 
 ---
 

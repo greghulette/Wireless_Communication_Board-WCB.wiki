@@ -31,9 +31,14 @@ Complete guide to configuring your Wireless Communication Board system. This pag
 **Optional (Customize as needed):**
 - Serial baud rates
 - Broadcast settings
+- Serial port labels
 - Kyber mode
+- Maestro routing
+- MP3 Trigger
 - PWM mappings
-- Stored commands
+- Serial mappings
+- ETM settings
+- Stored command sequences
 - Command delimiters
 
 ### Configuration Persistence
@@ -41,46 +46,47 @@ Complete guide to configuring your Wireless Communication Board system. This pag
 All settings are stored in NVS (Non-Volatile Storage):
 - ✅ Survives reboots
 - ✅ Survives firmware updates (if not erasing flash)
-- ✅ Can be backed up via `?CONFIG` output
-- ✅ Can be reset with `?WCB_ERASE`
+- ✅ Can be backed up via `?backup`
+- ✅ Can be reset with `?ERASE,NVS`
 
 ### When to Configure
 
 **Initial setup:**
 - Set hardware version (REQUIRED!)
-- Set WCB identity
-- Configure network settings
+- Set WCB identity (REQUIRED!)
+- Configure network settings (REQUIRED!)
 
 **After configuration:**
 - Reboot to apply changes
-- Verify with `?CONFIG`
+- Verify with `?config`
 
 **When needed:**
 - Adjust baud rates for new devices
-- Enable features (Kyber, PWM)
+- Enable features (Kyber, PWM, ETM)
 - Update stored commands
 
 ---
 
 ## Initial Setup
 
-### Step 1: Hardware Version (CRITICAL!)
+### Step 1: Hardware Version (CRITICAL!  SERIAL PORTS OR STATUS LED WILL NOT WORK UNTIL CONFIGURED)
 
 **This MUST be done first!**
 
-Issue one of these commands listed below.  Use the command that matches the HW version you have.
+Issue one of these commands. Use the command that matches the HW version you have.
 
 ```
-?HW1     // Version 1.0 (LilyGo T7)
-?HW21    // Version 2.1
-?HW23    // Version 2.3
-?HW24    // Version 2.4
-?HW31    // Version 3.1
+?HW,1     // Version 1.0 (LilyGo T7)
+?HW,21    // Version 2.1
+?HW,23    // Version 2.3
+?HW,24    // Version 2.4
+?HW,31    // Version 3.1
+?HW,32    // Version 3.2
 ```
 
 **Verify:**
 ```
-?CONFIG
+?config
 ```
 
 Should show:
@@ -88,27 +94,29 @@ Should show:
 HW Version: 2.4
 ```
 
-> **⚠️ CRITICAL:** Nothing will work until hardware version is set!
+> **⚠️ CRITICAL:** Nothing will work correctly until hardware version is set!
 
 ---
 
-### Step 2: Board Hostname/Number
+### Step 2: Board Number
 
 **Set WCB number (unique per board):**
 ```
-?WCB1    // First board
-?WCB2    // Second board
-?WCB3    // Third board
+?WCB,1    // First board
+?WCB,2    // Second board
+?WCB,3    // Third board
 ```
+Must reboot to take effect
 
 **Set total WCBs in system (same on all boards):**
 ```
-?WCBQ3   // If you have 3 boards total
+?WCBQ,3   // If you have 3 boards total
 ```
+Must reboot to take effect
 
 **Verify:**
 ```
-?CONFIG
+?config
 ```
 
 Should show:
@@ -119,10 +127,10 @@ Number of WCBs in the system: 3
 
 ---
 
-### Step 3: Reboot
+### Step 3: Reboot if not done already
 
 ```
-?REBOOT
+?reboot
 ```
 
 Or press physical reset button.
@@ -140,7 +148,7 @@ Or press physical reset button.
 
 **Set same password on all boards:**
 ```
-?EPASSyour_password_here
+?EPASS,your_password_here
 ```
 
 **Requirements:**
@@ -151,15 +159,15 @@ Or press physical reset button.
 
 **Examples:**
 ```
-?EPASSr2d2network          // Good
-?EPASSmy_secure_pass_2024  // Good
-?EPASS123                  // Weak but valid
+?EPASS,r2d2network
+?EPASS,my_secure_pass_2024
+?EPASS,123
 ```
 
 **Security tips:**
 - Use complex passwords
 - Different passwords for different projects
-- Document password securely
+- Document your password securely
 
 ---
 
@@ -167,62 +175,60 @@ Or press physical reset button.
 
 **Set 2nd and 3rd octets (same on all boards in network):**
 ```
-?M2XX    // 2nd octet (hex: 00-FE)
-?M3YY    // 3rd octet (hex: 00-FE)
+?MAC,2,XX    // 2nd octet (hex: 00-FE)
+?MAC,3,YY    // 3rd octet (hex: 00-FE)
 ```
 
 **Valid values:**
-- Hexadecimal: 00-09, 0A-0F (case insensitive)
-- Avoid FF (reserved)
+- Hexadecimal: 00-FE (case insensitive)
+- Avoid FF (reserved for broadcast)
+> 💡 Not sure what a MAC address or octet is? See [ESP-NOW Communication → MAC Address System](ESP-NOW-Communication#mac-address-system) for a full explanation.
 
 **Examples:**
 ```
-?M222^?M333    // Good - unlikely to conflict
-?M2AB^?M3CD    // Good - random values
-?M212^?M334    // Good
-?M200^?M300    // Common - may conflict with others
+?MAC,2,22
+?MAC,3,33
+?MAC,2,AB
+?MAC,3,CD
 ```
 
 **Why this matters:**
-- Isolates your network from others
-- Prevents cross-talk between different WCB systems
-- MAC format: 02:XX:YY:00:00:ZZ (XX = 2nd Octet, YY = 3rd Octet, ZZ = WCB number)
+- Isolates your network from other WCB systems at conventions
+- Prevents cross-talk between different builders' boards
+- MAC format: `02:XX:YY:00:00:ZZ` (XX = 2nd octet, YY = 3rd octet, ZZ = WCB number)
 
 **View your MAC:**
 ```
-?CONFIG
+?config
 ```
 
 Shows:
 ```
 ESP-NOW MAC Address: 02:22:33:00:00:01
 ```
-Your MAC Address will be different that shown here.  
 
 ---
 
-### Complete Configuration (Chained)
+### Complete Network Configuration (Chained)
 
-**Single command (change WCB number for each board):**
+**Single command — change WCB number for each board:**
 ```
-?WCB1^?WCBQ3^?EPASSr2d2network^?M222^?M333^?REBOOT
+?WCB,1^?WCBQ,3^?EPASS,r2d2network^?MAC,2,22^?MAC,3,33^?reboot
 ```
-Benefit of this method is that you can copy this entire line into each serial terminal and just change one character.  It saves time and ensure items are typed identically.
 
+The benefit of chaining is you can copy the same line to every serial terminal and only change the WCB number. This ensures passwords and MAC octets are entered identically on every board.
 
 **Verify all boards:**
 ```
-?CONFIG
+?config
 ```
 
-**Test communication:**
-
-From WCB1:
-
+**Test communication (from WCB1 to WCB2):**
 ```
-;W2Test    // From WCB1 to WCB2
+;W2Test
 ```
-If you enable debugging, you will see this being received on WCB2 and being sent out all 5 serial ports.  
+
+If you enable debugging (`?DEBUG,ON`) you will see this being received on WCB2 and sent out all enabled serial ports.
 
 ---
 
@@ -230,79 +236,127 @@ If you enable debugging, you will see this being received on WCB2 and being sent
 
 ### Baud Rate Configuration
 
-**Set baud rate for specific port:**
+**Set baud rate for a specific port:**
 ```
-?S1BAUD    // Serial1
-?S2BAUD    // Serial2
-?S3BAUD    // Serial3
-?S4BAUD    // Serial4
-?S5BAUD    // Serial5
+?BAUD,S1,115200    // Serial1
+?BAUD,S2,9600      // Serial2
+?BAUD,S3,57600     // Serial3
+?BAUD,S4,19200     // Serial4
+?BAUD,S5,9600      // Serial5
 ```
-NOTE: Do not type the word "BAUD".  Use the baudrate value as shown below in the example
 
-**Common baud rates:**
+**Common baud rates by device:**
 ```
-?S19600      // Standard Arduino
-?S1115200    // High-speed (Maestro, Kyber)
-?S257600     // Medium-speed
-?S319200     // HCR, Stealth controllers
+?BAUD,S1,57600     // Maestro (Pololu protocol)
+?BAUD,S1,115200    // Maestro or Kyber (high speed)
+?BAUD,S3,9600     // Stealth / HCR controllers
+?BAUD,S4,9600      // Standard Arduino devices
 ```
 
 **Valid baud rates:**
 - 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
 
-**Example setup:**
+> **⚠️ Note:** Serial ports 3, 4, and 5 are software serial. Do not exceed 57600 baud on these ports.
+
+---
+
+### Serial Port Labels
+
+Assign human-readable labels to ports for easier identification in debug output and config listings.
+
 ```
-?S1115200    // Maestro
-?S2115200    // Kyber
-?S39600      // Stealth
-?S49600      // HCR
-?S557600     // Custom device
+?LABEL,S1,Marcduino      // Label S1
+?LABEL,S2,MP3 Trigger    // Label S2
+?LABEL,S3,Periscope      // Label S3
+?LABEL,CLEAR,S1          // Remove S1 label
+?LABEL,CLEAR,ALL         // Remove all labels
 ```
 
 ---
 
 ### Broadcast Settings
 
-**Enable broadcast on port:**
+Control which ports participate in broadcast messaging.
+
+> 💡 For a full explanation of how broadcast messaging works, see [Broadcast Communication](Broadcast-Communication).
+
+**Broadcast output — commands sent OUT to this port:**
 ```
-?Sx1    // x = port number (1-5)
+?BCAST,OUT,S1,ON     // Enable broadcast output on S1
+?BCAST,OUT,S1,OFF    // Disable broadcast output on S1
 ```
 
-**Disable broadcast on port:**
+**Broadcast input — commands received FROM this port are rebroadcast:**
 ```
-?Sx0    // x = port number (1-5)
-```
-
-**Examples:**
-```
-?S11    // Enable Serial1 broadcast
-?S21    // Enable Serial2 broadcast
-?S30    // Disable Serial3 broadcast
+?BCAST,IN,S3,ON      // Rebroadcast commands received on S3
+?BCAST,IN,S3,OFF     // Do not rebroadcast commands from S3
 ```
 
-**When to disable:**
-- Port dedicated to specific device
+**Reset all broadcast settings to defaults:**
+```
+?BCAST,RESET
+```
+
+**When to disable output:**
+- Port is dedicated to Maestro or Kyber (set automatically by those commands)
 - Device doesn't understand broadcast commands
-- Broadcast commands interfere with device
 - Reduce serial traffic/spam
-- Reserved for special function
 
-**Default:** All ports have broadcast enabled by default
+**When to disable input:**
+- Port connected to a sensor sending continuous data
+- Device output should not be forwarded to the network
+
+**Default:** All ports have broadcast input and output enabled.
+
+---
+
+### Serial Mapping
+
+Route serial input from a specific port to a specific destination instead of broadcasting everywhere.
+
+**Map to local port (string/text mode):**
+```
+?MAP,SERIAL,S3,S4
+```
+
+**Map to local port (raw/binary mode — for binary protocols):**
+```
+?MAP,SERIAL,S3,R,S4
+```
+
+**Map to remote WCB port:**
+```
+?MAP,SERIAL,S3,W2S1
+```
+
+**List all active serial mappings:**
+```
+?MAP,SERIAL,LIST
+```
+
+**Remove a mapping:**
+```
+?MAP,SERIAL,CLEAR,S3
+```
+
+**Clear all serial mappings:**
+```
+?MAP,SERIAL,CLEAR,ALL
+```
 
 ---
 
 ### View Serial Configuration
 
 ```
-?CONFIG
+?config
 ```
 
 Shows:
 ```
-Serial1 Baud Rate: 115200,  Broadcast: Enabled
-Serial2 Baud Rate: 9600,    Broadcast: Disabled
-Serial3 Baud Rate: 9600,    Broadcast: Enabled
+Serial1 Baud Rate: 115200,  Broadcast: Disabled  [Marcduino]
+Serial2 Baud Rate: 9600,    Broadcast: Enabled
+Serial3 Baud Rate: 9600,    Broadcast: Enabled   [Periscope]
 ```
 
 ---
@@ -311,106 +365,194 @@ Serial3 Baud Rate: 9600,    Broadcast: Enabled
 
 ### Kyber Configuration
 
-**Enable Kyber Local Mode:**
+The simplest approach is to configure Kyber and all Maestros in a single command. This also automatically generates copy-paste setup commands for every other WCB in your system.
+
+**Configure Kyber + all Maestros in one command:**
 ```
-?KYBER_LOCAL
+?KYBER,LOCAL,S1,M1:W1S2:115200,M2:W2S1:57600,M3:W3S1:57600
 ```
 
-**Enable Kyber Remote Mode:**
-```
-?KYBER_REMOTE
-```
+Where:
+- `LOCAL` = Kyber physically connected to this board
+- `S1` = the serial port Kyber is connected to on this board
+- `Mx:WxSx:baud` = Maestro ID, target WCB and port, baud rate
 
-**Clear Kyber settings:**
+**Kyber-only commands:**
 ```
-?KYBER_CLEAR
+?KYBER,LOCAL      // Kyber connected to this board
+?KYBER,REMOTE     // Maestro local, Kyber on another board
+?KYBER,CLEAR      // Disable Kyber integration
+?KYBER,LIST       // Show current Kyber configuration
 ```
 
 **Requirements:**
-- Serial1 baud: 115200 or 57600 (Maestro)
-- Serial2 baud: 115200 or 57600 (Kyber Maestro port)
 - Reboot required after configuration
+- Serial ports used by Kyber are automatically excluded from broadcast
 
-**Quick setup:**
-```
-?S1115200^?S2115200^?KYBER_LOCAL^?REBOOT
-```
-
-**Verify:**
-```
-?CONFIG
-```
-
-Shows:
-```
-Kyber is Local
-```
-
-See [Kyber Support](Kyber-Support) for detailed setup and explanation of what they different modes are used for.
+See [Kyber Support](Kyber-Support) for full explanation of LOCAL vs REMOTE modes.
 
 ---
 
 ### Maestro Configuration
 
-**For Maestro on Serial1:**
+**Configure a single Maestro:**
 ```
-?S1115200    // or ?S157600
-```
-
-**Quick enable (switches to 57600):**
-```
-?MAESTRO_ENABLE
+?MAESTRO,M1:W1S1:57600
 ```
 
-**Restore original baud:**
+**Configure multiple Maestros in one command:**
 ```
-?MAESTRO_DISABLE
+?MAESTRO,M1:W1S1:57600,M2:W2S1:57600,M3:W3S1:57600
 ```
 
-**Requirements:**
-- Maestro on Serial1
-- Maestro ID matches WCB number
-- Maestro set to Pololu Protocol
+Format: `Mx:WxSx:baud` where:
+- `Mx` = Maestro ID (1-9)
+- `Wx` = WCB number the Maestro is connected to
+- `Sx` = Serial port on that WCB
+- `baud` = baud rate
+
+**List all configured Maestros:**
+```
+?MAESTRO,LIST
+```
+
+**Clear a specific Maestro by ID:**
+```
+?MAESTRO,CLEAR,M1
+```
+
+**Clear all Maestro configurations:**
+```
+?MAESTRO,CLEAR,ALL
+```
+
+> **Recommended:** If using Kyber, use `?KYBER,LOCAL,Sx,...` to configure Kyber and all Maestros
+> together — it automatically generates setup commands for all other WCBs.
 
 See [Maestro Control](Maestro-Control) for detailed setup.
 
 ---
 
-### PWM Configuration
+### MP3 Trigger Configuration
 
-**Map PWM input to outputs:**
+Connect a SparkFun MP3 Trigger to any available serial port and configure it with a single command. All three parameters are required.
+
+**Configure MP3 Trigger:**
 ```
-?PMSx,outputs...
+?MP3,S<port>:<baud>:V<vol>
 ```
+
+Where:
+- `S<port>` = Serial port the MP3 Trigger is connected to (S1-S5)
+- `<baud>` = 9600 or 38400 (38400 requires hardware serial S1 or S2)
+- `V<vol>` = Default volume (0 = loudest, 64 = inaudible ceiling)
 
 **Examples:**
 ```
-?PMS5,S3              // Serial5 input → Serial3 output
-?PMS5,S3,W2S3         // Local output + remote output
-?PMS1,S3,W2S3,W3S3    // Local output + Multiple remote outputs
+?MP3,S2:9600:V0           // Serial2, 9600 baud, full volume
+?MP3,S1:38400:V15         // Serial1 (hardware), 38400 baud, slightly quieter
 ```
 
-**Remove mapping:**
+**Optional — error callback:**
 ```
-?PMRx    // Remove input x mapping
-```
-
-**Clear all PWM Mappings:**
-```
-?PCLEAR
+?MP3,ONERR,errhandler     // Run stored command on MP3 error
 ```
 
-**List mappings:**
+**Verify and manage:**
 ```
-?PLIST
+?MP3,LIST                 // Show current configuration
+?MP3,CLEAR                // Remove configuration and restore port
 ```
 
 **Notes:**
-- Automatically reboots after configuration
-- Cannot use Serial1/2 if Kyber enabled
-- View boot message for port assignments
+- The MP3 port is reserved exclusively — it will not participate in broadcast
+- Volume is sent before every play command (handles MP3 Trigger boot timing)
+- Software serial (S3-S5) limited to 9600 baud
+
+See [MP3 Trigger](MP3-Trigger) for full hardware setup, commands, and callback details.
+
+---
+
+### PWM Passthrough Configuration
+
+Distribute RC receiver or Maestro's PWM signals to servo controllers on any WCB Port in the system.
+
+**Map PWM input port to output destinations:**
+```
+?MAP,PWM,S5,S3              // S5 input → S3 local output
+?MAP,PWM,S5,S3,W2S3         // S5 input → local S3 + WCB2 S3
+?MAP,PWM,S5,S3,W2S3,W3S3    // S5 input → local + multiple remote outputs
+```
+
+**Designate a port as PWM output only (no input):**
+```
+?MAP,PWM,OUT,S3
+```
+
+**List all active PWM mappings:**
+```
+?MAP,PWM,LIST
+```
+
+**Remove a specific mapping:**
+```
+?MAP,PWM,CLEAR,S5
+```
+
+**Clear all PWM mappings:**
+```
+?MAP,PWM,CLEAR,ALL
+```
+
+**Notes:**
+- Cannot use Serial1 or Serial2 if Kyber is enabled
+- Remote boards are automatically configured when you set up the input mapping
 
 See [PWM Passthrough](PWM-Passthrough) for detailed setup.
+
+---
+
+### Ensured Transmission Mode (ETM)
+
+ETM adds acknowledgment, retry, and heartbeat monitoring to all ESP-NOW communications. When enabled, every command is confirmed as delivered and automatically retried if lost.
+
+> **Important:** All boards must have ETM set to the same state (all ON or all OFF).
+
+**Basic on/off:**
+```
+?ETM,ON     // Enable ETM (all boards must match)
+?ETM,OFF    // Disable ETM
+```
+
+**Tuning settings:**
+```
+?ETM,TIMEOUT,300    // ACK wait time in ms before retry (default: 500)
+?ETM,HB,10          // Heartbeat interval in seconds (default: 10)
+?ETM,MISS,3         // Missed heartbeats before board marked offline (default: 3)
+?ETM,BOOT,2         // Random boot window in seconds (default: 2).  Used to converge faster after bootup.
+```
+
+**Packet checksum verification (optional):**
+```
+?ETM,CHKSM,ON       // Append CRC32 checksum to every ETM packet
+?ETM,CHKSM,OFF      // Disable checksum verification (default)
+```
+> **Important:** All boards must have CHKSM set the same way. A board with CHKSM ON will reject all packets from a board with CHKSM OFF and vice versa. Enabling checksum reduces the maximum command length from 200 to 188 characters.
+
+**Network characterization (run this first!):**
+```
+?ETM,CHAR           // Measures your network and recommends a timeout value
+```
+> **Note:** ETM debug is automatically disabled during the characterization test for accurate timing measurements and restored to its previous state when the test completes.
+
+**Recommended setup sequence:**
+```
+?ETM,ON             // Enable on all boards
+?ETM,CHAR           // Run first — note the recommended timeout from output
+?ETM,TIMEOUT,xxx    // Set the recommended value
+```
+
+See [ETM](ETM) for full details on how ACK/retry and heartbeat monitoring work.
 
 ---
 
@@ -418,91 +560,67 @@ See [PWM Passthrough](PWM-Passthrough) for detailed setup.
 
 ### Command Characters
 
-**Change Local Function Identifier:**
+**Change Local Function Identifier** (default: `?`):
 
-If the default character of "?" interferes with a command you want to send to a remote device, you can change the character the WCB uses to process local functions.
-
+If `?` conflicts with commands you send to connected devices, change it.
 ```
-?LFx    // x = new character
-```
-
-Default: `?`
-
-**Examples:**
-```
-?LF!    // Change to !
-!CONFIG // Now uses ! instead of ?
-```
-Try not to use any character that another controller in your droid uses.
-
-**Change Command Character:**
-
-If the default character of ";" interferes with a command you want to send to a remote device, you can change the character the WCB uses to process commands.
-
-
-```
-?CCx    // x = new character
+?FUNCCHAR,!    // Change to !
+!config        // Now uses ! instead of ?
 ```
 
-Default: `;`
+**Change Command Character** (default: `;`):
 
-**Examples:**
+If `;` conflicts with commands you send to connected devices, change it.
 ```
-?CC+   // Change to +
-+S1Test // Now uses + instead of ;
+?CMDCHAR,+     // Change to +
++S1,Test       // Now uses + instead of ;
 ```
+
 Try not to use any character that another controller in your droid uses.
 
 ---
 
 ### Command Delimiter
 
-**Change delimiter:**
+**Change delimiter** (default: `^`):
 ```
-?Dx    // x = new delimiter
-```
-
-Default: `^`
-
-**Examples:**
-```
-?D&    // Change to &
-;S1A&;S2B&;S3C    // Now uses & to chain
+?DELIM,&                    // Change to &
+;S1,A&;S2,B&;S3,C           // Now uses & to chain commands
 ```
 
 **Valid delimiters:**
 - Most printable characters work
-- Tested: & * . - /
-- Avoid: , (conflicts with stored commands)
-- Do not use any character that another controllers in your droid uses.
+- Tested: `& * . - /`
+- Avoid `,` — conflicts with stored commands and Maestro config syntax
+- Do not use any character that another controller in your droid uses
 
 ---
 
 ### Debug Mode
 
-**Enable debug output:**
+**Main debug on/off:**
 ```
-?DON
+?DEBUG,ON     // Enable all debug output
+?DEBUG,OFF    // Disable all debug output
 ```
 
-**Disable debug output:**
+**Per-subsystem debug:**
 ```
-?DOFF
+?DEBUG,ETM,ON       // ETM packet/ACK/retry detail
+?DEBUG,ETM,OFF
+?DEBUG,PWM,ON       // PWM passthrough values and routing
+?DEBUG,PWM,OFF
+?DEBUG,KYBER,ON     // Kyber serial forwarding detail
+?DEBUG,KYBER,OFF
 ```
 
 **What debug shows:**
-- Command parsing
-- ESP-NOW messages
-- Timer execution
-- PWM values
-- Serial traffic
-- Error messages
-
-**Use for:**
-- Troubleshooting
-- Understanding system behavior
-- Verifying commands execute
-- Monitoring communication
+- Command parsing and routing decisions
+- ESP-NOW send/receive with source and target
+- ETM ACK, retry, and heartbeat events
+- PWM channel values and destinations
+- Kyber data forwarding
+- Serial traffic and error messages
 
 ---
 
@@ -510,21 +628,15 @@ Default: `^`
 
 ### Example 1: Single Board Setup
 
-**Scenario:** One WCB with Stealth controller
+**Scenario:** One WCB, Stealth controller on S3
 
-**Configuration:**
 ```
-?HW24
-?WCB1
-?WCBQ1
-?S19600
-?S29600
-?REBOOT
+?HW,24^?WCB,1^?WCBQ,1^?BAUD,S3,57600^?reboot
 ```
 
-**Verification:**
+**Verify:**
 ```
-?CONFIG
+?config
 ```
 
 ---
@@ -533,222 +645,109 @@ Default: `^`
 
 **Board 1 (Body):**
 ```
-?HW24
-?WCB1
-?WCBQ2
-?EPASSr2d2network
-?M222
-?M333
-?S39600
-?REBOOT
+?HW,24^?WCB,1^?WCBQ,2^?EPASS,r2d2network^?MAC,2,22^?MAC,3,33^?reboot
 ```
 
 **Board 2 (Dome):**
 ```
-?HW21
-?WCB2
-?WCBQ2
-?EPASSr2d2network
-?M222
-?M333
-?S39600
-?REBOOT
+?HW,21^?WCB,2^?WCBQ,2^?EPASS,r2d2network^?MAC,2,22^?MAC,3,33^?reboot
 ```
 
-**Test:**
+**Test from WCB1:**
 ```
-;W2Test    // From WCB1
+;W2,Test
 ```
 
 ---
 
-### Example 3: Kyber Local System
+### Example 3: Kyber Local with Multiple Maestros
 
-**Single board with Kyber + Maestro:**
+**WCB1 — Kyber + all Maestros configured in one command:**
 ```
-?HW24
-?WCB1
-?WCBQ1
-?EPASStest
-?M222
-?M333
-?S1115200
-?S2115200
-?S39600
-?KYBER_LOCAL
-?REBOOT
+?HW,24^?WCB,1^?WCBQ,3^?EPASS,r2d2^?MAC,2,22^?MAC,3,33^?KYBER,LOCAL,S2,M1:W1S1:115200,M2:W2S1:115200,M3:W3S1:57600^?reboot
+```
+
+The `?KYBER,LOCAL,S2,...` command will output ready-to-run setup commands for WCB2 and WCB3.
+
+---
+
+### Example 4: PWM Distribution
+
+**Board 1 — RC receiver's PWM Signal plugged into on S5 Rx Pin, distributes to local S3 and WCB2 S3:**
+```
+?HW,24^?WCB,1^?WCBQ,2^?EPASS,r2d2^?MAC,2,22^?MAC,3,33^?MAP,PWM,S5,S3,W2S3
+```
+
+**Board 2 — receives PWM mapping automatically from Board 1's command. if already connected, but since this is setup, it won't be so manually type the MAP,PWM,OUT command**
+Only needs basic network config:
+```
+?HW,21^?WCB,2^?WCBQ,2^?EPASS,r2d2^?MAC,2,22^?MAC,3,33^?MAP,PWM,OUT,S3?reboot
 ```
 
 ---
 
-### Example 4: Kyber Remote System
+### Example 5: Multi-Board with ETM
 
-**Board 1 (with Kyber):**
-```
-?HW24
-?WCB1
-?WCBQ2
-?EPASSr2d2
-?M222
-?M333
-?S2115200
-?S39600
-?KYBER_REMOTE
-?REBOOT
-```
+**All three boards — configure network then enable ETM:**
 
-**Board 2 (with Maestro):**
+Board 1:
 ```
-?HW21
-?WCB2
-?WCBQ2
-?EPASSr2d2
-?M222
-?M333
-?S1115200
-?KYBER_REMOTE
-?REBOOT
+?HW,24^?WCB,1^?WCBQ,3^?EPASS,r2d2^?MAC,2,22^?MAC,3,33^?ETM,ON^?reboot
+```
+Board 2:
+```
+?HW,21^?WCB,2^?WCBQ,3^?EPASS,r2d2^?MAC,2,22^?MAC,3,33^?ETM,ON^?reboot
+```
+Board 3:
+```
+?HW,23^?WCB,3^?WCBQ,3^?EPASS,r2d2^?MAC,2,22^?MAC,3,33^?ETM,ON^?reboot
 ```
 
----
-
-### Example 5: PWM Distribution
-
-**Board 1 (with RC receiver):**
+**Then on each board, characterize and enable ETM:**
 ```
-?HW24
-?WCB1
-?WCBQ2
-?EPASSr2d2
-?M222
-?M333
-?PMS5,S3,W2S3
+?ETM,CHAR
 ```
-
-**Board 2 (receives PWM):**
+Note the recommended timeout from the output, then:
 ```
-?HW21
-?WCB2
-?WCBQ2
-?EPASSr2d2
-?M222
-?M333
+?ETM,TIMEOUT,xxx
 ```
-
-Note: Board 2 auto-configures from Board 1's PWM command.
-
----
-
-### Example 6: Multi-Board with Maestros
-
-**Board 1 (Dome):**
-```
-?HW24^?WCB1^?WCBQ3^?EPASSr2d2^?M222^?M333^?S1115200^?REBOOT
-```
-
-**Board 2 (Body):**
-```
-?HW21^?WCB2^?WCBQ3^?EPASSr2d2^?M222^?M333^?S1115200^?REBOOT
-```
-
-**Board 3 (Base):**
-```
-?HW23^?WCB3^?WCBQ3^?EPASSr2d2^?M222^?M333^?S1115200^?REBOOT
-```
-
-**Configure Maestros:**
-- Maestro 1: Device ID = 1 (on WCB1)
-- Maestro 2: Device ID = 2 (on WCB2)
-- Maestro 3: Device ID = 3 (on WCB3)
 
 ---
 
 ## Backup & Restore
 
-### Creating Configuration Backup
+### Creating a Backup
 
-**1. Capture configuration:**
 ```
-?CONFIG
-```
-
-**2. Copy output to file:**
-- Save output as `wcb1_config.txt`
-- Include date and WCB number
-- Store safely
-
-**3. Backup stored commands:**
-```
-?CONFIG
+?backup
 ```
 
-Look for:
-```
---- Stored Commands ---
-Key: 'wave' -> Value: ';M11'
-Key: 'test' -> Value: ';S1Hello'
---- End of Stored Commands ---
-```
+This generates a complete restore string with ALL current settings including:
+- Hardware version, WCB identity, network settings
+- Baud rates and broadcast settings
+- Serial and PWM mappings
+- Maestro configurations with actual saved baud rates
+- ETM settings
+- Stored command sequences
+- CRC32 checksum for integrity verification
 
-Copy these commands for restoration.
+Two versions are output:
+- **Current delimiter version** — for use on already-configured boards
+- **Default `^` delimiter version** — for use on factory reset boards
 
----
+Copy both and save them somewhere safe with the date and WCB number.
 
 ### Restoring Configuration
 
-**From backup file, send commands:**
+Paste the backup string directly into the serial monitor. The board processes all commands in sequence. The board reboots automatically at the end.
 
-**Example restoration:**
+### Factory Reset
+
 ```
-?HW24
-?WCB1
-?WCBQ3
-?EPASSr2d2network
-?M222
-?M333
-?S1115200
-?S29600
-?S39600
-?S40
-?REBOOT
+?ERASE,NVS
 ```
 
-**Restore stored commands:**
-```
-?CSwave,;M11
-?CStest,;S1Hello
-```
-
----
-
-### Cloning Configuration to New Board
-
-**1. Capture from working board:**
-```
-?CONFIG
-```
-
-**2. On new board, set hardware version:**
-```
-?HW24    // Match your hardware
-```
-
-**3. Send settings (change WCB number!):**
-```
-?WCB2    // DIFFERENT number
-?WCBQ3   // Same quantity
-?EPASSr2d2network  // Same password
-?M222    // Same MAC octets
-?M333
-?S1115200  // Same baud rates
-?S29600
-?REBOOT
-```
-
-**4. Test communication:**
-```
-;W2Test    // From original board
-```
+Erases ALL NVS settings and reboots. Always run `?backup` before doing this.
 
 ---
 
@@ -757,112 +756,77 @@ Copy these commands for restoration.
 ### Configuration Workflow
 
 **1. Plan first:**
-- Document WCB numbers
-- Note MAC octets to use
-- List baud rates needed
-- Plan feature usage
+- Assign WCB numbers before you start
+- Decide MAC octets (pick something unique)
+- List what baud rates each device needs
+- Map out which Maestros are on which board
 
 **2. Configure systematically:**
-- Hardware version FIRST
-- Identity second
-- Network settings
-- Serial ports
-- Features last
-- Reboot
-- Verify with ?CONFIG
+1. Hardware version FIRST — `?HW,x`
+2. Reboot — `?reboot`
+3. Identity — `?WCB,x` and `?WCBQ,x`
+4. Network — `?EPASS,...` and `?MAC,...`
+5. Serial ports — `?BAUD,...` and `?LABEL,...`
+6. Features — Kyber, Maestro, PWM, ETM
+7. Final reboot — `?reboot`
+8. Verify — `?config`
 
 **3. Test incrementally:**
-- Test basic functionality
-- Test ESP-NOW
-- Test serial ports
-- Test features
-- Full system test
+- Verify `?config` output before testing
+- Test ESP-NOW between boards
+- Test serial ports with connected devices
+- Test features (Maestro scripts, PWM, Kyber)
+- Full system test with all boards
 
 ---
 
 ### Documentation
 
-**Keep records:**
+Keep a record for each board:
 ```
 Network: R2-D2 Main System
 Password: r2d2_secure_2024
 MAC Octets: 0x22, 0x33
 Total WCBs: 3
 
-WCB1 (Dome):
-  HW: 2.4
-  Serial1: 115200 (Maestro)
-  Serial3: 9600 (Stealth)
-
-WCB2 (Body):
-  HW: 2.1
-  Serial1: 115200 (Maestro)
-  Serial4: 9600 (HCR)
-
-WCB3 (Base):
-  HW: 2.3
-  Serial1: 115200 (Maestro)
+WCB1 (Dome):       HW: 2.4   S1: 57600 Maestro   S2: 115200 Kyber   S3: 9600 Stealth
+WCB2 (Body):       HW: 2.1   S1: 57600 Maestro   S4: 9600 HCR
+WCB3 (Dome Plate): HW: 2.3   S1: 57600 Maestro
 ```
 
----
-
-### Change Management
-
-**When changing settings:**
-
-1. **Document current state:**
-   ```
-   ?CONFIG > before_change.txt
-   ```
-
-2. **Make ONE change at a time:**
-   ```
-   ?S1115200    // Change one thing
-   ```
-
-3. **Reboot and verify:**
-   ```
-   ?REBOOT
-   ?CONFIG
-   ```
-
-4. **Test functionality:**
-   ```
-   ;S1Test    // Test the change
-   ```
-
-5. **Document new state:**
-   ```
-   ?CONFIG > after_change.txt
-   ```
+Run `?backup` on each board and save the output with the documentation.
 
 ---
 
 ### Troubleshooting Configuration Issues
 
-**Settings not persisting:**
-- Wait for "Saved..." confirmation
-- Don't power off during save
-- Check NVS health: `?WCB_ERASE` if corrupted
+**Settings not persisting after reboot:**
+- Wait for "Saved..." confirmation before rebooting
+- Don't power off during a save operation
 
 **Can't communicate between boards:**
-- Verify password matches: `?CONFIG`
-- Check MAC octets match
-- Verify WCB numbers different
-- Test range
+- Verify ESP-NOW password matches: `?config` on both boards
+- Check MAC octets match on both boards
+- Verify WCB numbers are different
+- Check that total WCB count (`?WCBQ`) is correct
+- Make sure boards are within wireless range
 
 **Features not working:**
-- Verify hardware version set
-- Check port conflicts
-- View boot message
-- Enable debug: `?DON`
+- Verify hardware version is set: `?config`
+- Check for port conflicts (Kyber/PWM claim specific ports)
+- Enable debug: `?DEBUG,ON`
+- Check boot messages for errors
 
-**Need fresh start:**
-```
-?WCB_ERASE    // Factory reset
-```
+**ETM issues:**
+- Verify all boards have same ETM state (all ON or all OFF)
+- Run `?ETM,CHAR` to check network quality
+- Increase timeout if getting retries: `?ETM,TIMEOUT,500`
 
-Then reconfigure from scratch.
+**Need a fresh start:**
+```
+?ERASE,NVS
+```
+Then reconfigure from scratch using your saved backup string.
 
 ---
 
@@ -871,34 +835,44 @@ Then reconfigure from scratch.
 ### Essential Commands
 
 ```
-?CONFIG          // View all settings
-?HWx             // Set hardware version
-?WCBx            // Set board number
-?WCBQx           // Set total boards
-?EPASSxxx        // Set ESP-NOW password
-?M2xx            // Set MAC octet 2
-?M3xx            // Set MAC octet 3
-?SxBAUD          // Set serial baud
-?Sx1/0           // Enable/disable broadcast
-?REBOOT          // Reboot board
-?DON             // Enable debug
-?DOFF            // Disable debug
-?WCB_ERASE       // Factory reset
+?config                  // View all settings
+?backup                  // Generate backup/restore string
+?HW,x                    // Set hardware version
+?WCB,x                   // Set board number
+?WCBQ,x                  // Set total boards
+?EPASS,xxx               // Set ESP-NOW password
+?MAC,2,xx                // Set MAC octet 2
+?MAC,3,xx                // Set MAC octet 3
+?BAUD,Sx,rate            // Set serial baud rate
+?LABEL,Sx,text           // Set port label
+?BCAST,OUT,Sx,ON/OFF     // Enable/disable broadcast output
+?BCAST,IN,Sx,ON/OFF      // Enable/disable broadcast input
+?DEBUG,ON/OFF            // Enable/disable debug
+?ETM,ON/OFF              // Enable/disable ETM
+?reboot                  // Reboot board
+?ERASE,NVS               // Factory reset (irreversible!)
+??                       // Built-in help menu
+?COMMAND?                // Help for a specific command
 ```
 
 ### Configuration Order
 
-1. ✅ `?HWx` - Hardware version (REQUIRED!)
-2. ✅ `?REBOOT` - Reboot
-3. ✅ `?WCBx` - Board number
-4. ✅ `?WCBQx` - Total boards
-5. ✅ `?EPASSxxx` - Password
-6. ✅ `?M2xx` - MAC octet 2
-7. ✅ `?M3xx` - MAC octet 3
-8. ⬜ `?SxBAUD` - Baud rates (optional)
-9. ⬜ Feature configs (Kyber, PWM, etc.)
-10. ✅ `?REBOOT` - Final reboot
-11. ✅ `?CONFIG` - Verify
+1. ✅ `?HW,x`              — Hardware version (REQUIRED FIRST!)
+2. ✅ `?reboot`             — Reboot to apply pin map
+3. ✅ `?WCB,x`              — Board number (unique per board)
+4. ✅ `?WCBQ,x`             — Total boards in system (same on all)
+5. ✅ `?EPASS,xxx`          — ESP-NOW password (same on all)
+6. ✅ `?MAC,2,xx`           — MAC octet 2 (same on all)
+7. ✅ `?MAC,3,xx`           — MAC octet 3 (same on all)
+8. ⬜ `?BAUD,Sx,rate`       — Baud rates for connected devices
+9. ⬜ `?LABEL,Sx,text`      — Human-readable port labels
+10. ⬜ `?KYBER,...`          — Kyber + Maestro config (if used)
+11. ⬜ `?MP3,S<port>:<baud>:V<vol>` — MP3 Trigger config (if used)
+12. ⬜ `?MAP,PWM,...`        — PWM passthrough (if used)
+13. ⬜ `?MAP,SERIAL,...`     — Serial routing (if used)
+14. ⬜ `?ETM,CHAR` + `?ETM,ON` — ETM (if used)
+15. ✅ `?reboot`             — Final reboot
+16. ✅ `?config`             — Verify everything looks correct
 
 ---
 
@@ -908,10 +882,13 @@ Then reconfigure from scratch.
 - **[Command Reference](Command-Reference)** - All commands
 - **[Serial Communication](Serial-Communication)** - Serial port details
 - **[ESP-NOW Communication](ESP-NOW-Communication)** - Network setup
+- **[ETM](ETM)** - Ensured Transmission Mode
 - **[Kyber Support](Kyber-Support)** - Kyber configuration
 - **[PWM Passthrough](PWM-Passthrough)** - PWM setup
+- **[Maestro Control](Maestro-Control)** - Maestro configuration
+- **[Backup & Restore](Backup-Restore)** - Configuration backup details
 - **[Troubleshooting](Troubleshooting)** - Fixing issues
 
 ---
 
-**Navigation:** [← Hardware Versions](Hardware-Versions) | [Home](Home) | [Command Reference →](Command-Reference)
+**Navigation:** [← Getting Started](Getting-Started) | [Home](Home) | [Command Reference →](Command-Reference)

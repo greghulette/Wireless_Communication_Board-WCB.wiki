@@ -13,6 +13,7 @@ Stored commands allow you to save complex command sequences in the WCB's non-vol
 - [Best Practices](#best-practices)
 - [Technical Details](#technical-details)
 - [Troubleshooting](#troubleshooting)
+- [Legacy Commands](#legacy-commands)
 
 ---
 
@@ -29,7 +30,7 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 ### Key Features
 
 - ✅ **Persistent storage** - Survives reboots and firmware updates
-- ✅ **Simple recall** - Execute with `;Ckey` command
+- ✅ **Simple recall** - Execute with `;SEQkey` command
 - ✅ **2000 character limit** - Per stored command
 - ✅ **Unlimited storage** - Limited only by NVS space
 - ✅ **Comment support** - Document your sequences with `***`
@@ -39,17 +40,17 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 **Animation Sequences:**
 ```
-?CSwave,;M11^;T2000^;M12^;T1000^;M10
+?SEQ,SAVE,wave,;M11^;T2000^;M12^;T1000^;M10
 ```
 
 **Multi-Board Choreography:**
 ```
-?CSshow,;W1;S1:PS1^;W2;S1:PS2^;W3;S1:PS3
+?SEQ,SAVE,show,;W1;S1:PS1^;W2;S1:PS2^;W3;S1:PS3
 ```
 
 **Controller Integration:**
 - Store complex sequences on WCB
-- Controller sends simple `;Ckey` commands
+- Controller sends simple `;SEQkey` commands
 - Reduces controller code complexity
 
 ---
@@ -60,43 +61,45 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 **Format:**
 ```
-?CSkey,value
+?SEQ,SAVE,key,value
 ```
 
 **Parameters:**
 - `key` = Identifier (A-Z, a-z, 0-9, max 15 characters)
-- `value` = Command sequence (any valid WCB commands, max 200 characters)
+- `value` = Command sequence (any valid WCB commands, max 2000 characters)
 
 **Examples:**
 ```
-?CStest,;M11
-?CSwave,;M11^;T2000^;M12
-?CSshow,;W1;S1:PS1^;W2;S1:PS2
+?SEQ,SAVE,test,;M11
+?SEQ,SAVE,wave,;M11^;T2000^;M12
+?SEQ,SAVE,show,;W1;S1:PS1^;W2;S1:PS2
 ```
 
 ### Recalling Commands
 
 **Format:**
 ```
-;Ckey
+;SEQkey
 ```
 
 **Example:**
 ```
-;Ctest
-;Cwave
-;Cshow
+;SEQtest
+;SEQwave
+;SEQshow
 ```
 
 ### Managing Commands
 
 | Command | Description |
 |---------|-------------|
-| `?CSkey,value` | Store command |
-| `;Ckey` | Recall command |
-| `?CEkey` | Erase specific command |
-| `?CCLEAR` | Clear all stored commands |
-| `?CONFIG` | List all stored commands |
+| `?SEQ,SAVE,key,value` | Store a named command sequence |
+| `;SEQkey` | Recall and execute stored command |
+| `?SEQ,LIST` | List all stored sequences and their contents |
+| `?SEQ,CLEAR,key` | Erase a specific stored command |
+| `?SEQ,CLEAR,ALL` | Clear all stored commands |
+
+> 💡 `?CONFIG` also shows all stored commands as part of the full configuration listing.
 
 ---
 
@@ -106,12 +109,12 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 **Store:**
 ```
-?CSwave,;M11
+?SEQ,SAVE,wave,;M11
 ```
 
 **Recall:**
 ```
-;Cwave
+;SEQwave
 ```
 
 **Result:** Triggers Maestro 1 sequence 1
@@ -122,12 +125,12 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 **Store:**
 ```
-?CSsequence,;S1:PS1^;S2:PS2^;S3:PS3
+?SEQ,SAVE,sequence,;S1:PS1^;S2:PS2^;S3:PS3
 ```
 
 **Recall:**
 ```
-;Csequence
+;SEQsequence
 ```
 
 **Result:** Sends `:PS1` to Serial1, `:PS2` to Serial2, `:PS3` to Serial3
@@ -138,12 +141,12 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 **Store:**
 ```
-?CSanimation,;S1:PS1^;T1000^;S1:PS2^;T1000^;S1:PS3
+?SEQ,SAVE,animation,;S1:PS1^;T1000,;S1:PS2^;T1000,;S1:PS3
 ```
 
 **Recall:**
 ```
-;Canimation
+;SEQanimation
 ```
 
 **Result:** Three-frame animation with 1-second intervals
@@ -154,12 +157,12 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 **Store:**
 ```
-?CSdome_wave,;W1;M11^;T2000^;W1;M10
+?SEQ,SAVE,dome_wave,;W1;M11^;T2000^;W1;M10
 ```
 
 **Recall:**
 ```
-;Cdome_wave
+;SEQdome_wave
 ```
 
 **Result:** Remote WCB1 executes wave, waits 2 seconds, returns to neutral
@@ -170,12 +173,12 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 **Store:**
 ```
-?CSshow,;M11^***Wave start^;T2000^;S4:SH1^***Sound^;M10^***Home
+?SEQ,SAVE,show,;M11^***Wave start^;T2000^;S4:SH1^***Sound^;M10^***Home
 ```
 
 **View:**
 ```
-?CONFIG
+?SEQ,LIST
 ```
 
 **Shows:**
@@ -185,7 +188,7 @@ Key: 'show' -> Value: ';M11^***Wave start^;T2000^;S4:SH1^***Sound^;M10^***Home'
 
 **Recall:**
 ```
-;Cshow
+;SEQshow
 ```
 
 **Result:** Comments (`***`) are ignored during execution, only commands run
@@ -196,14 +199,14 @@ Key: 'show' -> Value: ';M11^***Wave start^;T2000^;S4:SH1^***Sound^;M10^***Home'
 
 **Store parent:**
 ```
-?CSpart1,;M11^;T1000^;M12
-?CSpart2,;S1:PS1^;T1000^;S1:PS2
-?CSfull,;Cpart1^;T2000^;Cpart2
+?SEQ,SAVE,part1,;M11^;T1000^;M12
+?SEQ,SAVE,part2,;S1:PS1^;T1000^;S1:PS2
+?SEQ,SAVE,full,;SEQpart1^;T2000^;SEQpart2
 ```
 
 **Recall:**
 ```
-;Cfull
+;SEQfull
 ```
 
 **Result:** Executes part1, waits 2 seconds, executes part2
@@ -214,9 +217,9 @@ Key: 'show' -> Value: ';M11^***Wave start^;T2000^;S4:SH1^***Sound^;M10^***Home'
 
 ### Viewing Stored Commands
 
-**List all:**
+**List stored commands:**
 ```
-?CONFIG
+?SEQ,LIST
 ```
 
 **Output shows:**
@@ -234,7 +237,7 @@ Key: 'show' -> Value: ';M11^;T2000^;M10'
 
 **Erase specific command:**
 ```
-?CEwave
+?SEQ,CLEAR,wave
 ```
 
 **Result:**
@@ -244,22 +247,17 @@ Deleted stored command key: 'wave'
 
 **Erase all commands:**
 ```
-?CCLEAR
-```
-
-**Result:**
-```
-(All stored commands removed)
+?SEQ,CLEAR,ALL
 ```
 
 ---
 
 ### Updating Commands
 
-**To update, just store with same key:**
+**To update, just store with the same key:**
 ```
-?CSwave,;M11           // Original
-?CSwave,;M11^;T1000^;M10  // Updated - replaces original
+?SEQ,SAVE,wave,;M11                    // Original
+?SEQ,SAVE,wave,;M11^;T1000^;M10       // Updated - replaces original
 ```
 
 ---
@@ -270,12 +268,12 @@ Deleted stored command key: 'wave'
 
 **Store:**
 ```
-?CSwave,;M11
+?SEQ,SAVE,wave,;M11
 ```
 
 **Use in controller:**
 ```
-;Cwave
+;SEQwave
 ```
 
 **Benefit:** Controller doesn't need to know Maestro command syntax
@@ -286,12 +284,12 @@ Deleted stored command key: 'wave'
 
 **Store:**
 ```
-?CSanim,;S1:PS1^;T500^;S1:PS2^;T500^;S1:PS3^;T500^;S1:PS4
+?SEQ,SAVE,anim,;S1:PS1^;T500,;S1:PS2^;T500,;S1:PS3^;T500,;S1:PS4
 ```
 
 **Use:**
 ```
-;Canim
+;SEQanim
 ```
 
 **Benefit:** Complex 4-frame animation stored once, recalled easily
@@ -302,12 +300,12 @@ Deleted stored command key: 'wave'
 
 **Store on all boards:**
 ```
-?CSsync,;W1;M11^;W2;M11^;W3;M11
+?SEQ,SAVE,sync,;W1;M11^;W2;M11^;W3;M11
 ```
 
 **Trigger from any board:**
 ```
-;Csync
+;SEQsync
 ```
 
 **Result:** All Maestros execute sequence 1 simultaneously
@@ -318,9 +316,9 @@ Deleted stored command key: 'wave'
 
 **Store on WCB:**
 ```
-?CSdome_wave,;W1;M11
-?CSbody_wave,;W2;M11
-?CSscream,;W1;M12^;W2;M12
+?SEQ,SAVE,dome_wave,;W1;M11
+?SEQ,SAVE,body_wave,;W2;M11
+?SEQ,SAVE,scream,;W1;M12^;W2;M12
 ```
 
 **In Stealth config.txt:**
@@ -328,9 +326,9 @@ Deleted stored command key: 'wave'
 b=3,5,1
 b=4,5,2
 b=5,5,3
-a=;Cdome_wave
-a=;Cbody_wave
-a=;Cscream
+a=;SEQdome_wave
+a=;SEQbody_wave
+a=;SEQscream
 ```
 
 **Result:** Buttons 3, 4, 5 trigger WCB stored commands
@@ -341,12 +339,12 @@ a=;Cscream
 
 **Store:**
 ```
-?CSshow,;M11^***Wave^;T2000^;S4<SH1,M1>^***Sound^;T500^;S1:PS1^***Panel^;T2000^;M10^***Home
+?SEQ,SAVE,show,;M11^***Wave^;T2000,;S4<SH1,M1>^***Sound^;T500,;S1:PS1^***Panel^;T2000,;M10^***Home
 ```
 
 **Use:**
 ```
-;Cshow
+;SEQshow
 ```
 
 **Timeline:**
@@ -364,17 +362,17 @@ a=;Cscream
 
 **Store safe position:**
 ```
-?CSsafe,;M00^;W1;M00^;W2;M00^;W3;M00
+?SEQ,SAVE,safe,;M00^;W1;M00^;W2;M00^;W3;M00
 ```
 
 **Store emergency stop:**
 ```
-?CSemergency,;Csafe^?STOP
+?SEQ,SAVE,emergency,;SEQsafe^?STOP
 ```
 
 **Use:**
 ```
-;Cemergency
+;SEQemergency
 ```
 
 **Result:** All Maestros to neutral, stop all timers
@@ -385,12 +383,12 @@ a=;Cscream
 
 **Store:**
 ```
-?CSstartup,;T2000^;M01^;T1000^;S2:A001^;T500^;S1:PH
+?SEQ,SAVE,startup,;T2000,;M01^;T1000,;S2:A001^;T500,;S1:PH
 ```
 
 **Use at power-on:**
 ```
-;Cstartup
+;SEQstartup
 ```
 
 **Result:** Automated startup with delays
@@ -401,15 +399,15 @@ a=;Cscream
 
 **Store test commands:**
 ```
-?CStest1,;S1Test1
-?CStest2,;S2Test2
-?CStest3,;S3Test3
-?CStestall,;Ctest1^;T500^;Ctest2^;T500^;Ctest3
+?SEQ,SAVE,test1,;S1Test1
+?SEQ,SAVE,test2,;S2Test2
+?SEQ,SAVE,test3,;S3Test3
+?SEQ,SAVE,testall,;SEQtest1^;T500,;SEQtest2^;T500,;SEQtest3
 ```
 
 **Run full test:**
 ```
-;Ctestall
+;SEQtestall
 ```
 
 ---
@@ -433,28 +431,28 @@ a=;Cscream
 
 **1. Group by function:**
 ```
-?CSpanel1,;M11
-?CSpanel2,;M12
-?CSpanel3,;M13
+?SEQ,SAVE,panel1,;M11
+?SEQ,SAVE,panel2,;M12
+?SEQ,SAVE,panel3,;M13
 ```
 
 **2. Use consistent numbering:**
 ```
-?CSwave1,;M11
-?CSwave2,;M12
-?CSwave3,;M13
+?SEQ,SAVE,wave1,;M11
+?SEQ,SAVE,wave2,;M12
+?SEQ,SAVE,wave3,;M13
 ```
 
 **3. Document with comments:**
 ```
-?CSshow,;M11^***Wave^;T2000^***Wait^;M10^***Home
+?SEQ,SAVE,show,;M11^***Wave^;T2000^***Wait^;M10^***Home
 ```
 
 **4. Create building blocks:**
 ```
-?CSopen,;M11
-?CSclose,;M10
-?CSfull,;Copen^;T3000^;Cclose
+?SEQ,SAVE,open,;M11
+?SEQ,SAVE,close,;M10
+?SEQ,SAVE,full,;SEQopen^;T3000^;SEQclose
 ```
 
 ### Documentation
@@ -470,10 +468,10 @@ Keys stored on WCB1:
 
 **Backup commands:**
 ```
-?CONFIG > wcb1_backup.txt
+?BACKUP
 ```
 
-Save output to file for disaster recovery.
+Run `?BACKUP` and save the output — it includes all stored commands in a single restorable string.
 
 ### Testing
 
@@ -484,40 +482,40 @@ Save output to file for disaster recovery.
 
 **2. Store after verification:**
 ```
-?CStest,;M11^;T2000^;M10
+?SEQ,SAVE,test,;M11^;T2000^;M10
 ```
 
 **3. Test stored command:**
 ```
-;Ctest
+;SEQtest
 ```
 
 **4. Update if needed:**
 ```
-?CStest,;M11^;T3000^;M10  // Longer delay
+?SEQ,SAVE,test,;M11^;T3000^;M10  // Longer delay
 ```
 
 ### Character Limit Management
 
-**If command exceeds 200 characters:**
+**If command approaches 2000 characters:**
 
-**Option 1: Split into multiple commands:**
+**Option 1: Split into nested commands:**
 ```
-?CSpart1,;M11^;T1000^;M12^;T1000^;M13
-?CSpart2,;S1:PS1^;T1000^;S1:PS2^;T1000^;S1:PS3
-?CSfull,;Cpart1^;T2000^;Cpart2
+?SEQ,SAVE,part1,;M11^;T1000^;M12^;T1000^;M13
+?SEQ,SAVE,part2,;S1:PS1^;T1000^;S1:PS2^;T1000^;S1:PS3
+?SEQ,SAVE,full,;SEQpart1^;T2000^;SEQpart2
 ```
 
 **Option 2: Remove comments:**
 ```
-Before: ?CStest,;M11^***Wave^;T1000^***Wait^;M10^***Home  // 51 chars
-After:  ?CStest,;M11^;T1000^;M10                         // 25 chars
+Before: ?SEQ,SAVE,test,;M11^***Wave^;T1000^***Wait^;M10^***Home
+After:  ?SEQ,SAVE,test,;M11^;T1000^;M10
 ```
 
 **Option 3: Optimize delays:**
 ```
-Before: ?CStest,;T1000^;T1000^;T1000
-After:  ?CStest,;T3000
+Before: ?SEQ,SAVE,test,;T1000^;T1000^;T1000
+After:  ?SEQ,SAVE,test,;T3000
 ```
 
 ---
@@ -530,7 +528,7 @@ After:  ?CStest,;T3000
 
 **Key-value pairs:**
 - Key: Your command name (max 15 chars)
-- Value: Your command sequence (max 200 chars)
+- Value: Your command sequence (max 2000 chars)
 
 **Key list:**
 - Stored in `key_list` entry
@@ -557,12 +555,12 @@ Keys:
 
 **Character limits:**
 - Key name: 15 characters (NVS limitation)
-- Value: 200 characters (WCB command buffer)
+- Value: 2000 characters
 - Total stored: Limited by NVS space
 
 ### Execution Process
 
-**When `;Ckey` is received:**
+**When `;SEQkey` is received:**
 
 1. **Lookup:** Search NVS for key
 2. **Load:** Retrieve command string
@@ -575,9 +573,9 @@ Keys:
 
 ### Performance
 
-**Lookup time:** <10ms typical  
-**Execution:** Same as direct command  
-**Storage write:** ~50ms  
+**Lookup time:** <10ms typical
+**Execution:** Same as direct command
+**Storage write:** ~50ms
 **Storage read:** ~10ms
 
 ---
@@ -591,7 +589,7 @@ Keys:
 **Solutions:**
 - ✅ Check key name spelling
 - ✅ Keys are case-sensitive: `Wave` ≠ `wave`
-- ✅ List all keys: `?CONFIG`
+- ✅ List all keys: `?SEQ,LIST`
 - ✅ Verify command was stored: look for confirmation message
 - ✅ Check if accidentally erased
 
@@ -600,7 +598,7 @@ Keys:
 **Symptom:** Recall command accepted but nothing happens
 
 **Solutions:**
-- ✅ Enable debug: `?DON`
+- ✅ Enable debug: `?DEBUG,ON`
 - ✅ Check command syntax in stored value
 - ✅ Test command directly (not stored)
 - ✅ Verify target devices are connected
@@ -613,8 +611,8 @@ Keys:
 **Solutions:**
 - ✅ Check key name is ≤15 characters
 - ✅ Verify value is ≤2000 characters
-- ✅ NVS may be full: clear old commands
-- ✅ Try `?WCB_ERASE` if NVS corrupted
+- ✅ NVS may be full: clear old commands with `?SEQ,CLEAR,ALL`
+- ✅ Try `?ERASE,NVS` if NVS corrupted
 - ✅ Check for special characters in key
 
 ### Commands Lost After Reboot
@@ -622,7 +620,7 @@ Keys:
 **Symptom:** Stored commands disappear
 
 **Solutions:**
-- ✅ Commands should persist - check NVS health
+- ✅ Commands should persist — check NVS health
 - ✅ Verify "Stored:" confirmation appeared
 - ✅ Don't power off during "Storing..." message
 - ✅ Check for flash corruption
@@ -633,10 +631,10 @@ Keys:
 **Symptom:** Storing same key doesn't update
 
 **Solutions:**
-- ✅ Erase first: `?CEkey`
-- ✅ Then store new: `?CSkey,newvalue`
-- ✅ Or just store - should auto-update
-- ✅ Verify update with `?CONFIG`
+- ✅ Clear first: `?SEQ,CLEAR,key`
+- ✅ Then store new: `?SEQ,SAVE,key,newvalue`
+- ✅ Or just store — should auto-update
+- ✅ Verify update with `?SEQ,LIST`
 
 ### Key Name Rejected
 
@@ -646,7 +644,7 @@ Keys:
 - ✅ Key must be 1-15 characters
 - ✅ No spaces in key names
 - ✅ Use only A-Z, a-z, 0-9, underscore
-- ✅ Format must be: `?CSkey,value`
+- ✅ Format must be: `?SEQ,SAVE,key,value`
 - ✅ Comma required between key and value
 
 ---
@@ -657,8 +655,8 @@ Keys:
 
 **Different actions based on state:**
 ```
-?CSaction1,;M11^;S1:PS1
-?CSaction2,;M12^;S1:PS2
+?SEQ,SAVE,action1,;M11^;S1:PS1
+?SEQ,SAVE,action2,;M12^;S1:PS2
 ```
 
 Controller decides which to call based on state.
@@ -667,7 +665,7 @@ Controller decides which to call based on state.
 
 **Looping animation:**
 ```
-?CSloop,;M11^;T1000^;M12^;T1000^;Cloop
+?SEQ,SAVE,loop,;M11^;T1000,;M12^;T1000,;SEQloop
 ```
 
 **Stop with:**
@@ -675,27 +673,40 @@ Controller decides which to call based on state.
 ?STOP
 ```
 
-> **⚠️ Warning:** Infinite loops! Always have stop mechanism.
+> **⚠️ Warning:** Infinite loops! Always have a stop mechanism.
 
 ### Progressive Sequences
 
 **Build up complexity:**
 ```
-?CSstart,;M11
-?CSmid,;Cstart^;T1000^;M12
-?CSfull,;Csmid^;T1000^;M13
+?SEQ,SAVE,start,;M11
+?SEQ,SAVE,mid,;SEQstart^;T1000,;M12
+?SEQ,SAVE,full,;SEQmid^;T1000,;M13
 ```
 
 ### State Machines
 
 **Use keys as states:**
 ```
-?CSstate1,;M11^;T2000^;Cstate2
-?CSstate2,;M12^;T2000^;Cstate3
-?CSstate3,;M13^;T2000^;Cstate1
+?SEQ,SAVE,state1,;M11^;T2000,;SEQstate2
+?SEQ,SAVE,state2,;M12^;T2000,;SEQstate3
+?SEQ,SAVE,state3,;M13^;T2000,;SEQstate1
 ```
 
-Trigger: `;Cstate1` starts the cycle
+Trigger: `;SEQstate1` starts the cycle
+
+---
+
+## Legacy Commands
+
+These commands from earlier firmware versions still work but the new format above is preferred going forward.
+
+| Legacy | New Format | Notes |
+|--------|-----------|-------|
+| `?CSkey,value` | `?SEQ,SAVE,key,value` | e.g. `?CSwave,;M11` |
+| `;Ckey` | `;SEQkey` | e.g. `;Cwave` |
+| `?CEkey` | `?SEQ,CLEAR,key` | e.g. `?CEwave` |
+| `?CCLEAR` | `?SEQ,CLEAR,ALL` | |
 
 ---
 
@@ -708,4 +719,4 @@ Trigger: `;Cstate1` starts the cycle
 
 ---
 
-**Navigation:** [← Command Reference](Command-Reference) | [Home](Home) | [Kyber Support →](Kyber-Support)
+**Navigation:** [← Command Reference](Command-Reference) | [Home](Home) | [Timer Commands →](Timer-Commands)

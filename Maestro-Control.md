@@ -177,7 +177,7 @@ This tells the WCB:
 ### Viewing Maestro Configuration
 
 ```
-?MAESTRO_LIST
+?MAESTRO,LIST
 ```
 
 **Example output:**
@@ -195,12 +195,12 @@ Maestro 3: WCB3 S1 at 57600 baud
 
 **Remove a single Maestro:**
 ```
-?MAESTRO_CLEAR,M1
+?MAESTRO,CLEAR,M1
 ```
 
 **Remove all Maestros:**
 ```
-?MAESTRO_DEFAULT
+?MAESTRO,CLEAR,ALL
 ```
 
 Clearing a Maestro re-enables broadcast on its serial port and restores the baud rate to 9600.
@@ -342,12 +342,12 @@ WCB3 (Maestro 3 on S1):
 
 **Store complex sequence:**
 ```
-?CSdome_wave,;M11^;T2000^;M12^;T1000^;M10
+?SEQ,SAVE,dome_wave,;M11^;T2000^;M12^;T1000^;M10
 ```
 
 **Recall:**
 ```
-;Cdome_wave
+;SEQdome_wave
 ```
 
 ---
@@ -438,7 +438,7 @@ Maestro 3: Utility arms (command-only — any ID 3+ works)
 
 **Use stored commands for complex sequences:**
 ```
-?CSshow,;M11^;T2000^;M21^;T2000^;M31^;T3000^;M00
+?SEQ,SAVE,show,;M11^;T2000^;M21^;T2000^;M31^;T3000^;M00
 ```
 
 **Cascading effect with timing:**
@@ -455,20 +455,20 @@ Maestro 3: Utility arms (command-only — any ID 3+ works)
 **Symptom:** Command sent but no servo movement
 
 **Solutions:**
-- ✅ Run `?MAESTRO_LIST` to verify routing table
-- ✅ Verify serial port baud rate matches Maestro: `?CONFIG`
+- ✅ Run `?MAESTRO,LIST` to verify routing table
+- ✅ Verify serial port baud rate matches Maestro: `?config`
 - ✅ Check physical TX/RX connections (TX → RX)
 - ✅ Verify Maestro device ID matches ID in `?MAESTRO` command
 - ✅ Test Maestro with Maestro Control Center
 - ✅ Check Maestro is set to Pololu Protocol
 - ✅ Verify Maestro is powered (6V typical for servos)
-- ✅ Enable debug: `?DON`
+- ✅ Enable debug: `?DEBUG,ON`
 
 ### Wrong Maestro Responds
 
 **Solutions:**
 - ✅ Check Maestro device IDs in Maestro Control Center
-- ✅ Run `?MAESTRO_LIST` to review routing table
+- ✅ Run `?MAESTRO,LIST` to review routing table
 - ✅ Check for duplicate IDs across Maestros
 
 ### Broadcast Not Working
@@ -477,7 +477,7 @@ Maestro 3: Utility arms (command-only — any ID 3+ works)
 
 **Solutions:**
 - ✅ Test each Maestro individually first
-- ✅ Verify `?MAESTRO` routing table is set on ALL WCBs: `?CONFIG`
+- ✅ Verify `?MAESTRO` routing table is set on ALL WCBs: `?config`
 - ✅ Check all WCBs have same ESP-NOW password and MAC octets
 - ✅ Ensure all WCBs are powered and within range
 

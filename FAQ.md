@@ -17,6 +17,7 @@ The Wireless Communication Board (WCB) is an ESP32-based device that routes seri
 - Route commands between multiple microcontrollers
 - Simplify wiring in complex droid builds
 - Use Kyber with multiple Maestros
+- Play audio from a SparkFun MP3 Trigger without extra controller code
 
 **No, if you:**
 - Have a simple single-controller build
@@ -31,7 +32,7 @@ The Wireless Communication Board (WCB) is an ESP32-based device that routes seri
 
 ### Can I mix different hardware versions?
 
-Yes! All versions are 100% interoperable. You can mix V1.0, V2.1, V2.3, V2.4, and V3.2 in the same network.
+Yes! All versions are 100% interoperable. You can mix V1.0, V2.1, V2.3, V2.4, V3.1, and V3.2 in the same network.
 
 ---
 
@@ -41,26 +42,26 @@ Yes! All versions are 100% interoperable. You can mix V1.0, V2.1, V2.3, V2.4, an
 
 **Version 1.0:** LilyGo T7 module on PCB
 **Version 2.1-2.4:** Integrated ESP32-PICO-MINI-02
-**Version 3.1:** Uses external ESP32-S3-DevKit-1C
+**Version 3.1/3.2:** Uses external ESP32-S3-DevKit-1C
 
-Check your board physically or check documentation.
+Check your board physically or refer to the [Hardware Versions](Hardware-Versions) page.
 
 ### What happens if I don't set the hardware version?
 
-**Nothing works.** Pin assignments will be wrong and serial ports won't function. Always run `?HW21` (for your version) first.
+**Nothing works.** Pin assignments will be wrong and serial ports won't function. Always run `?HW,xx` (for your version) first. Example: `?HW,24`
 
 ### Do all WCBs need the same settings?
 
 **Must match:**
-- WCB Quantity (`?WCBQ`)
-- MAC Octets (`?M2`, `?M3`)
-- ESP-NOW Password (`?EPASS`)
+- WCB Quantity (`?WCBQ,x`)
+- MAC Octets (`?MAC,2,xx` and `?MAC,3,xx`)
+- ESP-NOW Password (`?EPASS,password`)
 
 **Must be unique:**
-- WCB Number (`?WCB1`, `?WCB2`, etc.)
+- WCB Number (`?WCB,1`, `?WCB,2`, etc.)
 
 **Can be different:**
-- Hardware version (`?HW`)
+- Hardware version (`?HW,x`)
 - Baud rates
 - Broadcast settings
 - Stored commands
@@ -84,26 +85,26 @@ Yes! All settings can be changed anytime using the `?` commands. Reboot after ma
 **Broadcasts (no prefix):**
 - Same command to all devices
 - Panel sequences all droids respond to
-- Sound effects
+- Sound effects that should play everywhere
 
 **Direct (`;W2;S1`):**
 - Specific device only
 - Different commands to different locations
-- Prevents command spam
+- Prevents command spam to unintended devices
 
 ### How do I know if a command was received?
 
 **Enable debug mode:**
 ```
-?DON
+?DEBUG,ON
 ```
-Watch serial monitor for confirmation messages.
+Watch serial monitor for confirmation messages. See [Debug Mode](Debug-Mode) for details.
 
 ### What's the maximum command length?
 
 - Individual command: ~200 characters
-- Stored command: 200 characters
-- ESP-NOW packet: 250 bytes
+- Stored command value: 2000 characters
+- ESP-NOW packet: ~250 bytes (188 characters when checksum enabled)
 
 ---
 
@@ -116,15 +117,15 @@ Watch serial monitor for confirmation messages.
 **Worst case:** 20-30 feet through metal
 
 **Factors affecting range:**
-- Metal enclosures reduce range
+- Metal enclosures reduce range significantly
 - WiFi interference
-- Wall/obstacles
+- Walls and obstacles
 - Antenna orientation
 
 ### Can ESP-NOW interfere with WiFi?
 
 No. ESP-NOW uses 2.4GHz WiFi frequencies but:
-- Doesn't require router
+- Doesn't require a router
 - Low interference even at conventions
 - More reliable than standard WiFi in crowds
 
@@ -138,10 +139,10 @@ No. ESP-NOW uses 2.4GHz WiFi frequencies but:
 
 Yes, but you lose:
 - Wireless communication between WCBs
-- Maestro control commands
-- Kyber support
+- Maestro routing and control commands
+- Kyber remote support
 
-Serial-to-serial routing still works.
+Serial-to-serial routing still works locally.
 
 ---
 
@@ -172,9 +173,9 @@ Recommend 500mA minimum power supply per WCB.
 
 **Version 1.0:** Yes, from 5V pins on serial headers
 
-**Version 2.x+:** Only if WCB powered from terminal block (not USB)
+**Version 2.x+:** Only if WCB is powered from the terminal block (not USB)
 
-**Caution:** Don't exceed WCB power supply capacity.
+**Caution:** Don't exceed your power supply capacity.
 
 ---
 
@@ -190,17 +191,21 @@ Yes! Connect Marcduino to any serial port and send commands normally.
 
 ### Does WCB work with Shadow MD?
 
-Yes! Same as Marcduino - any serial port works.
+Yes! Same as Marcduino — any serial port works.
 
 ### Does WCB work with Kyber?
 
 Yes! See [Kyber Support](Kyber-Support) for setup.
 
-### Does WCB work with Maestro?
+### Does WCB work with Pololu Maestro?
 
 Yes! Two modes:
-- Serial commands (any port)
-- Kyber integration (Serial1 + Serial2)
+- **Direct control** via `?MAESTRO` + `;M` commands — any port
+- **Kyber integration** — routes Kyber's Maestro port to one or more Maestros
+
+### Does WCB work with SparkFun MP3 Trigger?
+
+Yes! The WCB has native MP3 Trigger support. Configure with `?MP3,S<port>:<baud>:V<vol>` and control with `;A,PLAY,n` commands. See [MP3 Trigger](MP3-Trigger) for full details.
 
 ### Can I use I2C devices with WCB?
 
@@ -210,17 +215,17 @@ No. WCB is serial-only. Convert I2C to serial using another microcontroller if n
 
 ## Troubleshooting Questions
 
-### My WCB won't boot - what do I check?
+### My WCB won't boot — what do I check?
 
 1. Verify 5V power present
 2. Check polarity (+ and -)
 3. Try USB power
 4. Check for shorts
-5. Verify hardware version set
+5. Verify hardware version is set: `?HW,xx`
 
 See [Troubleshooting](Troubleshooting) for details.
 
-### Commands work intermittently - why?
+### Commands work intermittently — why?
 
 **Common causes:**
 - Weak power supply (voltage drops under load)
@@ -228,19 +233,19 @@ See [Troubleshooting](Troubleshooting) for details.
 - Loose connections
 - Wrong baud rate
 
-Add capacitor at power input and verify stable 5V.
+Add a capacitor at the power input and verify stable 5V.
 
 ### How do I reset WCB to factory defaults?
 
 ```
-?WCB_ERASE
+?ERASE,NVS
 ```
 
-See [Factory Reset](Factory-Reset) for full procedure.
+See [Factory Reset](Factory-Reset) for the full procedure. Always run `?BACKUP` first to save your settings.
 
-### Debug mode shows garbled text - why?
+### Debug mode shows garbled text — why?
 
-Baud rate mismatch. Set serial monitor to 115200 baud.
+Baud rate mismatch. Set your serial monitor to **115200 baud**.
 
 ---
 
@@ -248,12 +253,12 @@ Baud rate mismatch. Set serial monitor to 115200 baud.
 
 ### Can I modify the firmware?
 
-Yes! Firmware is open source. See code on GitHub.
+Yes! Firmware is open source. See the [GitHub Repository](https://github.com/greghulette/Wireless_Communication_Board-WCB).
 
 ### Can I add more serial ports?
 
-Hardware serial ports are limited by ESP32 (2 hardware UART).
-Software serial can be added but:
+Hardware serial ports are limited by the ESP32 (2 hardware UARTs, S1-S2).
+Software serial (S3-S5) can be extended in code but:
 - Requires code modification
 - May affect performance
 - Not officially supported
@@ -262,8 +267,8 @@ Software serial can be added but:
 
 Yes:
 ```
-?D*    // Change to *
-?D&    // Change to &
+?DELIM,*    // Change to *
+?DELIM,&    // Change to &
 ```
 
 Default is `^`.
@@ -272,28 +277,27 @@ Default is `^`.
 
 Yes:
 ```
-?CC;    // Change command character to ;
-?LF?    // Change local function to ?
+?CMDCHAR,:    // Change command character to :
+?FUNCCHAR,!   // Change local function identifier to !
 ```
 
 ### How do I backup my WCB configuration?
 
-No automatic backup. Document your settings:
 ```
-?CONFIG    // Shows all settings
+?BACKUP
 ```
 
-Save the output, then restore manually if needed.
+This generates a complete restore string with ALL current settings — baud rates, Maestro config, MP3 config, ETM settings, stored commands, and a CRC32 checksum. Copy the output and save it with the date and WCB number. To restore, just paste it back into the serial monitor.
 
 ### Can WCBs work in multiple separate networks?
 
 Yes! Use different MAC octets and passwords for each network:
 ```
-Network 1: ?M211, ?M322, ?EPASSmydroid
-Network 2: ?M244, ?M355, ?EPASShisdroid
+Network 1: ?WCB,1^?EPASS,mydroid^?MAC,2,22^?MAC,3,33
+Network 2: ?WCB,1^?EPASS,hisdroid^?MAC,2,44^?MAC,3,55
 ```
 
-Networks won't interfere with each other.  WCBs can not communicate between networks.
+Networks won't interfere with each other. WCBs cannot communicate between networks.
 
 ---
 
@@ -321,9 +325,10 @@ Contact seller for warranty information.
 ### Where can I get help?
 
 1. Check this documentation
-2. Post on Astromech.net forums
-3. Enable debug mode and share output
-4. Include hardware version and what you've tried
+2. Post on [Astromech.net forums](https://astromech.net/forums/showthread.php?44271)
+3. Join the [Discord](https://discord.gg/nF2vXW5G9C)
+4. Enable debug mode and share output
+5. Include hardware version and what you've tried
 
 ---
 
@@ -331,6 +336,7 @@ Contact seller for warranty information.
 - [Getting Started](Getting-Started)
 - [Troubleshooting](Troubleshooting)
 - [Debug Mode](Debug-Mode)
+- [Command Reference](Command-Reference)
 
 ---
 

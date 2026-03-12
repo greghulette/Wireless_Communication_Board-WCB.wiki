@@ -33,21 +33,24 @@ The WCB provides 5 independent serial ports for connecting microcontrollers, con
 - ✅ **Mixed hardware/software** - Serial1-2 hardware, Serial3-5 software
 - ✅ **Labels** - Easy-to-read names for debugging
 
-### Port Priorities
-
-When multiple features compete for ports, priority is:
-1. **Kyber** (Serial1 & Serial2)
-2. **PWM Input/Output**
-3. **Serial Mapping** (replaces broadcast)
-4. **Normal Serial Communication**
 
 ### Communication Modes
 
 The WCB supports three serial communication modes:
 
 1. **Broadcast Mode (Default)** - Commands sent to all enabled ports
-2. **Mapped Mode** - Commands routed to specific destinations only
-3. **Raw Mode** - Binary data forwarded byte-by-byte
+2. **Unicast Mode** - Commands sent to a specific destination
+3. **Mapped Mode (Serial/PWM)** - Commands routed to specific destinations only
+4. **Raw Mode** - Binary data forwarded byte-by-byte
+
+### Port Priorities
+
+When multiple features compete for ports, priority is:
+1. **Kyber** (Kyber port + all configured Maestro ports)
+2. **MP3 Trigger** (port claimed exclusively by `?MP3` command)
+3. **PWM Input/Output**
+4. **Serial Mapping** (replaces broadcast)
+5. **Normal Serial Communication**
 
 ---
 
@@ -57,28 +60,28 @@ The WCB supports three serial communication modes:
 
 **Format:**
 ```
-?BAUDSx,yyyyy
+?BAUD,Sx,rate
 ```
 
 Where:
-- `x` = Serial port number (1-5)
-- `yyyyy` = Baud rate
+- `Sx` = Serial port (S1-S5)
+- `rate` = Baud rate
 
 **Valid Baud Rates:**
 - 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
 
 **Examples:**
 ```
-?BAUDS1,9600       // Set Serial1 to 9600 (default)
-?BAUDS1,115200     // Set Serial1 to 115200
-?BAUDS2,57600      // Set Serial2 to 57600
-?BAUDS3,9600       // Set Serial3 to 9600
+?BAUD,S1,9600       // Set Serial1 to 9600 (default)
+?BAUD,S1,115200     // Set Serial1 to 115200
+?BAUD,S2,57600      // Set Serial2 to 57600
+?BAUD,S3,9600       // Set Serial3 to 9600
 ```
 
 **Notes:**
 - Baud rates persist across reboots (stored in NVS)
 - Must match connected device's baud rate exactly
-- Higher baud rates require hardware serial (Serial1-2) for reliability
+- Baud rates higher than 57600 require hardware serial (Serial1-2) for reliability
 
 ---
 
@@ -88,31 +91,33 @@ Serial labels provide human-readable port names for debugging and documentation.
 
 **Set label:**
 ```
-?SLSx,label
+?LABEL,Sx,label
 ```
 
 **Clear label:**
 ```
-?SLCSx
+?LABEL,CLEAR,Sx
+?LABEL,CLEAR,ALL
 ```
 
 Where:
-- `x` = Serial port number (1-5)
+- `Sx` = Serial port (S1-S5)
 - `label` = Descriptive name (max 30 characters)
 
 **Examples:**
 ```
-?SLSS1,Maestro        // Label Serial1 for Maestro servo controller
-?SLSS2,Kyber          // Label Serial2 for Kyber RC system
-?SLSS3,MP3            // Label Serial3 for MP3 Trigger
-?SLSS4,Debug          // Label Serial4 for debug output
-?SLCS3                // Clear Serial3 label
+?LABEL,S1,Maestro        // Label Serial1 for Maestro servo controller
+?LABEL,S2,Kyber          // Label Serial2 for Kyber RC system
+?LABEL,S3,MP3            // Label Serial3 for MP3 Trigger
+?LABEL,S4,Debug          // Label Serial4 for debug output
+?LABEL,CLEAR,S3          // Clear Serial3 label
+?LABEL,CLEAR,ALL         // Clear all labels
 ```
 
 **Benefits:**
 - Clearer debug messages showing port names instead of numbers
 - Better documentation in configuration output
-- Automatically applied when configuring Kyber modes
+- Automatically applied when configuring Kyber & Maestro modes
 
 **Example Boot Message with Labels:**
 ```
@@ -136,7 +141,7 @@ Sent to Serial5: t^E
 
 **Check all settings:**
 ```
-?CONFIG
+?config
 ```
 
 **Output shows:**
@@ -154,7 +159,7 @@ Serial Baud Rates and Broadcast Settings:
 
 ## Broadcast Control
 
-**New in v5.4:** Separate control over broadcast input and output for each port.
+Separate control over broadcast input and output for each port.
 
 ### Understanding Broadcasts
 
@@ -165,63 +170,52 @@ Serial Baud Rates and Broadcast Settings:
 
 **Enable/Disable Broadcast Output:**
 ```
-?SBOSxON    // Enable - port receives broadcasts
-?SBOSxOFF   // Disable - port does NOT receive broadcasts
+?BCAST,OUT,Sx,ON    // Enable - port receives broadcasts
+?BCAST,OUT,Sx,OFF   // Disable - port does NOT receive broadcasts
 ```
 
 **Enable/Disable Broadcast Input:**
 ```
-?SBISxON    // Enable - port's input triggers broadcasts (default)
-?SBISxOFF   // Disable - port's input does NOT trigger broadcasts (isolated)
+?BCAST,IN,Sx,ON     // Enable - port's input triggers broadcasts (default)
+?BCAST,IN,Sx,OFF    // Disable - port's input does NOT trigger broadcasts (isolated)
 ```
 
-Where `x` = Serial port number (1-5)
+**Reset all broadcast settings to defaults:**
+```
+?BCAST,RESET
+```
+
+Where `Sx` = Serial port (S1-S5)
 
 ### Broadcast Scenarios
 
 **Scenario 1: Normal Broadcast (Default)**
 ```
-?SBOS1ON    // Serial1 receives broadcasts
-?SBIS1ON    // Serial1 input triggers broadcasts
+?BCAST,OUT,S1,ON    // Serial1 receives broadcasts
+?BCAST,IN,S1,ON     // Serial1 input triggers broadcasts
 ```
 **Result:** Port fully participates in broadcast system
 
 **Scenario 2: Receive-Only Port**
 ```
-?SBOS2ON    // Serial2 receives broadcasts
-?SBIS2OFF   // Serial2 input does NOT trigger broadcasts
+?BCAST,OUT,S2,ON    // Serial2 receives broadcasts
+?BCAST,IN,S2,OFF    // Serial2 input does NOT trigger broadcasts
 ```
 **Result:** Serial2 sees all broadcasts but its input doesn't broadcast to others
 
 **Scenario 3: Isolated Port**
 ```
-?SBOS3OFF   // Serial3 does NOT receive broadcasts
-?SBIS3OFF   // Serial3 input does NOT trigger broadcasts
+?BCAST,OUT,S3,OFF   // Serial3 does NOT receive broadcasts
+?BCAST,IN,S3,OFF    // Serial3 input does NOT trigger broadcasts
 ```
 **Result:** Serial3 completely isolated from broadcast system
 
 **Scenario 4: Send-Only Port**
 ```
-?SBOS4OFF   // Serial4 does NOT receive broadcasts
-?SBIS4ON    // Serial4 input triggers broadcasts
+?BCAST,OUT,S4,OFF   // Serial4 does NOT receive broadcasts
+?BCAST,IN,S4,ON     // Serial4 input triggers broadcasts
 ```
 **Result:** Serial4 can broadcast but doesn't receive broadcasts
-
-### Examples
-
-**Isolate debug port from broadcasts:**
-```
-?SLSS3,Debug          // Label it
-?SBOS3OFF             // Disable receiving broadcasts
-?SBIS3OFF             // Disable triggering broadcasts
-```
-
-**Create monitoring port:**
-```
-?SLSS4,Monitor        // Label it
-?SBOS4ON              // Receives broadcasts
-?SBIS4OFF             // Doesn't trigger broadcasts (passive monitoring)
-```
 
 **See Also:** [Broadcast Control Guide](Broadcast-Control) for advanced broadcast management
 
@@ -229,12 +223,12 @@ Where `x` = Serial port number (1-5)
 
 ## Serial Port Mapping
 
-**New in v5.4:** Route specific serial ports to specific destinations, replacing broadcast behavior.
+Route specific serial ports to specific destinations, replacing broadcast behavior.
 
 ### What is Serial Mapping?
 
 Serial mapping creates dedicated communication pathways between ports, bypassing the normal broadcast system. When a mapping is active:
-- Input from mapped port goes ONLY to specified destinations
+- Data from mapped port goes ONLY to specified destinations
 - Other ports continue normal broadcast operation
 - Broadcast settings automatically adjusted for mapped port
 
@@ -242,33 +236,37 @@ Serial mapping creates dedicated communication pathways between ports, bypassing
 
 **Create mapping:**
 ```
-?SMSx,outputs
+?MAP,SERIAL,Sx,dest
+```
+
+**Create raw mapping:**
+```
+?MAP,SERIAL,Sx,R,dest
 ```
 
 **Remove mapping:**
 ```
-?SMRSx
+?MAP,SERIAL,CLEAR,Sx
 ```
 
 **List all mappings:**
 ```
-?SMLIST
+?MAP,SERIAL,LIST
 ```
 
 **Clear all mappings:**
 ```
-?SMCLEAR
+?MAP,SERIAL,CLEAR,ALL
 ```
 
 Where:
-- `x` = Input port number (1-5)
-- `outputs` = Comma-separated list of destinations
+- `Sx` = Input port (S1-S5)
+- `dest` = Comma-separated list of destinations
 
 ### Destination Formats
 
 **Local serial port:**
 ```
-S0        // USB Serial (for debugging)
 S1-S5     // Serial ports 1-5
 ```
 
@@ -279,33 +277,29 @@ WxSy      // WCB x, Serial y
 
 ### Mapping Examples
 
-**Example 1: Debug monitoring to USB**
+**Example 1: Local forwarding**
 ```
-?SMS3,S0              // Serial3 → USB only
+?MAP,SERIAL,S3,S4             // Serial3 → Serial4
 ```
-**Result:** Everything received on Serial3 is mirrored to USB Serial Monitor
 
 **Example 2: Multi-destination**
 ```
-?SMS3,S0,S1           // Serial3 → USB + Serial1
+?MAP,SERIAL,S3,S4,S5          // Serial3 → Serial4 + Serial5
 ```
-**Result:** Serial3 data sent to both USB and Serial1
 
 **Example 3: Remote forwarding**
 ```
-?SMS4,W2S1            // Serial4 → WCB2 Serial1
+?MAP,SERIAL,S4,W2S1           // Serial4 → WCB2 Serial1
 ```
-**Result:** Serial4 data forwarded to WCB2's Serial1 via ESP-NOW
 
-**Example 4: Multi-board broadcast**
+**Example 4: Multi-board**
 ```
-?SMS5,W1S2,W2S2,W3S2  // Serial5 → Serial2 on WCB1, WCB2, and WCB3
+?MAP,SERIAL,S5,W1S2,W2S2,W3S2  // Serial5 → Serial2 on WCB1, WCB2, and WCB3
 ```
-**Result:** Serial5 data broadcast to Serial2 on three different WCBs
 
 **Example 5: Local + Remote**
 ```
-?SMS3,S1,W2S4,W3S5    // Serial3 → Local Serial1 + WCB2 Serial4 + WCB3 Serial5
+?MAP,SERIAL,S3,S1,W2S4,W3S5    // Serial3 → Local Serial1 + WCB2 Serial4 + WCB3 Serial5
 ```
 
 ### Automatic Broadcast Control
@@ -323,13 +317,13 @@ When you remove a mapping:
 ### Viewing Mappings
 
 ```
-?SMLIST
+?MAP,SERIAL,LIST
 ```
 
 **Output:**
 ```
 --------------- Serial Mappings ---------------
-Mapping 1: Serial3 -> S0, W2S4
+Mapping 1: Serial3 -> S4, W2S4
 Mapping 2: Serial5 -> W1S2, W2S2, W3S2
 --------------- End Serial Mappings ---------------
 ```
@@ -338,29 +332,24 @@ Mapping 2: Serial5 -> W1S2, W2S2, W3S2
 
 **Debug monitoring without interference:**
 ```
-?SMS3,S0              // Mirror Serial3 to USB without affecting system
+?MAP,SERIAL,S3,S4             // Mirror Serial3 to Serial4
 ```
 
 **Dedicated communication channels:**
 ```
-?SMS4,W2S1            // Direct Serial4 → WCB2 Serial1 pathway
+?MAP,SERIAL,S4,W2S1           // Direct Serial4 → WCB2 Serial1 pathway
 ```
 
 **Multi-point distribution:**
 ```
-?SMS5,W1S3,W2S3,W3S3  // Broadcast Serial5 to Serial3 on all boards
-```
-
-**Isolated test equipment:**
-```
-?SMS2,S0              // Test port only visible on USB
+?MAP,SERIAL,S5,W1S3,W2S3,W3S3  // Broadcast Serial5 to Serial3 on all boards
 ```
 
 ---
 
 ## Raw Serial Mapping
 
-**New in v5.5:** Support for binary protocol devices that don't use text terminators.
+Support for binary protocol devices that don't use text terminators.
 
 ### What is Raw Mode?
 
@@ -385,35 +374,35 @@ Raw mode bypasses all text processing and forwards bytes immediately as received
 
 **Create raw mapping:**
 ```
-?SMSxR,outputs
+?MAP,SERIAL,Sx,R,dest
 ```
 
 **Remove raw mapping:**
 ```
-?SMRSx
+?MAP,SERIAL,CLEAR,Sx
 ```
 
 Where:
-- `x` = Input port number (1-5)
-- `R` = Raw mode flag (ONLY on input port, never on outputs)
-- `outputs` = Standard destination format (`Sy` or `WxSy`)
+- `Sx` = Input port (S1-S5)
+- `R` = Raw mode flag (appears after port, before destinations)
+- `dest` = Standard destination format (`Sy` or `WxSy`)
 
 ### Raw Mode Syntax
 
-**Important:** The `R` flag appears ONLY on the input port, never on destinations.
+**Important:** The `R` flag appears after the input port, before destinations. Never on destination ports.
 
 **Correct syntax:**
 ```
-?SMS3R,S5             // ✅ Correct
-?SMS3R,W1S5           // ✅ Correct
-?SMS2R,S4,W3S2        // ✅ Correct
+?MAP,SERIAL,S3,R,S5           // ✅ Correct
+?MAP,SERIAL,S3,R,W1S5         // ✅ Correct
+?MAP,SERIAL,S2,R,S4,W3S2      // ✅ Correct
 ```
 
 **Incorrect syntax:**
 ```
-?SMS3R,S5R            // ❌ Wrong - no R on destination
-?SMS3,S5R             // ❌ Wrong - R only on input
-?SMS3R,W1S5R          // ❌ Wrong - no R on destination
+?MAP,SERIAL,S3,S5,R           // ❌ Wrong - R must come before destinations
+?MAP,SERIAL,S3,S5R            // ❌ Wrong - R is a separate token
+?MAP,SERIAL,S3,R,W1S5R        // ❌ Wrong - no R on destination
 ```
 
 ### Raw Mode Behavior
@@ -438,6 +427,8 @@ Where:
 
 ### Example: MP3 Trigger Control
 
+> **💡 Tip:** If you're using a SparkFun MP3 Trigger, the native `?MP3` command handles all the setup automatically — port claiming, baud rate, volume, and audio commands — without needing to manually configure raw serial mapping. See [MP3 Trigger](MP3-Trigger) for details. Use raw serial mapping only if you need to bridge MP3 Trigger control over ESP-NOW from a separate device.
+
 The SparkFun MP3 Trigger is a perfect example of why raw mode is needed.
 
 **Problem:**
@@ -451,11 +442,11 @@ The SparkFun MP3 Trigger is a perfect example of why raw mode is needed.
 
 **Configuration:**
 ```
-WCB1: ?BAUDS5,9600            // Set Serial5 baud rate
-WCB1: ?SLSS5,MP3              // Label it
-WCB3: ?BAUDS2,9600            // Set Serial2 baud rate
-WCB3: ?SLSS2,Buttons          // Label it
-WCB3: ?SMS2R,W1S5             // Map Serial2 → WCB1 Serial5 (RAW mode)
+WCB1: ?BAUD,S5,9600
+WCB1: ?LABEL,S5,MP3
+WCB3: ?BAUD,S2,9600
+WCB3: ?LABEL,S2,Buttons
+WCB3: ?MAP,SERIAL,S2,R,W1S5      // Raw mode mapping
 ```
 
 **Operation:**
@@ -486,23 +477,23 @@ WCB3: ?SMS2R,W1S5             // Map Serial2 → WCB1 Serial5 (RAW mode)
 
 **Local raw forwarding:**
 ```
-?SMS3R,S5             // Serial3 raw → Serial5 (local)
+?MAP,SERIAL,S3,R,S5           // Serial3 raw → Serial5 (local)
 ```
 
 **Remote raw forwarding:**
 ```
-?SMS3R,W1S5           // Serial3 raw → WCB1 Serial5 (remote)
+?MAP,SERIAL,S3,R,W1S5         // Serial3 raw → WCB1 Serial5 (remote)
 ```
 
 **Multiple destinations:**
 ```
-?SMS2R,S4,W3S2        // Serial2 raw → Local Serial4 + Remote WCB3 Serial2
+?MAP,SERIAL,S2,R,S4,W3S2      // Serial2 raw → Local Serial4 + Remote WCB3 Serial2
 ```
 
 **Bidirectional setup:**
 ```
-WCB1: ?SMS5R,W3S2     // WCB1 Serial5 → WCB3 Serial2
-WCB3: ?SMS2R,W1S5     // WCB3 Serial2 → WCB1 Serial5
+WCB1: ?MAP,SERIAL,S5,R,W3S2   // WCB1 Serial5 → WCB3 Serial2
+WCB3: ?MAP,SERIAL,S2,R,W1S5   // WCB3 Serial2 → WCB1 Serial5
 ```
 
 ### Technical Details
@@ -537,7 +528,7 @@ WCB3: ?SMS2R,W1S5     // WCB3 Serial2 → WCB1 Serial5
 ### Viewing Raw Mappings
 
 ```
-?SMLIST
+?MAP,SERIAL,LIST
 ```
 
 **Output:**
@@ -545,7 +536,7 @@ WCB3: ?SMS2R,W1S5     // WCB3 Serial2 → WCB1 Serial5
 --------------- Serial Mappings ---------------
 Mapping 1: Serial3 (RAW) -> S5
 Mapping 2: Serial2 (RAW) -> W1S5
-Mapping 3: Serial4 -> S0, S1              (normal text mapping for comparison)
+Mapping 3: Serial4 -> S1              (normal text mapping for comparison)
 --------------- End Serial Mappings ---------------
 ```
 
@@ -555,7 +546,7 @@ The `(RAW)` indicator shows which mappings are in raw binary mode.
 
 | Feature | Normal Mapping | Raw Mapping |
 |---------|---------------|-------------|
-| **Command** | `?SMS3,S5` | `?SMS3R,S5` |
+| **Command** | `?MAP,SERIAL,S3,S5` | `?MAP,SERIAL,S3,R,S5` |
 | **Input** | Wait for `\r` or `\n` | Read immediately |
 | **Output** | Append `\r` | Write exact bytes |
 | **Processing** | String accumulation | Byte-by-byte |
@@ -567,7 +558,7 @@ The `(RAW)` indicator shows which mappings are in raw binary mode.
 ### Common Binary Devices
 
 **Devices that need raw mode:**
-- SparkFun MP3 Trigger (audio playback via binary commands)
+- SparkFun MP3 Trigger (audio playback via binary commands — or use native `?MP3` command instead)
 - MIDI devices (Musical Instrument Digital Interface)
 - DMX lighting controllers (theatrical lighting protocol)
 - Custom binary protocols
@@ -591,12 +582,11 @@ The `(RAW)` indicator shows which mappings are in raw binary mode.
 ```
 
 Where:
-- `x` = Serial port number (0-5, where 0=USB)
-- `message` = Data to send
+- `x` = Serial port number (1-5)
+- `message` = Data to send (no comma, no space between port number and message)
 
 **Examples:**
 ```
-;S0Debug message      // Send to USB Serial Monitor
 ;S1:PP100             // Send ":PP100" to Serial1
 ;S2#SD0               // Send "#SD0" to Serial2
 ;S4Test               // Send "Test" to Serial4
@@ -628,7 +618,7 @@ HP0                  // Broadcast "HP0"
 - Sent to all WCBs via ESP-NOW
 - Skips ports with broadcast OUTPUT disabled
 - Skips ports with active serial mappings
-- Skips ports reserved for Kyber or PWM
+- Skips ports reserved for Kyber or PWM or Maestros
 
 ---
 
@@ -653,6 +643,30 @@ Use the delimiter character `^` (default, configurable) to chain multiple comman
 
 ---
 
+### Timed Command Sequences
+
+**Format:**
+```
+;Tdelay,command
+```
+
+Where:
+- `delay` = milliseconds to wait before executing command
+- `command` = command to execute after delay (no comma between `;T` and delay)
+
+**Examples:**
+```
+;T500,;S1Hello                    // Wait 500ms then send "Hello" to Serial1
+;T1000,;S2Test^;T2000,;S3Go       // Wait 1s send to S2, wait 2s send to S3
+```
+
+**Notes:**
+- Timer commands are non-blocking — other commands continue processing
+- Used in chained sequences with the delimiter character
+- Maximum delay: 1,800,000ms (30 minutes)
+
+---
+
 ## Usage Examples
 
 ### Example 1: Basic Serial Communication
@@ -663,7 +677,7 @@ Use the delimiter character `^` (default, configurable) to chain multiple comman
 
 **Configuration:**
 ```
-?BAUDS1,9600
+?BAUD,S1,9600
 ```
 
 **Send command:**
@@ -683,12 +697,12 @@ Use the delimiter character `^` (default, configurable) to chain multiple comman
 
 **Configuration:**
 ```
-?SLSS3,Debug          // Label the port
-?SMS3,S0              // Map Serial3 → USB only
+?LABEL,S3,Debug
+?MAP,SERIAL,S3,S4             // Map Serial3 → Serial4
 ```
 
 **Result:**
-- Everything on Serial3 visible in USB Serial Monitor
+- Everything on Serial3 forwarded to Serial4
 - Serial3 not participating in broadcasts
 - Other ports operate normally
 
@@ -702,26 +716,19 @@ Use the delimiter character `^` (default, configurable) to chain multiple comman
 
 **Configuration:**
 ```
-WCB1: ?BAUDS5,9600
-WCB1: ?SLSS5,MP3
-WCB3: ?BAUDS2,9600
-WCB3: ?SLSS2,Buttons
-WCB3: ?SMS2R,W1S5    // Raw mode mapping
+WCB1: ?BAUD,S5,9600
+WCB1: ?LABEL,S5,MP3
+WCB3: ?BAUD,S2,9600
+WCB3: ?LABEL,S2,Marcduino
+WCB3: ?MAP,SERIAL,S2,R,W1S5      // Raw mode mapping
 ```
 
 **Trigger track 5:**
 ```
-Button device sends: 't' 0x05
+Marcduino device sends: 't' 0x05
 ```
 
 **Result:** MP3 Trigger plays track 5
-
-**Set volume to 20:**
-```
-Button device sends: 'v' 0x14
-```
-
-**Result:** Volume set to 20 (hex 0x14 = decimal 20)
 
 ---
 
@@ -733,7 +740,7 @@ Button device sends: 'v' 0x14
 
 **Configuration:**
 ```
-?SMS3,W2S4           // WCB1: Map Serial3 → WCB2 Serial4
+WCB1: ?MAP,SERIAL,S3,W2S4         // Map Serial3 → WCB2 Serial4
 ```
 
 **Send command from WCB1:**
@@ -756,7 +763,7 @@ Device on WCB1 Serial3 sends: "START"
 
 **Configuration:**
 ```
-WCB1: ?SMS5,W1S2,W2S2,W3S2
+WCB1: ?MAP,SERIAL,S5,W1S2,W2S2,W3S2
 ```
 
 **Send command:**
@@ -780,15 +787,15 @@ Device sends to WCB1 Serial5: "SYNC"
 
 **Configuration:**
 ```
-?SLSS4,TestEquipment
-?SBOS4OFF             // Disable receiving broadcasts
-?SBIS4OFF             // Disable triggering broadcasts
+?LABEL,S4,TestEquipment
+?BCAST,OUT,S4,OFF             // Disable receiving broadcasts
+?BCAST,IN,S4,OFF              // Disable triggering broadcasts
 ```
 
 **Alternative using mapping:**
 ```
-?SLSS4,TestEquipment
-?SMS4,S0              // Map to USB only (auto-disables broadcasts)
+?LABEL,S4,TestEquipment
+?MAP,SERIAL,S4,S5             // Map to S5 only (auto-disables broadcasts)
 ```
 
 ---
@@ -804,12 +811,12 @@ Device sends to WCB1 Serial5: "SYNC"
 
 **Configuration:**
 ```
-?BAUDS1,115200^?BAUDS2,115200^?BAUDS3,9600^?BAUDS4,57600^?BAUDS5,19200^?REBOOT
+?BAUD,S1,115200^?BAUD,S2,115200^?BAUD,S3,9600^?BAUD,S4,57600^?BAUD,S5,19200
 ```
 
 **Label them:**
 ```
-?SLSS1,Maestro^?SLSS2,Kyber^?SLSS3,Legacy^?SLSS4,Custom^?SLSS5,Sensors
+?LABEL,S1,Maestro^?LABEL,S2,Kyber^?LABEL,S3,Legacy^?LABEL,S4,Custom^?LABEL,S5,Sensors
 ```
 
 ---
@@ -823,8 +830,8 @@ Device sends to WCB1 Serial5: "SYNC"
 
 **Configuration:**
 ```
-WCB1: ?SMS3,W2S4     // Forward Serial3 → WCB2 Serial4
-WCB2: ?SMS4,W1S3     // Forward Serial4 → WCB1 Serial3
+WCB1: ?MAP,SERIAL,S3,W2S4     // Forward Serial3 → WCB2 Serial4
+WCB2: ?MAP,SERIAL,S4,W1S3     // Forward Serial4 → WCB1 Serial3
 ```
 
 **Result:** Device A and Device B can communicate through WCB network
@@ -865,7 +872,7 @@ WCB2: ?SMS4,W1S3     // Forward Serial4 → WCB1 Serial3
 | Serial4 | 14 | 27 | Software |
 | Serial5 | 13 | 26 | Software |
 
-**Version 3.1:**
+**Version 3.1/3.2:**
 
 | Port | TX Pin | RX Pin | Type |
 |------|--------|--------|------|
@@ -890,7 +897,6 @@ WCB2: ?SMS4,W1S3     // Forward Serial4 → WCB1 Serial3
 - ⚠️ More CPU intensive
 - ⚠️ Recommended max: 57600 baud
 - ⚠️ May be unreliable above 57600
-- ✅ Flexible pin assignment
 - ✅ Good for standard devices (9600-19200)
 - ✅ Works fine for raw mode at moderate speeds
 
@@ -910,17 +916,10 @@ WCB2: ?SMS4,W1S3     // Forward Serial4 → WCB1 Serial3
 ### Command Termination
 
 **Normal mode:**
-All serial commands are automatically terminated with carriage return (`\r`):
-```cpp
-writeSerialString(Serial1, "Test");
-// Actually sends: "Test\r"
-```
+All serial commands are automatically terminated with carriage return (`\r`).
 
 **Raw mode:**
-Bytes sent exactly as received, no terminator added:
-```cpp
-// Raw mode sends: exact bytes, nothing added
-```
+Bytes sent exactly as received, no terminator added.
 
 ### Buffer Management
 
@@ -928,7 +927,7 @@ Bytes sent exactly as received, no terminator added:
 - Separate buffer per serial port
 - Commands accumulated until `\r` or `\n`
 - Trimmed of whitespace before processing
-- Maximum command length: 200 characters
+- ESP-NOW transmitted commands limited to 200 characters per transmission
 
 **Receive processing (raw mode):**
 - No buffer accumulation
@@ -977,20 +976,20 @@ Bytes sent exactly as received, no terminator added:
 
 **For standard devices (Arduino, controllers):**
 ```
-?BAUDS1,9600
-?BAUDS2,9600
+?BAUD,S1,9600
+?BAUD,S2,9600
 ```
 
 **For high-speed devices (Maestro, Kyber):**
 ```
-?BAUDS1,115200     // Use hardware serial
-?BAUDS2,115200     // Use hardware serial
+?BAUD,S1,115200     // Use hardware serial
+?BAUD,S2,115200     // Use hardware serial
 ```
 
 **For binary devices:**
 ```
-?BAUDS3,9600       // MP3 Trigger typical
-?SMS3R,W1S5        // Use raw mode
+?BAUD,S3,9600              // MP3 Trigger typical
+?MAP,SERIAL,S3,R,W1S5      // Use raw mode
 ```
 
 **For custom applications:**
@@ -1005,25 +1004,20 @@ Bytes sent exactly as received, no terminator added:
 
 **Full participation (default):**
 ```
-?SBOS1ON    // Receives broadcasts
-?SBIS1ON    // Triggers broadcasts
+?BCAST,OUT,S1,ON    // Receives broadcasts
+?BCAST,IN,S1,ON     // Triggers broadcasts
 ```
 
 **Passive monitoring:**
 ```
-?SBOS2ON    // Receives broadcasts
-?SBIS2OFF   // Doesn't trigger broadcasts
+?BCAST,OUT,S2,ON    // Receives broadcasts
+?BCAST,IN,S2,OFF    // Doesn't trigger broadcasts
 ```
 
 **Complete isolation:**
 ```
-?SBOS3OFF   // Doesn't receive broadcasts
-?SBIS3OFF   // Doesn't trigger broadcasts
-```
-
-**Or use mapping for isolation:**
-```
-?SMS3,S0    // Isolated to USB only
+?BCAST,OUT,S3,OFF   // Doesn't receive broadcasts
+?BCAST,IN,S3,OFF    // Doesn't trigger broadcasts
 ```
 
 ---
@@ -1074,7 +1068,7 @@ Bytes sent exactly as received, no terminator added:
 
 **1. Test basic connectivity:**
 ```
-?CONFIG              // Verify settings
+?config              // Verify settings
 ;S1Test              // Test Serial1
 ;S2Test              // Test Serial2
 ```
@@ -1090,7 +1084,7 @@ Bytes sent exactly as received, no terminator added:
 
 **3. Test bidirectional:**
 - Send from device to WCB
-- Verify WCB receives (use `?DON` for debug)
+- Verify WCB receives (use `?DEBUG,ON` for debug)
 - Send from WCB to device
 - Verify device receives and responds
 
@@ -1101,12 +1095,12 @@ TestBroadcast       // No prefix = broadcast
 
 **5. Test mapping if used:**
 ```
-?SMLIST             // Verify mapping active
+?MAP,SERIAL,LIST    // Verify mapping active
 ```
 
 **6. Test raw mode if used:**
 ```
-?SMLIST             // Should show (RAW) indicator
+?MAP,SERIAL,LIST    // Should show (RAW) indicator
 ```
 
 ---
@@ -1118,11 +1112,11 @@ TestBroadcast       // No prefix = broadcast
 **Symptom:** Send command but device doesn't respond
 
 **Solutions:**
-- ✅ Verify baud rate matches device exactly: `?CONFIG`
+- ✅ Verify baud rate matches device exactly: `?config`
 - ✅ Check TX/RX connections (TX → RX, RX → TX)
 - ✅ Verify device is powered and running
 - ✅ Test with serial monitor connected directly to device
-- ✅ Enable debug mode: `?DON`
+- ✅ Enable debug mode: `?DEBUG,ON`
 - ✅ Try different serial port
 - ✅ Verify command syntax matches device expectations
 - ✅ Check if device needs raw mode (binary protocol)
@@ -1158,7 +1152,7 @@ TestBroadcast       // No prefix = broadcast
 - ✅ Test with device's own serial monitor tool
 - ✅ Verify command format (may need specific prefix/suffix)
 - ✅ Check for command length limits on device
-- ✅ Enable debug to see actual sent data: `?DON`
+- ✅ Enable debug to see actual sent data: `?DEBUG,ON`
 - ✅ Confirm carriage return (`\r`) is expected by device
 - ✅ Try raw mode if device uses binary protocol
 - ✅ Check if broadcast is interfering (disable if needed)
@@ -1171,10 +1165,10 @@ TestBroadcast       // No prefix = broadcast
 **Symptom:** Device responding to commands meant for other devices
 
 **Solutions:**
-- ✅ Disable broadcast output on that port: `?SBOSxOFF`
-- ✅ Or create dedicated mapping: `?SMSx,destination`
-- ✅ Check mapping status: `?SMLIST`
-- ✅ Verify broadcast settings: `?CONFIG`
+- ✅ Disable broadcast output on that port: `?BCAST,OUT,Sx,OFF`
+- ✅ Or create dedicated mapping: `?MAP,SERIAL,Sx,destination`
+- ✅ Check mapping status: `?MAP,SERIAL,LIST`
+- ✅ Verify broadcast settings: `?config`
 
 ---
 
@@ -1190,7 +1184,7 @@ TestBroadcast       // No prefix = broadcast
 - ✅ Consider moving critical devices to hardware serial
 - ✅ Verify software serial buffer size adequate
 - ✅ Reduce number of active software serial ports
-- ✅ Try disabling debug mode to reduce CPU load
+- ✅ Try disabling debug mode to reduce CPU load: `?DEBUG,OFF`
 
 ---
 
@@ -1202,9 +1196,9 @@ TestBroadcast       // No prefix = broadcast
 - ✅ Check if Kyber enabled (blocks Serial1 & Serial2)
 - ✅ Check if PWM configured on port (blocks that port)
 - ✅ View boot message for port assignments
-- ✅ Check serial mapping conflicts: `?SMLIST`
-- ✅ Clear conflicts: `?KYBER_CLEAR` or `?PCLEAR`
-- ✅ Reboot after clearing: `?REBOOT`
+- ✅ Check serial mapping conflicts: `?MAP,SERIAL,LIST`
+- ✅ Clear conflicts: `?KYBER,CLEAR` or `?MAP,PWM,CLEAR,ALL`
+- ✅ Reboot after clearing: `?reboot`
 - ✅ Remember priority: Kyber > PWM > Mapping > Normal Serial
 
 ---
@@ -1214,10 +1208,10 @@ TestBroadcast       // No prefix = broadcast
 **Symptom:** Device still receiving text terminators in raw mode
 
 **Solutions:**
-- ✅ Verify `R` suffix on INPUT port: `?SMS3R,S5` not `?SMS3,S5`
+- ✅ Verify `R` comes before destinations: `?MAP,SERIAL,S3,R,S5` not `?MAP,SERIAL,S3,S5`
 - ✅ Check there's NO `R` on output destination
-- ✅ Verify mapping with `?SMLIST` - should show "(RAW)"
-- ✅ Remove and recreate mapping if needed: `?SMRS3` then `?SMS3R,S5`
+- ✅ Verify mapping with `?MAP,SERIAL,LIST` - should show "(RAW)"
+- ✅ Remove and recreate mapping if needed: `?MAP,SERIAL,CLEAR,S3` then `?MAP,SERIAL,S3,R,S5`
 - ✅ Check both WCBs if using remote mapping
 
 ---
@@ -1229,22 +1223,10 @@ TestBroadcast       // No prefix = broadcast
 **Solutions:**
 - ✅ Check ESP-NOW statistics: `?STATS`
 - ✅ Verify using raw mode mapping, not normal mode
-- ✅ Disable debug output (adds overhead): `?DOFF`
+- ✅ Disable debug output (adds overhead): `?DEBUG,OFF`
 - ✅ Check for network congestion (multiple WCBs)
 - ✅ Verify ESP-NOW password matches on all boards
 - ✅ Check wireless signal strength
-
----
-
-### Self-Targeting Errors
-
-**Symptom:** ESP-NOW error 12393 when targeting same WCB
-
-**Solutions:**
-- ✅ This should be automatically handled (as of v5.5)
-- ✅ If still occurring, update to latest firmware
-- ✅ Verify mapping: `?SMLIST`
-- ✅ System automatically detects self-targeting and processes locally
 
 ---
 
@@ -1253,11 +1235,11 @@ TestBroadcast       // No prefix = broadcast
 **Symptom:** Data not reaching mapped destination
 
 **Solutions:**
-- ✅ Verify mapping active: `?SMLIST`
+- ✅ Verify mapping active: `?MAP,SERIAL,LIST`
 - ✅ Check destination WCB is powered and connected
-- ✅ Verify ESP-NOW password matches: `?CONFIG` on both WCBs
+- ✅ Verify ESP-NOW password matches: `?config` on both WCBs
 - ✅ Check baud rates on both ends
-- ✅ Enable debug: `?DON`
+- ✅ Enable debug: `?DEBUG,ON`
 - ✅ Test direct communication first: `;WxTest`
 - ✅ Verify no PWM or Kyber conflicts on destination port
 
@@ -1268,20 +1250,19 @@ TestBroadcast       // No prefix = broadcast
 **Symptom:** Port not receiving broadcasts or receiving unwanted broadcasts
 
 **Solutions:**
-- ✅ Check broadcast enabled: `?CONFIG`
-- ✅ Enable if needed: `?SBOSxON` (for receiving)
-- ✅ Disable if unwanted: `?SBOSxOFF`
-- ✅ Check for active mappings: `?SMLIST` (mappings disable broadcasts)
+- ✅ Check broadcast enabled: `?config`
+- ✅ Enable if needed: `?BCAST,OUT,Sx,ON` (for receiving)
+- ✅ Disable if unwanted: `?BCAST,OUT,Sx,OFF`
+- ✅ Check for active mappings: `?MAP,SERIAL,LIST` (mappings disable broadcasts)
 - ✅ Verify port not reserved for Kyber or PWM
-- ✅ Check broadcast input not blocked: `?SBISxON`
+- ✅ Check broadcast input not blocked: `?BCAST,IN,Sx,ON`
 
 ---
 
 ## Related Topics
 
 - **[Command Reference](Command-Reference)** - All serial commands
-- **[Broadcast Control](Broadcast-Control)** - Advanced broadcast management
-- **[Raw Serial Mapping Guide](Raw-Serial-Mapping-Guide)** - Complete raw mode guide
+- **[MP3 Trigger](MP3-Trigger)** - Native SparkFun MP3 Trigger integration
 - **[Kyber Support](Kyber-Support)** - Serial port reservation for Kyber
 - **[PWM Passthrough](PWM-Passthrough)** - PWM vs serial conflicts
 - **[Pin Maps](Pin-Maps)** - Physical pin assignments by hardware version

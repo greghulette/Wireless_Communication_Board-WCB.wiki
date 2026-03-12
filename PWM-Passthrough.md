@@ -101,11 +101,10 @@ PWM (Pulse Width Modulation) passthrough reads PWM signals on one board and outp
 | Command | Description | Example |
 |---------|-------------|---------|
 | `?PMSx,outputs...` | Map PWM input x to outputs | `?PMS5,S3,W2S3` |
-| `?PMRx` | Remove PWM mapping for input x | `?PMR5` |
+| `?PMRSx` | Remove PWM mapping for input x | `?PMRS5` |
 | `?PLIST` | List all active PWM mappings | `?PLIST` |
 | `?PCLEAR` | Clear all PWM mappings | `?PCLEAR` |
 | `?POx` | Manually set port x as PWM output | `?PO3` |
-| `?PXx` | Remove port x from PWM output | `?PX3` |
 
 ### Output Format
 
@@ -168,12 +167,11 @@ Where x = WCB number (1-9), y = serial port (1-5)
    - Local board: reboots in 3 seconds
    - Clean state with proper GPIO configuration
 
-**When you remove mapping (`?PMRx`):**
+**When you remove mapping (`?PMRSx`):**
 
 1. Local board detaches interrupts
 2. Clears local output configurations
-3. Sends `?PXx` to remote boards
-4. All boards reboot to return to normal serial mode
+3. All boards reboot to return to normal serial mode
 
 ### Runtime Operation
 
@@ -307,7 +305,7 @@ Serial5: Configured for PWM Input
 
 **Remove specific mapping:**
 ```
-?PMR5
+?PMRS5
 ```
 
 **Clear everything:**
@@ -593,7 +591,7 @@ Serial5: Configured for PWM Input     ← PWM OK
 - ✅ Verify all boards reboot after clearing
 - ✅ Check boot message shows normal serial config
 - ✅ If stuck, try `?WCB_ERASE` (factory reset)
-- ✅ Manually remove specific mapping: `?PMRx`
+- ✅ Manually remove specific mapping: `?PMRSx`
 
 ### Mapping Lost After Reboot
 
@@ -615,7 +613,7 @@ Serial5: Configured for PWM Input     ← PWM OK
 - ✅ Don't map PWM to Serial1/2 if Kyber configured
 - ✅ Review boot message for actual assignments
 - ✅ Use `?CONFIG` to verify Kyber settings
-- ✅ Clear conflicting PWM: `?PMRx` or `?PCLEAR`
+- ✅ Clear conflicting PWM: `?PMRSx` or `?PCLEAR`
 
 ### Erratic PWM Values
 

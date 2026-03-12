@@ -420,37 +420,7 @@ No reboot needed. The new delimiter works right away and is saved to NVS.
 
 ---
 
-## 6.11 Comments in Command Chains
 
-"You can add comments to command chains using `***` (three asterisks).
-
-**Syntax:** `***comment text`
-
-**Example:**
-```
-;M15^***wait for servo^;S5T01^***play sound^;M210
-```
-
-**What happens:**
-- Any command starting with `***` is ignored
-- Comments don't execute
-- Great for documentation in stored commands
-- Helps you remember what complex sequences do
-
-**When to use:**
-- Documenting stored commands
-- Marking timing points
-- Explaining complex sequences
-- Debugging (comment out parts of a sequence)
-
-**Example in Stored Command:**
-```
-?CSmove_sequence,***start sequence^;M15^***wait^;M210^***finish
-```
-
-Later when you recall this command, the `***` parts are skipped, but they help you understand what's happening."
-
----
 
 ## 6.12 Real-World Command Examples
 

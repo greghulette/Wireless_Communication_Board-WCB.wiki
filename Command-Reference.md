@@ -6,10 +6,33 @@ Complete reference for all WCB commands. Commands are organized into two categor
 
 ## Table of Contents
 - [Local Function Commands (?COMMANDS)](#local-function-commands)
+  - [Configuration & Status](#configuration--status)
+  - [Debug & Monitoring](#debug--monitoring)
+  - [Board Identity](#board-identity)
+  - [Network Configuration](#network-configuration)
+  - [Serial Port Configuration](#serial-port-configuration)
+  - [Serial Port Mapping](#serial-port-mapping)
+  - [PWM Passthrough](#pwm-passthrough)
+  - [Stored Command Sequences](#stored-command-sequences)
+  - [Kyber Integration](#kyber-integration)
+  - [Maestro Support](#maestro-support)
+  - [MP3 Trigger](#mp3-trigger)
+  - [ETM — Ensured Transmission Mode](#etm--ensured-transmission-mode)
+  - [System Characters](#system-characters)
+  - [Checksum Verification](#chk--checksum-verification)
 - [Command Character Commands (;COMMANDS)](#command-character-commands)
+  - [Serial Communication](#serial-communication)
+  - [WCB-to-WCB Communication](#wcb-to-wcb-communication)
+  - [Stored Command Recall](#stored-command-recall)
+  - [Timer Commands](#timer-commands)
+  - [Maestro Control](#maestro-control)
+  - [MP3 Audio Commands](#mp3-audio-commands)
 - [Quick Reference](#quick-reference)
 - [Common Combinations](#common-combinations)
 - [Command Syntax Rules](#command-syntax-rules)
+- [Legacy Commands](#legacy-commands)
+
+> 💡 Looking for a specific command? Use your browser's **Find** (Ctrl+F / Cmd+F) to search this page.
 
 ---
 
@@ -23,214 +46,220 @@ These commands configure the WCB itself. They start with `?` (configurable).
 |---------|-------------|---------|
 | `?CONFIG` | Display all current settings | `?CONFIG` |
 | `?REBOOT` | Reboot the WCB | `?REBOOT` |
-| `?WCB_ERASE` | Factory reset - erase all settings | `?WCB_ERASE` |
-| `?BACKUP` | Display Backup | `?BACKUP`|
+| `?ERASE,NVS` | Factory reset - erase all settings | `?ERASE,NVS` |
+| `?BACKUP` | Display backup/restore command string | `?BACKUP` |
+| `??` | Show help menu | `??` |
+| `?COMMAND?` | Show detailed help for a specific command | `?BAUD?` |
 
 ### Debug & Monitoring
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?DON` | Enable debug mode | `?DON` |
-| `?DOFF` | Disable debug mode | `?DOFF` |
-| `?DKON` | Enable Kyber Maestro debug mode | `?DKON` |
-| `?DKOFF` | Disable Kyber Maestro debug mode | `?DKOFF` |
-| `?STATS` | Show ESP-NOW Transmission Statistics | `?STATS`|
+| `?DEBUG,ON` | Enable debug output | `?DEBUG,ON` |
+| `?DEBUG,OFF` | Disable debug output | `?DEBUG,OFF` |
+| `?DEBUG,ETM,ON` | Enable ETM packet debug | `?DEBUG,ETM,ON` |
+| `?DEBUG,ETM,OFF` | Disable ETM packet debug | `?DEBUG,ETM,OFF` |
+| `?DEBUG,PWM,ON` | Enable PWM passthrough debug | `?DEBUG,PWM,ON` |
+| `?DEBUG,PWM,OFF` | Disable PWM passthrough debug | `?DEBUG,PWM,OFF` |
+| `?DEBUG,KYBER,ON` | Enable Kyber serial debug | `?DEBUG,KYBER,ON` |
+| `?DEBUG,KYBER,OFF` | Disable Kyber serial debug | `?DEBUG,KYBER,OFF` |
+| `?STATS` | Show ESP-NOW transmission statistics when ETM enabled | `?STATS` |
+| `?STATS,RESET` | Reset all statistics counters | `?STATS,RESET` |
 
-### ESP-NOW Statistics
-Displays ESP-NOW transmission success/failure statistics since last reboot.
 
-**Syntax:** `?STATS` or `?stats`
-
-**Output:**
-- Total send attempts
-- Successful sends
-- Failed sends  
-- Success rate (%)
-- Failure rate (%)
-
-**Example:**
-  ```
-  --- ESP-NOW Unicast Statistics (Since Last Reboot) ---
-Command Messages Sent:
-  Attempts: 1, Success: 1, Failed: 0
-  Success Rate: 100.00%
-  Delivered: 0 (Delivery Rate: 0.00%) [Unicast only]
---- End of ESP-NOW Statistics ---
-   ```
-
-**Note:** Statistics are not stored in NVS and reset on reboot.
 
 ### Board Identity
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?WCBx` | Set WCB number (1-8) | `?WCB2` |
-| `?WCBQx` | Set total WCBs in system | `?WCBQ3` |
-| `?HWx` | Set hardware version | `?HW24` |
+| `?WCB,x` | Set WCB number (1-9) | `?WCB,2` |
+| `?WCBQ,x` | Set total WCBs in system (1-9) | `?WCBQ,3` |
+| `?HW,x` | Set hardware version | `?HW,24` |
 
-**Valid HW Versions:** `1` (v1.0), `21` (v2.1), `23` (v2.3), `24` (v2.4), `32` (v3.2)
+**Valid HW Versions:** `1` (v1.0), `21` (v2.1), `23` (v2.3), `24` (v2.4), `31` (v3.1), `32` (v3.2)
 
 ### Network Configuration
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?EPASSxxxx` | Set ESP-NOW password | `?EPASSsecure123` |
-| `?M2xx` | Set 2nd MAC octet (hex) | `?M222` |
-| `?M3xx` | Set 3rd MAC octet (hex) | `?M333` |
+| `?EPASS,password` | Set ESP-NOW password | `?EPASS,secure123` |
+| `?MAC,2,xx` | Set 2nd MAC octet (hex) | `?MAC,2,22` |
+| `?MAC,3,xx` | Set 3rd MAC octet (hex) | `?MAC,3,33` |
 
-> **⚠️ Important:** All WCBs in the same network must have matching EPASS, M2, and M3 values!
+> **⚠️ Important:** All WCBs in the same network must have matching EPASS, MAC,2, and MAC,3 values!
+
+> 💡 Not sure what a MAC address or octet is? See [ESP-NOW Communication → MAC Address System](ESP-NOW-Communication#mac-address-system) for a full explanation.
 
 ### Serial Port Configuration
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?BAUDSx,yyyyy` | Set baud rate for Serial x | `?BAUDS1,115200` |
-| `?SBOSxON` / `?SBOSxOFF` | Enable/Disable broadcast OUTPUT for Serial x | `?SBOS3ON` |
-| `?SBISxON` / `?SBISxOFF` | Enable/Disable broadcast INPUT from Serial x | `?SBIS3OFF` |
-| `?SLSx,label` | Set label for Serial x | `?SLSS3,Stealth` |
-| `?SLCSx` | Clear label for Serial x | `?SLCS3` |
+| `?BAUD,Sx,rate` | Set baud rate for Serial x | `?BAUD,S1,115200` |
+| `?BCAST,OUT,Sx,ON/OFF` | Enable/disable broadcast output to Serial x | `?BCAST,OUT,S3,OFF` |
+| `?BCAST,IN,Sx,ON/OFF` | Enable/disable broadcast input from Serial x | `?BCAST,IN,S3,OFF` |
+| `?BCAST,RESET` | Reset all broadcast settings to defaults | `?BCAST,RESET` |
+| `?LABEL,Sx,text` | Set label for Serial x | `?LABEL,S3,Stealth` |
+| `?LABEL,CLEAR,Sx` | Clear label for Serial x | `?LABEL,CLEAR,S3` |
+| `?LABEL,CLEAR,ALL` | Clear all port labels | `?LABEL,CLEAR,ALL` |
+
+> 💡 For a full explanation of how broadcast messaging works, see [Broadcast Communication](Broadcast-Communication).
 
 **Broadcast Control:**
-- **Output (SBOS):** Controls whether Serial port sends broadcasts to other ports
-- **Input (SBIS):** Controls whether Serial port's received data triggers broadcasts
-- When both are enabled (default), port fully participates in broadcast system
+- **Output (BCAST,OUT):** Controls whether a port receives broadcast data from other ports
+- **Input (BCAST,IN):** Controls whether a port's received data triggers broadcasts to others
+- When both are enabled (default), port fully participates in the broadcast system
 - Disable output to prevent a port from receiving broadcast data
 - Disable input to prevent a port's data from being broadcast to others
 
 **Valid Baud Rates:** 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
 
-**Example Label from boot message:**
+**Example label from boot message:**
 ```
 Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (Stealth)
 ```
 
 **Examples:**
 ```
-?BAUDS1,115200         // Set Serial1 to 115200 baud
-?SBOS3ON               // Enable Serial3 broadcast output
-?SBIS3OFF              // Disable Serial3 broadcast input (block from triggering broadcasts)
-?SLSS3,Stealth         // Label Serial3 as "Stealth"
-?SLCS3                // Clear Serial3 label
+?BAUD,S1,115200            // Set Serial1 to 115200 baud
+?BCAST,OUT,S3,ON           // Enable Serial3 broadcast output
+?BCAST,IN,S3,OFF           // Disable Serial3 broadcast input
+?BCAST,RESET               // Reset all broadcast settings to defaults
+?LABEL,S3,Stealth          // Label Serial3 as "Stealth"
+?LABEL,CLEAR,S3            // Clear Serial3 label
+?LABEL,CLEAR,ALL           // Clear all labels
 ```
 
-### Serial Port Monitoring & Mapping
+### Serial Port Mapping
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?SMSx,outputs` | Map Serial x input to specific outputs | `?SMS3,S1,W2S4` |
-| `?SMSxR,outputs` | Map Serial x input in RAW mode | `?SMS3R,W1S5` |
-| `?SMRSx` | Remove monitoring mapping for Serial x | `?SMRS3` |
-| `?SMLIST` | List all serial monitoring mappings | `?SMLIST` |
-| `?SMCLEAR` | Clear all monitoring mappings | `?SMCLEAR` |
+| `?MAP,SERIAL,Sx,dest` | Map Serial x input to specific outputs (string mode) | `?MAP,SERIAL,S3,S1,W2S4` |
+| `?MAP,SERIAL,Sx,R,dest` | Map Serial x input in raw/binary mode | `?MAP,SERIAL,S3,R,W1S5` |
+| `?MAP,SERIAL,LIST` | List all serial mappings | `?MAP,SERIAL,LIST` |
+| `?MAP,SERIAL,CLEAR,Sx` | Remove mapping for Serial x | `?MAP,SERIAL,CLEAR,S3` |
+| `?MAP,SERIAL,CLEAR,ALL` | Remove all serial mappings | `?MAP,SERIAL,CLEAR,ALL` |
+| `?MAP,CLEAR,ALL` | Remove ALL serial and PWM mappings | `?MAP,CLEAR,ALL` |
 
-**Serial Mapping Format:**
-- `Sx` - Local serial port (0=USB, 1-5=Serial ports)
-- `WxSy` - Remote WCB x, Serial y
+**Destination Format:**
+- `Sx` — Local serial port (0=USB, 1-5=Serial ports)
+- `WxSy` — Remote WCB x, Serial y
 
 **Behavior:**
-- When a serial mapping is active, it REPLACES normal broadcast behavior
+- When a serial mapping is active, it REPLACES normal broadcast behavior for that port
 - Input blocking is automatically enabled for mapped ports
 - Data from mapped port ONLY goes to specified destinations
 - Other ports continue normal broadcast operation
 
 **Examples:**
 ```
-?SMS3,S0,S1             // Serial3 → Local USB + Serial1 only
-?SMS3,S0,W2S4           // Serial3 → Local USB + WCB2 Serial4
-?SMS4,W1S1,W2S1,W3S1    // Serial4 → Broadcast to Serial1 on WCB1,2,3
-?SMLIST                 // Show all mappings
-?SMRS3                  // Remove Serial3 mapping, restore normal broadcast
+?MAP,SERIAL,S3,S0,S1             // Serial3 → Local USB + Serial1 only
+?MAP,SERIAL,S3,S0,W2S4           // Serial3 → Local USB + WCB2 Serial4
+?MAP,SERIAL,S4,W1S1,W2S1,W3S1   // Serial4 → Serial1 on WCB1, WCB2, WCB3
+?MAP,SERIAL,LIST                 // Show all mappings
+?MAP,SERIAL,CLEAR,S3             // Remove Serial3 mapping
 ```
 
-**Raw Mode Format:**
-- Add `R` suffix to input port: `SxR` = Read raw bytes (no string processing)
-
 **Raw Mode Behavior:**
-- **Input with R:** Reads bytes immediately (no terminator waiting)
-- **All Outputs:** Write exact bytes received (no `\r` appended)
+- Reads bytes immediately with no terminator waiting
+- Writes exact bytes received with no `\r` appended
 - Automatically disables broadcast input/output on mapped ports
 - Uses dedicated FreeRTOS task for low-latency forwarding (<10ms)
 - Bypasses normal string processing completely
 
 **Examples:**
 ```
-?SMS3R,S5               // Serial3 raw → Serial5 (local)
-?SMS3R,W1S5             // Serial3 raw → WCB1 Serial5 (remote)
-?SMS2R,W3S2             // Serial2 raw → WCB3 Serial2
-?SMS3R,S1,W2S4          // Serial3 raw → Serial1 + WCB2 Serial4 (both get raw)
-?SMLIST                 // Show all mappings with raw indicator
-?SMRS3                  // Remove Serial3 mapping
+?MAP,SERIAL,S3,R,S5              // Serial3 raw → Serial5 (local)
+?MAP,SERIAL,S3,R,W1S5            // Serial3 raw → WCB1 Serial5 (remote)
+?MAP,SERIAL,S3,R,S1,W2S4        // Serial3 raw → Serial1 + WCB2 Serial4
 ```
 
 **Comparison: Normal vs Raw Mapping:**
 
 | Mapping Type | Command | Input Processing | Output Processing |
 |--------------|---------|------------------|-------------------|
-| Normal | `?SMS3,S5` | Wait for `\r` or `\n` | Append `\r` to output |
-| Raw | `?SMS3R,S5` | Read immediately | Write exact bytes (no `\r`) |
-
-### Stored Commands
-
-| Command | Description | Example |
-|---------|-------------|---------|
-| `?CSkey,value` | Store command with key | `?CSwave,;M11` |
-| `?CEkey` | Erase stored command | `?CEwave` |
-| `?CCLEAR` | Clear all stored commands | `?CCLEAR` |
+| Normal | `?MAP,SERIAL,S3,S5` | Wait for `\r` or `\n` | Append `\r` to output |
+| Raw | `?MAP,SERIAL,S3,R,S5` | Read immediately | Write exact bytes (no `\r`) |
 
 ### PWM Passthrough
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?PMSx,outputs` | Map PWM input to outputs | `?PMS5,S3,W2S3` |
-| `?PMRx` | Remove PWM mapping | `?PMR5` |
-| `?PLIST` | List all PWM mappings | `?PLIST` |
-| `?PCLEAR` | Clear all PWM mappings | `?PCLEAR` |
-| `?POx` | Manually set port as PWM output | `?PO3` |
-| `?PXx` | Remove port from PWM output | `?PX3` |
+| `?MAP,PWM,Sx,dest` | Map PWM input port x to outputs | `?MAP,PWM,S5,S3,W2S3` |
+| `?MAP,PWM,OUT,Sx` | Designate port x as PWM output only | `?MAP,PWM,OUT,S3` |
+| `?MAP,PWM,LIST` | List all PWM mappings | `?MAP,PWM,LIST` |
+| `?MAP,PWM,CLEAR,Sx` | Remove PWM mapping for port x | `?MAP,PWM,CLEAR,S5` |
+| `?MAP,PWM,CLEAR,ALL` | Remove all PWM mappings | `?MAP,PWM,CLEAR,ALL` |
+
+**Examples:**
+```
+?MAP,PWM,S5,S3               // Map PWM Serial5 → Serial3
+?MAP,PWM,S5,S3,W2S3          // Local + remote output
+?MAP,PWM,OUT,S3              // Designate Serial3 as PWM output only
+?MAP,PWM,LIST                // View mappings
+?MAP,PWM,CLEAR,S5            // Remove mapping
+```
+
+### Stored Command Sequences
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?SEQ,SAVE,key,value` | Save a named command sequence | `?SEQ,SAVE,wave,;M11` |
+| `?SEQ,LIST` | List all saved sequences and contents | `?SEQ,LIST` |
+| `?SEQ,CLEAR,key` | Delete a stored sequence by name | `?SEQ,CLEAR,wave` |
+| `?SEQ,CLEAR,ALL` | Delete all stored sequences | `?SEQ,CLEAR,ALL` |
+
+**Examples:**
+```
+?SEQ,SAVE,wave,;M11                        // Simple stored command
+?SEQ,SAVE,seq,;M11^;T2000^;S1:PS1         // With timer
+?SEQ,SAVE,test,;S1:PS1^***Frame1^;S1:PS2  // With comment
+?SEQ,LIST                                  // Show all stored sequences
+?SEQ,CLEAR,wave                            // Delete "wave"
+?SEQ,CLEAR,ALL                             // Delete everything
+```
 
 ### Kyber Integration
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?KYBER_LOCAL,Sx,Mx:WxSy:baud,...` | Configure Kyber Local mode with port and Maestro targets | `?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200` |
-| `?KYBER_REMOTE` | Enable raw Pololu packet forwarding (Maestro ID 1 or 2 only) | `?KYBER_REMOTE` |
-| `?KYBER_LIST` | Display current Kyber config and generate copy-paste setup commands | `?KYBER_LIST` |
-| `?KYBER_CLEAR` | Clear all Kyber settings and restore affected ports | `?KYBER_CLEAR` |
+| `?KYBER,LOCAL,Sx,Mx:WxSy:baud,...` | Configure Kyber Local with port and Maestro targets | `?KYBER,LOCAL,S2,M1:W2S1:115200` |
+| `?KYBER,REMOTE` | Enable raw Pololu packet forwarding | `?KYBER,REMOTE` |
+| `?KYBER,LIST` | Display Kyber config and copy-paste setup commands | `?KYBER,LIST` |
+| `?KYBER,CLEAR` | Clear all Kyber settings and restore affected ports | `?KYBER,CLEAR` |
 
-**KYBER_LOCAL Parameters:**
+**KYBER,LOCAL Parameters:**
 - `Sx` = Serial port Kyber's Maestro output is connected to
 - `Mx:WxSy:baud` = Maestro ID, target WCB, target serial port, baud rate
-- Multiple Maestros defined with commas: `M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600`
+- Multiple Maestros defined with commas: `M1:W2S1:115200,M2:W2S2:115200`
 
-**What KYBER_LOCAL does automatically:**
+**What KYBER,LOCAL does automatically:**
 - Sets Kyber port to 115200 baud, disables broadcast
-- Sets each Maestro port to specified baud, disables broadcast
+- Sets each Maestro port, if configured localy, to specified baud, disables broadcast
 - Prints copy-paste setup commands for all other WCBs
-- Reboots
 
-**KYBER_REMOTE notes:**
+
+**KYBER,REMOTE notes:**
 - Only needed on WCBs hosting Maestro ID 1 or 2
-- Maestros with ID 3+ are controlled via `?M` commands only — no `?KYBER_REMOTE` needed
-- Typically applied automatically from `?KYBER_LIST` generated commands
+- Maestros with ID 3+ are controlled via `;M` commands only — no `?KYBER,REMOTE` needed
 
 **Examples:**
 ```
-?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
-?KYBER_REMOTE
-?KYBER_LIST
-?KYBER_CLEAR
+?KYBER,LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
+?KYBER,REMOTE
+?KYBER,LIST
+?KYBER,CLEAR
 ```
 
 ### Maestro Support
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?MAESTRO,Mx:WxSy:baud,...` | Configure Maestro routing table | `?MAESTRO,M1:W2S1:115200,M2:W3S1:57600` |
-| `?MAESTRO_LIST` | Display current Maestro configuration | `?MAESTRO_LIST` |
-| `?MAESTRO_CLEAR,Mx` | Remove a single Maestro by ID | `?MAESTRO_CLEAR,M1` |
-| `?MAESTRO_DEFAULT` | Clear all Maestro configuration | `?MAESTRO_DEFAULT` |
-| `?MAESTRO_ENABLE` | Set Serial1 to 57600 for quick Maestro testing | `?MAESTRO_ENABLE` |
-| `?MAESTRO_DISABLE` | Restore Serial1 baud rate | `?MAESTRO_DISABLE` |
+| `?MAESTRO,Sx,Mx:WxSy:baud,...` | Configure Maestro routing table | `?MAESTRO,LOCAL,S1,M1:W2S1:115200` |
+| `?MAESTRO,LIST` | Display current Maestro configuration | `?MAESTRO,LIST` |
+| `?MAESTRO,CLEAR,Mx` | Remove a single Maestro by ID | `?MAESTRO,CLEAR,M1` |
+| `?MAESTRO,CLEAR,ALL` | Clear all Maestro configuration | `?MAESTRO,CLEAR,ALL` |
+| `?MAESTRO,ENABLE` | Set Serial1 to 57600 for quick Maestro testing | `?MAESTRO,ENABLE` |
+| `?MAESTRO,DISABLE` | Restore Serial1 baud rate | `?MAESTRO,DISABLE` |
 
 **MAESTRO Parameters:**
 - `Mx` = Maestro ID (1-9)
@@ -242,25 +271,108 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 - Disables broadcast input and output on all Maestro ports
 - Saves configuration to NVS
 
-**Important:** Run `?MAESTRO` on **every WCB** in the system so all boards know the full routing table.
+**Important:** Run `?MAESTRO,...` on **every WCB** in the system so all boards know the full routing table.
 
 **Examples:**
 ```
-?MAESTRO,M1:W2S1:115200                           // Single Maestro
-?MAESTRO,M1:W2S1:115200,M2:W2S2:115200            // Two Maestros, same WCB
-?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600  // Three Maestros, two WCBs
-?MAESTRO_LIST                                     // Show current config
-?MAESTRO_CLEAR,M2                                 // Remove Maestro 2
-?MAESTRO_DEFAULT                                  // Clear all
+?MAESTRO,S1,M1:W2S1:115200                           // Single Maestro
+?MAESTRO,S1,M1:W2S1:115200,M2:W2S2:115200            // Two Maestros, same WCB
+?MAESTRO,S1,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600  // Three Maestros
+?MAESTRO,LIST                                               // Show current config
+?MAESTRO,CLEAR,M2                                            // Remove Maestro 2
+?MAESTRO,CLEAR,ALL                                          // Clear all
 ```
 
-### Command Character Customization
+### ETM — Ensured Transmission Mode
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?LFx` | Set Local Function character | `?LF!` |
-| `?CCx` | Set Command Character | `?CC:` |
-| `?Dx` | Set delimiter character | `?D&` |
+| `?ETM,ON` | Enable ETM | `?ETM,ON` |
+| `?ETM,OFF` | Disable ETM | `?ETM,OFF` |
+| `?ETM,TIMEOUT,ms` | ACK wait time before retry (default: 500ms) | `?ETM,TIMEOUT,300` |
+| `?ETM,HB,sec` | Heartbeat interval in seconds (default: 10) | `?ETM,HB,10` |
+| `?ETM,MISS,count` | Missed heartbeats before board marked offline (default: 3) | `?ETM,MISS,3` |
+| `?ETM,BOOT,sec` | Random boot heartbeat window in seconds (default: 2) | `?ETM,BOOT,2` |
+| `?ETM,COUNT,n` | Characterization message count per phase (10-200, default: 20) | `?ETM,COUNT,50` |
+| `?ETM,DELAY,ms` | Characterization inter-message delay (default: 100ms) | `?ETM,DELAY,50` |
+| `?ETM,CHKSM,ON` | Enable CRC32 checksum on ETM packets (default: OFF) | `?ETM,CHKSM,ON` |
+| `?ETM,CHKSM,OFF` | Disable CRC32 checksum verification | `?ETM,CHKSM,OFF` |
+| `?ETM,CHAR` | Run network characterization test | `?ETM,CHAR` |
+
+> **⚠️ Note:** ETM must be enabled (`?ETM,ON`) before running `?ETM,CHAR`. All boards in the network must have matching ETM on/off settings.
+
+> **⚠️ Note:** `?ETM,CHKSM` must match across all boards — a board with CHKSM ON will reject all packets from a board with CHKSM OFF. Enabling checksum reduces maximum command length from 200 to 188 characters.
+
+> **ℹ️ Note:** ETM debug is automatically disabled during `?ETM,CHAR` for accurate timing measurements and restored when the test completes.
+
+**Examples:**
+```
+?ETM,ON                    // Enable ETM
+?ETM,TIMEOUT,300           // Set ACK timeout to 300ms
+?ETM,HB,15                 // Heartbeat every 15 seconds
+?ETM,MISS,5                // Mark offline after 5 missed heartbeats
+?ETM,COUNT,50              // 50 messages per characterization phase
+?ETM,CHAR                  // Run characterization test
+?ETM,OFF                   // Disable ETM
+?ETM,CHKSM,ON              // Enable packet checksum verification
+```
+
+### System Characters
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?FUNCCHAR,x` | Set local function identifier (default: `?`) | `?FUNCCHAR,!` |
+| `?CMDCHAR,x` | Set command character prefix (default: `;`) | `?CMDCHAR,:` |
+| `?DELIM,x` | Set delimiter character (default: `^`) | `?DELIM,&` |
+
+### MP3 Trigger
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?MP3,S<port>:<baud>:V<vol>` | Configure MP3 Trigger — port, baud rate, and default volume (required) | `?MP3,S2:9600:V0` |
+| `?MP3,ONERR,key` | Set stored command to run on MP3 error (`E` response) | `?MP3,ONERR,errseq` |
+| `?MP3,LIST` | Display current MP3 Trigger configuration | `?MP3,LIST` |
+| `?MP3,CLEAR` | Remove MP3 Trigger configuration and restore port | `?MP3,CLEAR` |
+
+**Parameters:**
+- `<port>` = Serial port (1-5) the MP3 Trigger is connected to
+- `<baud>` = 9600 or 38400 (38400 requires hardware serial — S1 or S2)
+- `<vol>` = Default volume: 0 = loudest, 64 = inaudible ceiling
+
+> **⚠️ Note:** The MP3 port is reserved exclusively — it will not participate in broadcast or normal serial processing.
+
+> **📝 Note:** Volume is sent before every PLAY/PLAYFS command. If the MP3 Trigger reboots mid-session, volume is automatically re-applied on the next play.
+
+**Examples:**
+```
+?MP3,S2:9600:V0           // MP3 Trigger on Serial2, 9600 baud, full volume
+?MP3,S1:38400:V20         // MP3 Trigger on Serial1, 38400 baud, volume at 20
+?MP3,ONERR,errhandler     // Run stored command 'errhandler' on error
+?MP3,LIST                 // Show current config
+?MP3,CLEAR                // Remove MP3 configuration
+```
+
+---
+
+### ?CHK — Checksum Verification
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?CHK[checksum]` | Validate command integrity via CRC32 | `?CHK1A2B3C4D` |
+
+Validates the integrity of a command using a CRC32 checksum. Calculates the checksum of all commands before `?CHK` and compares with the provided value. If the checksum fails, remaining commands in the chain are discarded.
+
+**Parameters:**
+- `[checksum]` — 8-character hexadecimal CRC32 value (case-insensitive)
+
+**Usage Notes:**
+- Automatically included in `?BACKUP` output
+- Can be added to any command chain for integrity verification
+- Commands after `?CHK` only execute if checksum passes
+
+**See Also:**
+- [Checksum Verification Guide](Checksum) — Detailed usage and calculation methods
+- `?BACKUP` — Generate configuration with checksums
 
 ---
 
@@ -277,9 +389,8 @@ These commands execute actions and transfer data. They start with `;` (configura
 
 **Examples:**
 ```
-;S1Hello          → Send "Hello" to Serial1
-;S4:PS1           → Send ":PS1" to Serial4
-Test123           → Broadcast "Test123" to all ports
+;W2;S1Test          → Send "Test" to WCB2's Serial1
+;W3;S4:PP100        → Send ":PP100" to WCB3's Serial4
 ```
 
 ### WCB-to-WCB Communication
@@ -291,27 +402,27 @@ Test123           → Broadcast "Test123" to all ports
 
 **Examples:**
 ```
-;W2;S1Test        → Send "Test" to WCB2's Serial1
-;W3;S4:PP100      → Send ":PP100" to WCB3's Serial4
+;W2;S1Test           → Send "Test" to WCB2's Serial1
+;W3;S4:PP100         → Send ":PP100" to WCB3's Serial4
 ```
 
 ### Stored Command Recall
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `;Ckey` | Recall stored command | `;Cwave` |
-
+| `;SEQkey` | Recall stored command | `;SEQwave` |
+| `;Ckey` | Legacy Recall stored command | `;Cwave` |
 ### Timer Commands
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `;Tdelay,cmd` | Execute after delay (ms) | `;T5000,;S1Test` |
+| `;Tdelay,cmd` | Execute after delay (ms) | `;T5000,;S1,Test` |
 | `?STOP` | Stop running timer sequence | `?STOP` |
 
 **Examples:**
 ```
-;T2000,;S1Hello              → Wait 2 sec, send "Hello"
-;S1:PS1^;T1000^;S1:PS2       → Send :PS1, wait 1 sec, send :PS2
+;T2000,;S1,Hello              → Wait 2 sec, send "Hello"
+;S1,:PS1^;T1000^;S1,:PS2      → Send :PS1, wait 1 sec, send :PS2
 ```
 
 See **[Timer Commands](Timer-Commands)** for detailed information.
@@ -329,31 +440,65 @@ See **[Timer Commands](Timer-Commands)** for detailed information.
 
 **Examples:**
 ```
-;M11              → Maestro 1, sequence 1
-;M05              → All Maestros, sequence 5
-;M91              → Local Maestro only, sequence 1
+;M11             → Maestro 1, sequence 1
+;M05             → All Maestros, sequence 5
+;M91             → Local Maestro only, sequence 1
 ```
 
-## ?CHK - Checksum Verification
+---
+
+### MP3 Audio Commands
+
+Control a connected SparkFun MP3 Trigger. Requires `?MP3` configuration first.
+
+**Format:** `;A,COMMAND[,args][,ONFIN,key]`
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?CHK[checksum]` | Validates the integrity of a command chain using CRC32 checksum. | `?D%^?LF?^?CC;^?CHK1A2B3C4D` |
+| `;A,PLAY,n` | Play track n by file name order | `;A,PLAY,5` |
+| `;A,PLAY,n,ONFIN,key` | Play track n, run stored command on finish (explicit) | `;A,PLAY,5,ONFIN,done` |
+| `;A,PLAY,n,key` | Play track n, run stored command on finish (implicit) | `;A,PLAY,5,done` |
+| `;A,PLAYFS,n` | Play track n by SD card file system order | `;A,PLAYFS,3` |
+| `;A,PLAYFS,n,ONFIN,key` | Play by FS order with finish callback | `;A,PLAYFS,3,ONFIN,done` |
+| `;A,PLAYFS,n,key` | Play by FS order with finish callback (implicit) | `;A,PLAYFS,3,done` |
+| `;A,STOP` | Stop current playback | `;A,STOP` |
+| `;A,NEXT` | Skip to next track | `;A,NEXT` |
+| `;A,PREV` | Go to previous track | `;A,PREV` |
+| `;A,VOLUP` | Increase volume (step = 5) | `;A,VOLUP` |
+| `;A,VOLDN` | Decrease volume (step = 5) | `;A,VOLDN` |
+| `;A,VOL,n` | Set volume to specific level | `;A,VOL,25` |
 
-**Description:**  
-Validates the integrity of a command chain using CRC32 checksum. Calculates checksum of all commands before `?CHK` and compares with provided value. If checksum fails, remaining commands in chain are discarded.
+**Volume Range:**
+- `0` = Maximum volume (loudest)
+- `64` = Inaudible ceiling (do not exceed)
+- VOLUP decreases the value (louder), floor = 0
+- VOLDN increases the value (quieter), ceiling = 64
 
-**Parameters:**
-- `[checksum]` - 8-character hexadecimal CRC32 value (case-insensitive)
+**Finish Callbacks (ONFIN):**
+- Set per-play — not a global setting
+- Fired when the MP3 Trigger sends the `X` (finished) response
+- Cleared on `x` (cancelled) or `E` (error)
+- Both explicit (`ONFIN,key`) and implicit (`key` as last argument) forms work identically
 
-**Usage Notes:**
-- Automatically included in `?BACKUP` output
-- Can be added to any command chain for integrity verification
-- Commands after `?CHK` only execute if checksum passes
+**Routing:** `;A` commands can be routed to a specific WCB the same as any other command:
+```
+;W2;A,PLAY,5          → Play track 5 on WCB2's MP3 Trigger
+;W3;A,PLAY,1,ONFIN,done  → Play on WCB3 with callback
+```
 
-**See Also:**
-- [Checksum Verification Guide](Checksum) - Detailed usage and calculation methods
-- `?BACKUP` - Generate configuration with checksums
+**Examples:**
+```
+;A,PLAY,5                     → Play track 5, no callback
+;A,PLAY,5,ONFIN,nextseq       → Play track 5, run 'nextseq' when done
+;A,PLAY,5,nextseq             → Same as above (implicit callback)
+;A,PLAYFS,3                   → Play 3rd track by SD file order
+;A,STOP                       → Stop playback
+;A,VOL,20                     → Set volume to 20
+;A,VOLUP                      → Increase volume by 5
+;A,VOLDN                      → Decrease volume by 5
+```
+
+See **[MP3 Trigger](MP3-Trigger)** for full setup and configuration details.
 
 ---
 
@@ -361,24 +506,24 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 
 ### First Time Setup
 ```
-?HW24                  // Set hardware version
-?WCB1                  // Set as WCB #1
-?WCBQ3                 // 3 boards in system
-?EPASSsecure123        // ESP-NOW password
-?M222                  // MAC octet 2
-?M333                  // MAC octet 3
+?HW,24                 // Set hardware version
+?WCB,1                 // Set as WCB #1
+?WCBQ,3                // 3 boards in system
+?EPASS,secure123       // ESP-NOW password
+?MAC,2,22              // MAC octet 2
+?MAC,3,33              // MAC octet 3
 ?REBOOT                // Reboot to apply
 ```
 
 ### Common Tasks
 ```
 ?CONFIG                // View all settings
-?DON                   // Enable debugging
-;S1Test                // Test Serial1
-;W2;S1Hello            // Test WCB2 Serial1
-?CStest,;M11           // Store command
-;Ctest                 // Recall command
-?SMS3,S0,S1            // Map Serial3 to USB + Serial1
+?DEBUG,ON              // Enable debugging
+;S1Test               // Test Serial1
+;W2;S1Hello          // Test WCB2 Serial1
+?SEQ,SAVE,test,;M11   // Store command
+;SEQtest                 // Recall command
+?MAP,SERIAL,S3,S0,S1   // Map Serial3 to USB + Serial1
 ```
 
 ### Maestro Setup
@@ -389,32 +534,52 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 // Test individual Maestros:
 ;M11   // Maestro 1
 ;M21   // Maestro 2
-;M00   // All home
+;M02   // All Maestros
+```
+
+### MP3 Trigger Setup
+```
+?MP3,S2:9600:V0            // Configure MP3 Trigger on Serial2
+?MP3,ONERR,errhandler      // Optional: error callback
+?MP3,LIST                  // Verify configuration
+
+// Play commands:
+;A,PLAY,1                  // Play track 1
+;A,PLAY,1,ONFIN,nextseq    // Play track 1, run 'nextseq' on finish
+;A,VOL,20                  // Set volume
+;A,STOP                    // Stop playback
 ```
 
 ### Kyber Setup
 ```
 // On the Kyber board — run this first:
-?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
+?KYBER,LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
 
 // Copy the generated commands to each other WCB
 // Then verify:
-?KYBER_LIST
+?KYBER,LIST
 ```
 
 ### PWM Setup
 ```
-?PMS5,S3               // Map PWM Serial5→Serial3
-?PMS5,S3,W2S3          // Local + remote output
-?PLIST                 // View mappings
-?PMR5                  // Remove mapping
+?MAP,PWM,S5,S3              // Map PWM Serial5 → Serial3
+?MAP,PWM,S5,S3,W2S3         // Local + remote output
+?MAP,PWM,LIST               // View mappings
+?MAP,PWM,CLEAR,S5           // Remove mapping
+```
+
+### ETM Setup
+```
+?ETM,ON                     // Enable on all boards
+?ETM,TIMEOUT,300            // Tune ACK timeout
+?ETM,CHAR                   // Run characterization test
 ```
 
 ### Chained Commands
 ```
 ;S1:PS1^;S2:PS2^;S3:PS3                    // Multiple serial ports
-;W1;S1:PH^;W2;S1:PH^;W3;S1:PH              // Multiple boards
-;M11^;T2000^;M12^;T3000^;M13               // Timed sequence
+;W1;S1,:PH^;W2;S1:PH^;W3;S1:PH          // Multiple boards
+;M11^;T,2000^;M12^;T,3000^;M13            // Timed sequence
 ```
 
 ---
@@ -424,23 +589,23 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 ### Test Communication
 ```
 ?CONFIG                // Check settings
-;S1Test                // Test local serial
-;W2Test                // Test remote board
+;S1Test               // Test local serial
+;W2Test               // Test remote board
 ```
 
 ### Setup New Board
 ```
-?HW24^?WCB1^?WCBQ1^?EPASS test^?M222^?M333^?REBOOT
+?HW,24^?WCB,1^?WCBQ,1^?EPASS,test^?MAC,2,22^?MAC,3,33^?REBOOT
 ```
 
 ### Configure Serial Ports
 ```
-?BAUDS1,115200         // Set Serial1 to 115200
-?SBOS3ON               // Enable Serial3 broadcast output
-?SBOS4OFF              // Disable Serial4 broadcast output
-?SBIS3OFF              // Block Serial3 from triggering broadcasts
-?SLSS3,Debug           // Label Serial3 as "Debug"
-?SMS3,S0               // Map Serial3 to USB only (debug monitor)
+?BAUD,S1,115200             // Set Serial1 to 115200
+?BCAST,OUT,S3,ON            // Enable Serial3 broadcast output
+?BCAST,OUT,S4,OFF           // Disable Serial4 broadcast output
+?BCAST,IN,S3,OFF            // Block Serial3 from triggering broadcasts
+?LABEL,S3,Debug             // Label Serial3 as "Debug"
+?MAP,SERIAL,S3,S0           // Map Serial3 to USB only (debug monitor)
 ```
 
 ### Multi-Maestro System
@@ -448,16 +613,13 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 // All boards — same routing table:
 ?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600
 
-// WCB2 also needs:
-// (baud and broadcast auto-configured by ?MAESTRO)
-
 // Test:
 ;M11^;T500^;M21^;T500^;M31   // Cascade all Maestros
 ```
 
 ### Complex Animation
 ```
-?CSanimation,;S1:PS1^;T1000^;S1:PS2^;T1000^;S1:PS3
+?SEQ,SAVE,animation,;S1:PS1^;T1000^;S1,:PS2^;T,1000^;S1,:PS3
 ;Canimation
 ```
 
@@ -469,10 +631,10 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 
 1. **Case Sensitivity:**
    - Local function identifier: Case insensitive (`?config` = `?CONFIG`)
-   - Command values: Case sensitive (`?HW24` ≠ `?hw24`)
+   - Command values: Case sensitive (`?HW,24` ≠ `?hw,24`)
 
 2. **No Spaces:**
-   - Commands: `?WCB2` ✅  `?WCB 2` ❌
+   - Commands: `?WCB,2` ✅  `?WCB, 2` ❌
    - Messages can have spaces: `;S1Hello World` ✅
 
 3. **Command Termination:**
@@ -485,7 +647,7 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 
 5. **Comments:**
    - Use `***` in stored commands only
-   - Example: `?CStest,;M11^***Wave sequence^;S1:PS1`
+   - Example: `?SEQ,SAVE,test,;M11^***Wave sequence^;S1:PS1`
 
 ### Character Limits
 
@@ -508,94 +670,76 @@ Validates the integrity of a command chain using CRC32 checksum. Calculates chec
 
 ---
 
-## Examples by Category
+## Legacy Commands
 
-### Configuration Examples
-```
-?HW24                  // Hardware version
-?WCB2                  // Board number
-?WCBQ4                 // Total boards
-?EPASSmy_password      // ESP-NOW password
-?M2AB                  // MAC octet 2
-?M3CD                  // MAC octet 3
-```
+These commands still work but the new comma-separated format above is preferred going forward. Use the new format for any new configurations.
 
-### Kyber Examples
-```
-?KYBER_LOCAL,S2,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600   // Full setup from Kyber board
-?KYBER_REMOTE                                                   // On WCBs with Maestro ID 1 or 2
-?KYBER_LIST                                                     // Show config + copy-paste commands
-?KYBER_CLEAR                                                    // Remove all Kyber settings
-```
-
-### Maestro Examples
-```
-?MAESTRO,M1:W2S1:115200                                        // Single Maestro
-?MAESTRO,M1:W2S1:115200,M2:W2S2:115200,M3:W3S1:57600          // Multi-Maestro
-?MAESTRO_LIST                                                  // Show routing table
-?MAESTRO_CLEAR,M2                                              // Remove Maestro 2
-?MAESTRO_DEFAULT                                               // Clear all
-```
-
-### Serial Broadcast Control Examples
-```
-?SBOS3ON               // Enable Serial3 broadcast output
-?SBOS3OFF              // Disable Serial3 broadcast output
-?SBIS3ON               // Enable Serial3 broadcast input
-?SBIS3OFF              // Block Serial3 from broadcasting (isolate input)
-?SMS3,S0,S1            // Serial3 mapping - send to USB + Serial1 only
-?SMRS3                 // Remove Serial3 mapping, restore broadcasts
-?SMLIST                // Show all mappings
-```
-
-### Serial Labeling Examples
-```
-?SLSS1,Maestro         // Label Serial1 as "Maestro"
-?SLSS3,Stealth         // Label Serial3 as "Stealth"
-?SLSS5,RC              // Label Serial5 as "RC"
-?SLCS3                // Clear Serial3 label
-```
-
-### Serial Examples
-```
-;S1Test                // Send to Serial1
-;S4:PP100              // Servo command
-;S2#SD0                // Sound command
-```
-
-### WCB Examples
-```
-;W2Hello               // Send to WCB2
-;W3;S1Test             // WCB3 Serial1
-;W1;S4:PP50            // WCB1 Serial4
-```
-
-### Chained Examples
-```
-;S1:PS1^;S2:PS2                    // Two serial ports
-;W2:S1A^;W3:S1B                    // Two boards
-;M11^;T2000^;M12                   // With timer
-```
-
-### Stored Command Examples
-```
-?CSwave,;M11                       // Simple command
-?CSseq,;M11^;T2000^;S1:PS1         // With timer
-?CStest,;S1:PS1^***Frame 1^;S1:PS2 // With comment
-```
+| Legacy | New Format | Notes |
+|--------|-----------|-------|
+| `?DON` / `?DOFF` | `?DEBUG,ON` / `?DEBUG,OFF` | |
+| `?DKON` / `?DKOFF` | `?DEBUG,KYBER,ON` / `?DEBUG,KYBER,OFF` | |
+| `?DPWMON` / `?DPWMOFF` | `?DEBUG,PWM,ON` / `?DEBUG,PWM,OFF` | |
+| `?DETMON` / `?DETMOFF` | `?DEBUG,ETM,ON` / `?DEBUG,ETM,OFF` | |
+| `?HWx` | `?HW,x` | e.g. `?HW31` |
+| `?WCBx` | `?WCB,x` | e.g. `?WCB2` |
+| `?WCBQx` | `?WCBQ,x` | e.g. `?WCBQ2` |
+| `?M2xx` / `?M3xx` | `?MAC,2,xx` / `?MAC,3,xx` | e.g. `?M2AB` |
+| `?EPASSpassword` | `?EPASS,password` | |
+| `?Dx` | `?DELIM,x` | e.g. `?D^` |
+| `?LFx` | `?FUNCCHAR,x` | |
+| `?CCx` | `?CMDCHAR,x` | |
+| `?BAUDSx,rate` | `?BAUD,Sx,rate` | e.g. `?BAUDS1,57600` |
+| `?SLSx,label` | `?LABEL,Sx,label` | e.g. `?SLS1,Marcduino` |
+| `?SLCSx` | `?LABEL,CLEAR,Sx` | |
+| `?SBISxON/OFF` | `?BCAST,IN,Sx,ON/OFF` | e.g. `?SBIS3OFF` |
+| `?SBOSxON/OFF` | `?BCAST,OUT,Sx,ON/OFF` | e.g. `?SBOS2OFF` |
+| `?RESET_BROADCAST` | `?BCAST,RESET` | |
+| `?SMSx,dest` | `?MAP,SERIAL,Sx,dest` | String mode |
+| `?SMSxR,dest` | `?MAP,SERIAL,Sx,R,dest` | Raw mode |
+| `?SMRSx` | `?MAP,SERIAL,CLEAR,Sx` | |
+| `?SMLIST` | `?MAP,SERIAL,LIST` | |
+| `?SMCLEAR` | `?MAP,SERIAL,CLEAR,ALL` | |
+| `?PMSSx,dest` | `?MAP,PWM,Sx,dest` | |
+| `?POSx` | `?MAP,PWM,OUT,Sx` | |
+| `?PRSx` | `?MAP,PWM,CLEAR,Sx` | |
+| `?PLIST` | `?MAP,PWM,LIST` | |
+| `?PCLEAR` | `?MAP,PWM,CLEAR,ALL` | |
+| `?KYBER_LOCAL` | `?KYBER,LOCAL,...` | |
+| `?KYBER_REMOTE` | `?KYBER,REMOTE` | |
+| `?KYBER_CLEAR` | `?KYBER,CLEAR` | |
+| `?KYBER_LIST` | `?KYBER,LIST` | |
+| `?MAESTRO_ENABLE` | `?MAESTRO,ENABLE` | |
+| `?MAESTRO_DISABLE` | `?MAESTRO,DISABLE` | |
+| `?MAESTRO_LIST` | `?MAESTRO,LIST` | |
+| `?MAESTRO_CLEAR,x` | `?MAESTRO,CLEAR,x` | |
+| `?MAESTRO_DEFAULT` | `?MAESTRO,CLEAR,ALL` | |
+| `?ETMON` / `?ETMOFF` | `?ETM,ON` / `?ETM,OFF` | |
+| `?ETMTIMEOUTms` | `?ETM,TIMEOUT,ms` | e.g. `?ETMTIMEOUT300` |
+| `?ETMHBsec` | `?ETM,HB,sec` | e.g. `?ETMHB10` |
+| `?ETMMISScount` | `?ETM,MISS,count` | e.g. `?ETMMISS3` |
+| `?ETMBOOTsec` | `?ETM,BOOT,sec` | e.g. `?ETMBOOT2` |
+| `?ETMCHARCOUNTn` | `?ETM,COUNT,n` | e.g. `?ETMCHARCOUNT20` |
+| `?ETMCHARDELAYms` | `?ETM,DELAY,ms` | e.g. `?ETMCHARDELAY100` |
+| `?ETMCHAR` | `?ETM,CHAR` | |
+| `?STATSRESET` | `?STATS,RESET` | |
+| `?CSkey,value` | `?SEQ,SAVE,key,value` | e.g. `?CSwave,CMD1^CMD2` |
+| `?CEkey` | `?SEQ,CLEAR,key` | e.g. `?CEwave` |
+| `?CCLEAR` | `?SEQ,CLEAR,ALL` | |
+| `?WCB_ERASE` | `?ERASE,NVS` | |
 
 ---
 
 ## Related Topics
 
-- **[Stored Commands](Stored-Commands)** - Creating and managing stored commands
-- **[Timer Commands](Timer-Commands)** - Time-based command execution
-- **[Serial Communication](Serial-Communication)** - Using serial ports
-- **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless messaging
-- **[Kyber Support](Kyber-Support)** - Kyber and multi-Maestro configuration
-- **[Maestro Control](Maestro-Control)** - Direct Maestro control
-- **[Serial Monitoring](Serial-Monitoring)** - Advanced serial port routing and monitoring
-- **[Broadcast Control](Broadcast-Control)** - Managing broadcast behavior
+- **[Stored Commands](Stored-Commands)** — Creating and managing stored commands
+- **[Timer Commands](Timer-Commands)** — Time-based command execution
+- **[Serial Communication](Serial-Communication)** — Using serial ports
+- **[ESP-NOW Communication](ESP-NOW-Communication)** — Wireless messaging
+- **[Kyber Support](Kyber-Support)** — Kyber and multi-Maestro configuration
+- **[Maestro Control](Maestro-Control)** — Direct Maestro control
+- **[MP3 Trigger](MP3-Trigger)** — Native MP3 Trigger control
+- **[Broadcast](Broadcast)** — Managing broadcast behavior
+- **[ETM — Ensured Transmission Mode](ETM)** — Reliable delivery with ACK and heartbeat
 
 ---
 
