@@ -16,6 +16,7 @@ Ensured Transmission Mode (ETM) adds guaranteed delivery, automatic retry, heart
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Troubleshooting](#troubleshooting)
+- [Legacy Commands](#legacy-commands)
 
 ---
 
@@ -447,6 +448,25 @@ Only the WCB number differs between boards — everything else is identical.
 - ✅ ETM must be ON before running `?ETM,CHAR`
 - ✅ Must have at least one other WCB in the network
 - ✅ All WCBs must be online (check `?STATS`)
+
+---
+
+## Legacy Commands
+
+The following older command formats are still supported but the comma-separated formats shown above are preferred for new configurations.
+
+| Legacy | Current Equivalent | Example |
+|--------|-------------------|---------|
+| `?ETMON` | `?ETM,ON` | — |
+| `?ETMOFF` | `?ETM,OFF` | — |
+| `?ETMTIMEOUTms` | `?ETM,TIMEOUT,ms` | `?ETMTIMEOUT300` |
+| `?ETMHBsec` | `?ETM,HB,sec` | `?ETMHB10` |
+| `?ETMMISScount` | `?ETM,MISS,count` | `?ETMMISS3` |
+| `?ETMBOOTsec` | `?ETM,BOOT,sec` | `?ETMBOOT2` |
+| `?ETMCHARCOUNTn` | `?ETM,COUNT,n` | `?ETMCHARCOUNT20` |
+| `?ETMCHARDELAYms` | `?ETM,DELAY,ms` | `?ETMCHARDELAY100` |
+| `?ETMCHAR` | `?ETM,CHAR` | — |
+| `?STATSRESET` | `?STATS,RESET` | — |
 
 ---
 

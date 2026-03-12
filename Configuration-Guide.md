@@ -876,6 +876,29 @@ Then reconfigure from scratch using your saved backup string.
 
 ---
 
+## Legacy Commands
+
+The following older command formats are still supported but the comma-separated formats shown above are preferred for new configurations.
+
+| Legacy | Current Equivalent | Example |
+|--------|-------------------|---------|
+| `?HWx` | `?HW,x` | `?HW31` |
+| `?WCBx` | `?WCB,x` | `?WCB2` |
+| `?WCBQx` | `?WCBQ,x` | `?WCBQ3` |
+| `?M2xx` | `?MAC,2,xx` | `?M2AB` |
+| `?M3xx` | `?MAC,3,xx` | `?M3CD` |
+| `?EPASSpassword` | `?EPASS,password` | `?EPASSr2d2network` |
+| `?Dx` | `?DELIM,x` | `?D^` |
+| `?LFx` | `?FUNCCHAR,x` | `?LF!` |
+| `?CCx` | `?CMDCHAR,x` | `?CC+` |
+| `?BAUDSx,rate` | `?BAUD,Sx,rate` | `?BAUDS1,57600` |
+| `?SLSx,label` | `?LABEL,Sx,label` | `?SLS1,Marcduino` |
+| `?SLCx` | `?LABEL,CLEAR,Sx` | `?SLC3` |
+| `?STATSRESET` | `?STATS,RESET` | — |
+| `?WCB_ERASE` | `?ERASE,NVS` | — |
+
+---
+
 ## Related Topics
 
 - **[Getting Started](Getting-Started)** - Initial setup guide

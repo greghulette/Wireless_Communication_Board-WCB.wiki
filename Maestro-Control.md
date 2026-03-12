@@ -211,10 +211,13 @@ Clearing a Maestro re-enables broadcast on its serial port and restores the baud
 
 These commands from earlier firmware versions still work but are less flexible than `?MAESTRO`:
 
-| Command | Description |
-|---------|-------------|
-| `?MAESTRO_ENABLE` | Sets Serial1 to 57600 baud for quick Maestro testing |
-| `?MAESTRO_DISABLE` | Restores Serial1 to its previously saved baud rate |
+| Legacy | Current Equivalent | Description |
+|--------|--------------------|-------------|
+| `?MAESTRO_ENABLE` | `?MAESTRO,ENABLE` | Sets Serial1 to 57600 baud for quick Maestro testing |
+| `?MAESTRO_DISABLE` | `?MAESTRO,DISABLE` | Restores Serial1 to its previously saved baud rate |
+| `?MAESTRO_LIST` | `?MAESTRO,LIST` | List all configured Maestro mappings |
+| `?MAESTRO_CLEAR,x` | `?MAESTRO,CLEAR,x` | Clear Maestro configuration by ID |
+| `?MAESTRO_DEFAULT` | `?MAESTRO,CLEAR,ALL` | Clear all Maestro configurations |
 
 ---
 

@@ -16,6 +16,7 @@ The WCB provides 5 independent serial ports for connecting microcontrollers, con
 - [Technical Details](#technical-details)
 - [Best Practices](#best-practices)
 - [Troubleshooting](#troubleshooting)
+- [Legacy Commands](#legacy-commands)
 
 ---
 
@@ -1256,6 +1257,26 @@ TestBroadcast       // No prefix = broadcast
 - ✅ Check for active mappings: `?MAP,SERIAL,LIST` (mappings disable broadcasts)
 - ✅ Verify port not reserved for Kyber or PWM
 - ✅ Check broadcast input not blocked: `?BCAST,IN,Sx,ON`
+
+---
+
+## Legacy Commands
+
+The following older command formats are still supported but the comma-separated formats shown above are preferred for new configurations.
+
+| Legacy | Current Equivalent | Example |
+|--------|-------------------|---------|
+| `?BAUDSx,rate` | `?BAUD,Sx,rate` | `?BAUDS1,57600` |
+| `?SLSx,label` | `?LABEL,Sx,label` | `?SLS1,Marcduino` |
+| `?SLCx` | `?LABEL,CLEAR,Sx` | `?SLC3` |
+| `?SBISxON` / `?SBISxOFF` | `?BCAST,IN,Sx,ON` / `?BCAST,IN,Sx,OFF` | `?SBIS3OFF` |
+| `?SBOSxON` / `?SBOSxOFF` | `?BCAST,OUT,Sx,ON` / `?BCAST,OUT,Sx,OFF` | `?SBOS2OFF` |
+| `?RESET_BROADCAST` | `?BCAST,RESET` | — |
+| `?SMSx,dest` | `?MAP,SERIAL,Sx,dest` | `?SMS3,S4` |
+| `?SMSxR,dest` | `?MAP,SERIAL,Sx,R,dest` | `?SMS3R,W1S5` |
+| `?SMRSx` | `?MAP,SERIAL,CLEAR,Sx` | `?SMRS3` |
+| `?SMLIST` | `?MAP,SERIAL,LIST` | — |
+| `?SMCLEAR` | `?MAP,SERIAL,CLEAR,ALL` | — |
 
 ---
 

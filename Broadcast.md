@@ -626,6 +626,18 @@ All broadcast and mapping settings are stored in NVS (Non-Volatile Storage) and 
 
 ---
 
+## Legacy Commands
+
+The following older command formats are still supported but the comma-separated formats shown above are preferred for new configurations.
+
+| Legacy | Current Equivalent | Example |
+|--------|-------------------|---------|
+| `?SBISxON` / `?SBISxOFF` | `?BCAST,IN,Sx,ON` / `?BCAST,IN,Sx,OFF` | `?SBIS3OFF` |
+| `?SBOSxON` / `?SBOSxOFF` | `?BCAST,OUT,Sx,ON` / `?BCAST,OUT,Sx,OFF` | `?SBOS2OFF` |
+| `?RESET_BROADCAST` | `?BCAST,RESET` | — |
+
+---
+
 ## Related Topics
 
 - [Serial Communication](Serial-Communication)

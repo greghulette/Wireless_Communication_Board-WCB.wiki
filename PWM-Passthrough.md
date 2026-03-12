@@ -13,6 +13,7 @@ The WCB PWM passthrough system allows you to read PWM signals (like those from R
 - [Technical Details](#technical-details)
 - [Best Practices](#best-practices)
 - [Troubleshooting](#troubleshooting)
+- [Legacy Commands](#legacy-commands)
 
 ---
 
@@ -638,6 +639,20 @@ Serial5: Configured for PWM Input     ← PWM OK
 - ✅ Reduce number of remote outputs
 - ✅ Check ESP-NOW password matches
 - ✅ Verify all boards running same firmware version
+
+---
+
+## Legacy Commands
+
+The following older command formats are still supported but the `?MAP,PWM,...` formats shown above are preferred for new configurations.
+
+| Legacy | Current Equivalent | Example |
+|--------|-------------------|---------|
+| `?PMSSx,dest` | `?MAP,PWM,Sx,dest` | `?PMSS5,S3` |
+| `?POSx` | `?MAP,PWM,OUT,Sx` | `?POS3` |
+| `?PRSx` | `?MAP,PWM,CLEAR,Sx` | `?PRS5` |
+| `?PLIST` | `?MAP,PWM,LIST` | — |
+| `?PCLEAR` | `?MAP,PWM,CLEAR,ALL` | — |
 
 ---
 

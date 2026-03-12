@@ -13,6 +13,7 @@ The WCB provides comprehensive support for Kyber integration, enabling both Marc
 - [Usage Examples](#usage-examples)
 - [Technical Details](#technical-details)
 - [Troubleshooting](#troubleshooting)
+- [Legacy Commands](#legacy-commands)
 
 ---
 
@@ -522,6 +523,19 @@ Kyber settings are stored in the `kyber_settings` NVS namespace:
 - ✅ Check power supply stability and ground connections
 - ✅ Verify ESP-NOW signal strength (remote mode)
 - ✅ Check for loose connectors on Kyber and Maestro serial connections
+
+---
+
+## Legacy Commands
+
+The following older command formats are still supported but the comma-separated formats shown above are preferred for new configurations.
+
+| Legacy | Current Equivalent |
+|--------|--------------------|
+| `?KYBER_LOCAL` | `?KYBER,LOCAL` |
+| `?KYBER_REMOTE` | `?KYBER,REMOTE` |
+| `?KYBER_CLEAR` | `?KYBER,CLEAR` |
+| `?KYBER_LIST` | `?KYBER,LIST` |
 
 ---
 
