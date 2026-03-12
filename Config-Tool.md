@@ -21,6 +21,7 @@ The WCB Config Tool is a browser-based interface for configuring one or more WCB
   - [Maestro](#maestro)
   - [Mappings](#mappings)
   - [Stored Sequences](#stored-sequences)
+  - [MP3 Trigger](#mp3-trigger)
 - [Connecting to a Board](#connecting-to-a-board)
 - [Pushing & Pulling Config](#pushing--pulling-config)
 - [Terminal](#terminal)
@@ -300,6 +301,33 @@ Both TEST and UPDATE work for remotely-connected boards via the ESP-NOW relay.
 > **💡 Tip:** Use TEST during development to try a sequence live. Use UPDATE once it's working to make it permanent.
 
 See [Stored Commands](Stored-Commands) for command syntax and examples.
+
+---
+
+### MP3 Trigger
+
+Configure a SparkFun MP3 Trigger v2.x connected to this board. This section appears at the bottom of each board's configuration, after Stored Sequences.
+
+![MP3 Trigger section showing Enabled with port, baud, volume, and callback fields](Images/Config_Tool/24-wcb-mp3-trigger.png)
+
+| Setting | Description |
+|---------|-------------|
+| **MP3 Trigger** | `None` — not configured. `Enabled` — MP3 Trigger is wired to this board. |
+| **MP3 Port** | Serial port the MP3 Trigger is connected to (only unclaimed ports shown). The port is reserved exclusively — it does not broadcast or participate in normal serial processing. |
+| **Baud Rate** | Must match the `#BAUD` setting in `MP3TRIGR.INI` on the SD card if present. Default 9,600. S3–S5 are capped at 57,600. |
+| **Default Volume** | 0 = loudest, 64 = inaudible. Applied automatically before every PLAY command. The MP3 Trigger always boots at full volume (0) — this setting ensures consistent playback without SD card configuration. |
+| **On Error Callback** | Optional: name of a stored sequence to run when the MP3 Trigger reports an error (`E` response). Leave blank to disable. |
+
+When **Enabled**, the selected port is shown as **"Managed by MP3 Trigger"** in the Serial Ports table and all its settings are locked.
+
+**Commands generated on push:**
+- `?MP3,S<port>:<baud>:V<vol>` — configures the port, baud rate, and default volume
+- `?MP3,ONERR,<key>` — sets the error callback (only if a key is specified)
+- `?MP3,CLEAR` — when set to None (removes the MP3 configuration)
+
+**Pull Config** restores all MP3 fields from the board's stored configuration.
+
+See [MP3 Trigger](MP3-Trigger) for full command reference, wiring details, PLAY/STOP commands, and ONFIN callbacks.
 
 ---
 
