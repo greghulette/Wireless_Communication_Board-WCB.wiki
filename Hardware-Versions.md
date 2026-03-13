@@ -55,7 +55,7 @@ CAD Image       |    Actual Image
 - Supports Maestros (up to 8 with Strings, or 2 with Kyber)
 
 
-#### **1.3.4 HW Version 3.1**
+#### **1.3.4 HW Version 3.1/3.2**
 
 CAD Image       |    Actual Image     |         Bare                |
 :---------------:|:---------------------:|:---------------------:
