@@ -145,7 +145,7 @@ See [ETM](ETM) for full details.
 
 When your system has more than one WCB, a sticky navigation bar appears below the page header listing a button for each board — **WCB 1**, **WCB 2**, etc.
 
-![General Settings in Simple mode](Images/Config_Tool/05a-WCB-Selection-Buttons.png)
+![Board navigation bar showing WCB 1 through WCB 6 buttonse](Images/Config_Tool/05a-WCB-Selection-Buttons.png)
 
 The active button highlights as you scroll, tracking which board section is currently in view. Click any button to jump directly to that board's section without scrolling.
 
