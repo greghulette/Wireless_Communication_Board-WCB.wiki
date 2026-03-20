@@ -9,7 +9,7 @@ Features of the board:
 - LilyGo T7 Mini32 V1.5
 - 5V Terminal Block
 - 5 Serial ports that can be used to communicate with microcontrollers  
-- Up to 8 WCB's can be used at once in a fully meshed network
+- Up to 20 WCB's can be used at once in a fully meshed network
 - Communication can be individual (Unicast), or be broadcasted to all devices at once.
 - Can support bi-directional communications
 - Supports Maestros (up to 8 with Strings, or 2 with Kyber)<br>
@@ -31,7 +31,7 @@ CAD Image       |    Actual Image     |
 - Integrated ESP32-PICO-MINI-02
 - 5V Terminal Block
 - 5 Serial ports that can be used to communicate with microcontrollers  
-- Up to 8 WCB's can be used at once in a fully meshed network
+- Up to 20 WCB's can be used at once in a fully meshed network
 - Communication can be individual (Unicast), or be broadcasted to all devices at once.
 - Can support bi-directional communications
 - Supports Maestros (up to 8 with Strings, or 2 with Kyber)
@@ -49,7 +49,7 @@ CAD Image       |    Actual Image
 - Integrated ESP32-PICO-MINI-02
 - 5V Terminal Block
 - 5 Serial ports that can be used to communicate with microcontrollers  
-- Up to 8 WCB's can be used at once in a fully meshed network
+- Up to 20 WCB's can be used at once in a fully meshed network
 - Communication can be individual (Unicast), or be broadcasted to all devices at once.
 - Can support bi-directional communications
 - Supports Maestros (up to 8 with Strings, or 2 with Kyber)
@@ -68,7 +68,7 @@ CAD Image       |    Actual Image     |         Bare                |
 - ESP32S3-DevKit-1C
 - 5V Terminal Block
 - 5 Serial ports that can be used to communicate with microcontrollers  
-- Up to 8 WCB's can be used at once in a fully meshed network
+- Up to 20 WCB's can be used at once in a fully meshed network
 - Communication can be individual (Unicast), or be broadcasted to all devices at once.
 - Can support bi-directional communications
 - Supports Maestros (up to 8 with Strings, or 2 with Kyber)

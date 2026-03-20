@@ -119,7 +119,7 @@ Where x = serial port (1-5)
 ```
 WxSy
 ```
-Where x = WCB number (1-9), y = serial port (1-5)
+Where x = WCB number (1-20), y = serial port (1-5)
 
 ### Command Examples
 

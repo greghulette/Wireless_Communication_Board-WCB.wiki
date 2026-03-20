@@ -29,7 +29,7 @@ ESP-NOW is a connectionless communication protocol developed by Espressif that e
 
 ### Key Features
 
-- ✅ **Up to 8 WCBs** - Fully meshed network
+- ✅ **Up to 20 WCBs** - Fully meshed network
 - ✅ **Unicast & broadcast** - Send to one or all boards
 - ✅ **200-character messages** - Per transmission
 - ✅ **~100m range** - Line of sight typical
@@ -86,13 +86,16 @@ Where:
 - `XX` = 2nd octet (user-configured)
 - `YY` = 3rd octet (user-configured)
 - `00:00` = Fixed
-- `ZZ` = WCB number (1-8)
+- `ZZ` = WCB number (1-20, hex)
 
 **Example network:**
 ```
-WCB1: 02:22:33:00:00:01
-WCB2: 02:22:33:00:00:02
-WCB3: 02:22:33:00:00:03
+WCB1:  02:22:33:00:00:01
+WCB2:  02:22:33:00:00:02
+WCB3:  02:22:33:00:00:03
+...
+WCB10: 02:22:33:00:00:0A
+WCB20: 02:22:33:00:00:14
 ```
 
 ### Broadcast MAC Address
@@ -114,12 +117,12 @@ Different WCB networks use different MAC octets:
 
 **Network A:**
 ```
-02:22:33:00:00:01-08
+02:22:33:00:00:01-14  (WCB1–WCB20)
 ```
 
 **Network B:**
 ```
-02:44:55:00:00:01-08
+02:44:55:00:00:01-14  (WCB1–WCB20)
 ```
 
 Networks ignore each other's messages automatically.
@@ -184,18 +187,24 @@ Where `XX` is a one- or two-digit hex value (e.g. `22`, `AB`, `FF`).
 
 **Format:**
 ```
-;Wxmessage
+;Wxmessage           (WCB 1–9, legacy — no comma)
+;Wx,message          (WCB 1–20, comma format)
 ```
 
 Where:
-- `x` = Target WCB number (1-8)
-- `message` = Command to send (no comma, no space between number and message)
+- `x` = Target WCB number (1-20)
+- `message` = Command to send
+
+> **📝 Note:** For WCBs 1–9, both `;W2Test` and `;W2,Test` work. For WCBs 10–20, the comma is **required**: `;W10,Test`, `;W13,;S4Test`.
 
 **Examples:**
 ```
-;W2Test              // Send "Test" to WCB2.  Treats Test as a broadcast locally on W2.
-;W3;S1Hello          // Send ";S1Hello" to WCB3
-;W1;M11              // Send ";M11" to WCB1
+;W2Test              // Send "Test" to WCB2 (legacy format)
+;W2,Test             // Same, using comma format
+;W3,;S1Hello         // Send ";S1Hello" to WCB3
+;W1,;M11             // Send ";M11" to WCB1
+;W10,;S2:PP100       // Send to WCB10 (comma required)
+;W13,;S4Test         // Send to WCB13, Serial4
 ```
 
 ### Broadcast (Send to All WCBs)
@@ -218,19 +227,21 @@ Test123              // Broadcast "Test123"
 
 **Format:**
 ```
-;Wx;Symessage
+;Wx;Symessage        (WCB 1–9, legacy)
+;Wx,;Symessage       (WCB 1–20, comma format)
 ```
 
 Where:
-- `x` = Target WCB number
+- `x` = Target WCB number (1-20)
 - `y` = Serial port on target WCB
 - `message` = Data to send
 
 **Examples:**
 ```
-;W2;S1:PP100         // WCB2 Serial1 receives ":PP100"
-;W3;S4Test           // WCB3 Serial4 receives "Test"
-;W1;S2#SD0           // WCB1 Serial2 receives "#SD0"
+;W2;S1:PP100         // WCB2 Serial1 receives ":PP100" (legacy)
+;W2,;S1:PP100        // Same, comma format
+;W3,;S4Test          // WCB3 Serial4 receives "Test"
+;W13,;S2#SD0         // WCB13 Serial2 receives "#SD0" (comma required)
 ```
 
 ---
@@ -357,7 +368,7 @@ struct espnow_struct_message {
 | Through walls | ~20-50m (varies by construction) |
 | Packet success rate | 99%+ with good signal |
 | Max message size | 200 characters |
-| Max boards | 8 in network |
+| Max boards | 20 in network |
 
 ### Range Factors
 
@@ -528,7 +539,7 @@ Test       // Should reach all boards
 **Solutions:**
 - ✅ Verify ESP-NOW password matches: `?config`
 - ✅ Check MAC octets (M2, M3) match on all boards
-- ✅ Verify WCB numbers are different (1-8)
+- ✅ Verify WCB numbers are different (1-20)
 - ✅ Check `?WCBQ,n` matches total number of boards
 - ✅ Boards within range (~100m line of sight)
 - ✅ Test simple command: `;W2A`

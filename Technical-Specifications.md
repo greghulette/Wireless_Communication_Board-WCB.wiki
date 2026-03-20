@@ -155,7 +155,7 @@ Complete technical specifications for all WCB hardware versions.
 ### Network
 
 **Topology:** Fully meshed (any-to-any)
-**Maximum nodes:** 8 WCBs
+**Maximum nodes:** 20 WCBs
 **Addressing:** MAC-based with password
 **Isolation:** Via MAC octets and password
 

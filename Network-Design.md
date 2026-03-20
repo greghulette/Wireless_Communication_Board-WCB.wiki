@@ -34,7 +34,7 @@ Planning and designing multi-WCB systems for droids and robotics projects.
 ```
 **Use case:** Complex droids with dome plate electronics
 
-### Maximum (8 WCBs)
+### Maximum (20 WCBs)
 All WCBs communicate in a fully meshed network - any WCB can talk to any other WCB directly.
 
 ---
@@ -177,7 +177,7 @@ System B: ?EPASShisdroid
 ### Practical Limits
 - **Serial commands:** No practical limit (typically <50 bytes)
 - **Chained commands:** Keep under 200 characters
-- **Simultaneous WCBs:** All 8 can communicate without issues
+- **Simultaneous WCBs:** All 20 can communicate without issues
 - **Serial + ESP-NOW:** No conflicts, runs concurrently
 
 ### Performance Tips

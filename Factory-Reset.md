@@ -65,7 +65,7 @@ esptool.py --port /dev/ttyUSB0 erase_flash
 
 **Step 2: Set WCB number**
 ```
-?WCB1    // Your board number: 1-8
+?WCB1    // Your board number: 1-20
 ```
 
 **Step 3: Set WCB quantity**

@@ -72,8 +72,8 @@ These commands configure the WCB itself. They start with `?` (configurable).
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?WCB,x` | Set WCB number (1-9) | `?WCB,2` |
-| `?WCBQ,x` | Set total WCBs in system (1-9) | `?WCBQ,3` |
+| `?WCB,x` | Set WCB number (1-20) | `?WCB,2` |
+| `?WCBQ,x` | Set total WCBs in system (1-20) | `?WCBQ,3` |
 | `?HW,x` | Set hardware version | `?HW,24` |
 
 **Valid HW Versions:** `1` (v1.0), `21` (v2.1), `23` (v2.3), `24` (v2.4), `31` (v3.1), `32` (v3.2)
@@ -397,13 +397,18 @@ These commands execute actions and transfer data. They start with `;` (configura
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `;Wxmessage` | Send to WCB x (1-8) | `;W2;S1Hello` |
-| `;Wx;Symessage` | Send to WCB x, Serial y | `;W3;S4:PP100` |
+| `;Wxmessage` | Send to WCB x (1-9), no comma needed | `;W2;S1Hello` |
+| `;Wx,message` | Send to WCB x — comma format, works for 1-20 | `;W2,;S1Hello` |
+| `;Wx,;Symessage` | Send to WCB x, Serial y — comma format | `;W13,;S4:PP100` |
+
+> **📝 Note:** For WCBs 1–9, both `;Wxmessage` and `;Wx,message` work. For WCBs 10–20, the comma is **required**: `;W10,message`, `;W13,;S4Test`, etc.
 
 **Examples:**
 ```
-;W2;S1Test           → Send "Test" to WCB2's Serial1
-;W3;S4:PP100         → Send ":PP100" to WCB3's Serial4
+;W2;S1Test           → Send "Test" to WCB2's Serial1 (legacy format)
+;W2,;S1Test          → Same, using comma format
+;W13,;S4:PP100       → Send ":PP100" to WCB13's Serial4 (requires comma)
+;W10,Test            → Broadcast "Test" on WCB10
 ```
 
 ### Stored Command Recall

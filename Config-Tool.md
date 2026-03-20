@@ -14,6 +14,7 @@ The WCB Config Tool is a browser-based interface for configuring one or more WCB
   - [Network Identity](#network-identity)
   - [Command Characters](#command-characters-advanced)
   - [Event Tracking Module (ETM)](#event-tracking-module-etm-advanced)
+- [Board Navigation Bar](#board-navigation-bar)
 - [Board Sections](#board-sections)
   - [Board Identity](#board-identity)
   - [Serial Ports](#serial-ports)
@@ -91,7 +92,7 @@ The General Settings section sits at the top of the page, marked with a **System
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| **Total WCB Quantity** | 1 | How many WCB boards are in your system (1–8). Controls how many board sections appear below. |
+| **Total WCB Quantity** | 1 | How many WCB boards are in your system (1–20). Controls how many board sections appear below. |
 | **ESP-NOW Password** | `change_me_or_risk_takeover` | Shared passphrase for the ESP-NOW wireless network. Case-sensitive, up to 39 characters. |
 | **MAC Octet 2** | `00` | Second byte of the ESP-NOW broadcast MAC address (hex, 00–FF). Must match on all boards. |
 | **MAC Octet 3** | `00` | Third byte of the ESP-NOW broadcast MAC address (hex, 00–FF). Must match on all boards. |
@@ -130,14 +131,25 @@ ETM adds acknowledgment, retry, and heartbeat monitoring to ESP-NOW messages. It
 | **Timeout (ms)** | 30000 | How long to wait before declaring a board unresponsive |
 | **Heartbeat Interval (sec)** | 10 | How often each board sends a heartbeat ping |
 | **Missed Heartbeats** | 3 | Consecutive missed heartbeats before a board is marked offline |
-| **Boot Heartbeat (sec)** | 2 | Grace period for a board to send its first heartbeat after power-on |
-| **Message Count** | 3 | How many times to repeat the offline alert message |
+| **Boot Heartbeat (sec)** | 2 | Grace period for a/ the offline alert message |
 | **Message Delay (ms)** | 100 | Delay between repeated offline alert messages |
 | **Packet Checksum Verification** | ✅ On | Validates incoming packet integrity |
 
 > **📝 Note:** ETM must be uniformly ON or OFF across all boards. Disable only if you have a specific compatibility reason.
 
 See [ETM](ETM) for full details.
+
+---
+
+## Board Navigation Bar
+
+When your system has more than one WCB, a sticky navigation bar appears below the page header listing a button for each board — **WCB 1**, **WCB 2**, etc.
+
+![General Settings in Simple mode](Images/Config_Tool/05a-WCB-Selection-Buttons.png)
+
+The active button highlights as you scroll, tracking which board section is currently in view. Click any button to jump directly to that board's section without scrolling.
+
+The nav bar stays pinned near the top of the page as you scroll, so you always have quick access to any board regardless of how far down the page you are.
 
 ---
 
@@ -168,7 +180,7 @@ Each section header shows the board number, connection status, and action button
 
 | Setting | Description |
 |---------|-------------|
-| **WCB Number** | This board's unique ID in the system (1–8). Must differ from every other board. |
+| **WCB Number** | This board's unique ID in the system (1–20). Must differ from every other board. |
 | **Hardware Version** | The PCB revision silkscreened on the board. Sets the correct pin map for serial ports and LED. |
 | **Software Version** | Read-only. Auto-populated when the board connects. Shows the firmware version running. |
 

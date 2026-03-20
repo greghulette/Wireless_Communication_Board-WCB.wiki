@@ -28,7 +28,7 @@ The Wireless Communication Board (WCB) is an ESP32-based device that routes seri
 
 **Minimum:** 2 (one for dome, one for body)
 **Common:** 2-3 (add dome plate if needed)
-**Maximum:** 8
+**Maximum:** 20
 
 ### Can I mix different hardware versions?
 

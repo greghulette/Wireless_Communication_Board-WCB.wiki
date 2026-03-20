@@ -31,7 +31,7 @@ The WCB Setup Wizard is a browser-based tool that walks you through configuring 
 The wizard collects all your configuration choices upfront — board count, hardware versions, Kyber/Maestro setup, serial port settings, network credentials, and ETM options — then flashes each board and applies the complete configuration in one pass.
 
 **What it handles:**
-- ✅ Any number of WCBs (1–8)
+- ✅ Any number of WCBs (1–20)
 - ✅ Kyber + Maestro setup with automatic port locking
 - ✅ Serial port baud rates and labels for every board
 - ✅ ESP-NOW network credentials (with random generator)
@@ -88,7 +88,7 @@ Click **Next** when ready.
 
 ### Step 1: System Size
 
-Select how many WCB boards are in your system (1–8).
+Select how many WCB boards are in your system (1–20).
 
 ![Step 1 — System Size](Images/Wizard/2-Quantity.png)
 
@@ -106,7 +106,7 @@ If you have multiple boards, they appear as tabs (WCB1, WCB2, etc.) — configur
 
 | Setting | Description |
 |---------|-------------|
-| **WCB Number** | Unique number for this board (1–8). Each board must have a different number. |
+| **WCB Number** | Unique number for this board (1–20). Each board must have a different number. |
 | **Hardware Version** | The PCB version printed on the board. Sets the correct pin map. |
 
 > **💡 Tip:** The hardware version is silk-screened on the PCB (e.g., "VER:2.4"). Not sure which version you have? See [Hardware Versions](Hardware-Versions).
