@@ -3,9 +3,7 @@
 Version history and release notes for WCB firmware.
 
 ---
-# Version6 6.0
-
-# Changelog — `multi_maestro` vs `main`
+# Version 6.0
 
 ---
 
