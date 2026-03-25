@@ -56,6 +56,7 @@ New to WCB? Start here:
 
 - **[Stealth Controller](Stealth-Integration)** - Configure WCB with Stealth controller
 - **[Network Design](Network-Design)** - Planning and networking multiple WCBs
+- **[Third-Party Integration](Third-Party-Integration)** - Connect custom ESP32 devices natively to the WCB ESP-NOW network
 
 ---
 

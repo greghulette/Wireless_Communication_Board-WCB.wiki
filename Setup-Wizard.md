@@ -92,6 +92,10 @@ Select how many WCB boards are in your system (1–20).
 
 ![Step 1 — System Size](Images/Wizard/2-Quantity.png)
 
+If you have more than 8 WCBs, click the more button to see the full quantity limit
+
+![Step 1 — System Size](Images/Wizard/2a-Quantity.png)
+
 Click the number that matches your setup. This determines how many board tabs appear in the following steps.
 
 ---

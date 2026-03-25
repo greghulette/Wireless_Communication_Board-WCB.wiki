@@ -3,31 +3,45 @@
 Version history and release notes for WCB firmware.
 
 ---
-# Version 5.5 (January 28, 2026) (Current)
+# Version6 6.0
 
-**Release Date:** January 26, 2026  
-**Version String:** `5.5_281025RJAN2026`
+# Changelog — `multi_maestro` vs `main`
 
-### New Features
-- **Native MP3 Trigger Support** - First-class integration with SparkFun MP3 Trigger v2.x
-  - New config command: `?MP3,S<port>:<baud>:V<vol>` — claims port exclusively
-  - Audio commands via `;A` prefix: `PLAY`, `PLAYFS`, `STOP`, `NEXT`, `PREV`, `VOLUP`, `VOLDN`, `VOL`
-  - Per-play finish callbacks with `ONFIN` syntax
-  - Volume sent before every play command (handles MP3 Trigger boot-time reset)
-  - See [MP3 Trigger](MP3-Trigger) for full details
+---
 
-- **Raw Serial Mapping** - Binary device support for protocols without text terminators
-  - New command syntax: `?SMSxR,outputs` (R flag only on input)
-  - Reads bytes immediately, writes exact bytes (no `\r` terminator)
-  - Dedicated FreeRTOS task for <10ms latency
-  - ESP-NOW Target ID 8 for raw serial transport
-  - Automatic broadcast disabling on mapped ports
-  - Support for devices like MIDI, DMX controllers
-  - Examples: `?SMS3R,S5` or `?SMS3R,W1S5`
-  - See [Raw Serial Mapping Guide](Raw-Serial-Mapping-Guide) for details
+## New Features
 
-### Bug Fixes
-- **Local WCB Identifier now ignores Local ID** - Previously if you sent a command with Wx and x was the local ID, then it would fail. This update will now ignore the local ID and process the command.
+- **ETM (Ensured Transmission Mode)** — New reliable ESP-NOW delivery layer with ACKs, retries, heartbeats, duplicate detection, and optional CRC32 checksums. Per-board delivery stats via `?stats`
+- **ETM Network Characterization** — `?ETM,CHAR` runs a 3-phase latency/loss test across online boards and recommends a timeout value
+- **MP3 Trigger** — Native driver for MP3 Trigger v2.x, assignable to any serial port, controlled via `;A,...`
+
+## Changed Features
+- **20-WCB Support** — Maximum raised from 9 to 20. Special internal targets moved to 97/98, freeing those IDs for real peers
+- **Multi-Maestro** — Up to 5 Maestros per WCB, each on its own serial port and ID, with automatic command routing
+---
+
+## Command Structure
+
+- All commands now follow `?CATEGORY,subcommand,value` — legacy shorthands remain fully backward compatible
+- Append `,?` to any command for built-in help — e.g. `?ETM,?`, `?MAP,?`, `?MAESTRO,?`
+- **`;w` extended** — comma delimiter enables 2-digit WCB targets (`;w13,command`); single-digit format unchanged
+- **`?ETM`** — new, see ETM above
+- **`?MAESTRO`** — redesigned to support multiple Maestros in one command (`?MAESTRO,M1:W1S1:57600,M2:W2S1:57600`)
+- **`?MAP`** — serial and PWM mappings unified under one command; supports local and remote destinations
+- **`?MP3`** — new, configure and manage MP3 Trigger
+- **`?LABEL`** — new, assign human-readable names to serial ports
+- **`?BCAST`, `?BAUD`, `?DEBUG`** — restructured to consistent format, legacy syntax still works
+
+---
+
+## Wizard & Config Tool *(entirely new)*
+
+- **Setup Wizard** — guided first-time configuration, auto-pushes complete config to each board
+- **Config Webpage** — full UI for all settings, color-coded per-board sections, sticky jump nav, remote push, web terminal, version tracking
+- **Push/Pull Config** — Send or request full board configuration over ESP-NOW without physical access
+- **Remote Terminal** — Monitor a remote board's serial output over ESP-NOW from a single USB connection
+---
+
 
 ## Version 5.4 
 
