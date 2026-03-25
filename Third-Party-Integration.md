@@ -1,210 +1,446 @@
-# Third-Party Integration with WCBs
+# WCBClient Library — Third-Party Integration Guide
 
-This page is for builders who want a device — their own ESP32, a custom controller, or any other ESP-NOW-capable board — to communicate **natively** on a WCB network as a full peer, rather than through a serial port.
+The WCBClient library lets any ESP32-based device join a WCB ESP-NOW network as a full peer. It can send commands to individual WCBs or broadcast to all of them, receive commands back from the network, and forward Pololu Maestro servo packets wirelessly using the companion WCBStream class.
 
 ---
 
 ## Table of Contents
-- [Two Ways to Integrate](#two-ways-to-integrate)
-- [Option 1: Serial Integration](#option-1-serial-integration-recommended)
-- [Option 2: ESP-NOW Native Integration](#option-2-esp-now-native-integration)
-  - [What Your Device Needs to Know](#what-your-device-needs-to-know)
-  - [The MAC Address Scheme](#the-mac-address-scheme)
-  - [The Password](#the-password)
-  - [The Packet Structure](#the-packet-structure)
-  - [Sending a Message](#sending-a-message)
-  - [Receiving a Message](#receiving-a-message)
-- [Should You Build a Library?](#should-you-build-a-library)
-- [Recommended Approach](#recommended-approach)
+
+- [Installation](#installation)
+- [Dependencies](#dependencies)
+- [Network Credentials](#network-credentials)
+- [Device ID Assignment](#device-id-assignment)
+- [Basic Setup](#basic-setup)
+- [Sending Commands](#sending-commands)
+- [Receiving Commands](#receiving-commands)
+- [Board Online / Offline Status](#board-online--offline-status)
+- [Maestro Servo Control (WCBStream)](#maestro-servo-control-wcbstream)
+- [Checksum Setting](#checksum-setting)
+- [Full Examples](#full-examples)
 
 ---
 
-## Two Ways to Integrate
+## Installation
 
-There are two fundamentally different ways a third-party device can work with WCBs:
-
-| Approach | How It Works | Who It's For |
-|----------|-------------|--------------|
-| **Serial** | Your device plugs into a WCB serial port and exchanges plain-text commands | Most builders — controllers, audio boards, Marcduino, etc. |
-| **ESP-NOW Native** | Your device joins the WCB wireless network directly and sends/receives packets | Custom ESP32 builders who want true peer-to-peer wireless integration |
-
-If you're connecting an off-the-shelf controller (Kyber, Marcduino, Stealth, etc.), stop here — you want **Option 1**. The serial path is simpler, more reliable, and requires nothing special on your end.
-
-If you're building a custom ESP32 device and want it to participate as a true wireless peer on the WCB network — receiving broadcasts, sending commands, or even acting as a lightweight WCB substitute — then **Option 2** is for you.
-
----
-
-## Option 1: Serial Integration *(Recommended)*
-
-Connect your device to any available serial port on a WCB. Your device sends and receives plain-text command strings. The WCB handles everything else — routing, broadcasting, forwarding over ESP-NOW to other boards.
-
-This is the right path for almost everyone. Your device doesn't need to know anything about ESP-NOW, MAC addresses, or network topology. It just sends a string and the WCB takes care of where it goes.
-
-See [Serial Communication](Serial-Communication) for how to set up baud rates, broadcast settings, and port behavior, and [Command Reference](Command-Reference) for the command syntax your device should use.
-
----
-
-## Option 2: ESP-NOW Native Integration
-
-This path lets your ESP32-based device join the WCB network as a wireless peer. It can send commands to any WCB — or broadcast to all of them — without being physically connected by a wire. It can also *receive* messages that WCBs broadcast, which serial-connected devices cannot do.
-
-This is more involved to implement but gives you the most flexibility. A device that does this is essentially a lightweight WCB — it participates in the same network with the same rules.
-
----
-
-### What Your Device Needs to Know
-
-To join a WCB ESP-NOW network, your device needs four pieces of information:
-
-1. **The 2nd MAC octet** — set by the WCB network owner (e.g. `22`)
-2. **The 3rd MAC octet** — set by the WCB network owner (e.g. `33`)
-3. **The ESP-NOW password** — the shared passphrase for the network (up to 40 characters)
-4. **Your device's ID** — what "number" your device is on the network (optional, but useful for targeted replies)
-
-The MAC octets and password are the same on every WCB in the network. The WCB owner configures these during setup and they're visible with `?CONFIG` on any board.
-
----
-
-### The MAC Address Scheme
-
-Every WCB has a structured MAC address derived from the network's two configurable octets and the board's number:
+The library is included in the WCB repository as a zip file:
 
 ```
-02 : [Octet 2] : [Octet 3] : 00 : 00 : [WCB number in hex]
+Library/WCBClient.zip
 ```
 
-**Example with octets `22` and `33`:**
+Install it in the Arduino IDE:
 
-| Board | MAC Address |
-|-------|-------------|
-| WCB1 | `02:22:33:00:00:01` |
-| WCB2 | `02:22:33:00:00:02` |
-| WCB10 | `02:22:33:00:00:0A` |
-| WCB20 | `02:22:33:00:00:14` |
+1. Open **Sketch → Include Library → Add .ZIP Library...**
+2. Select `WCBClient.zip`
+3. The library is now available as `WCBClient` in the library manager
 
-The broadcast MAC — used to reach *all* WCBs at once — follows a different pattern:
+The library requires an ESP32 board target. It does not work on AVR, SAMD, or other architectures.
 
+---
+
+## Dependencies
+
+**WCBClient itself has no external dependencies** — it uses only built-in ESP32 Arduino libraries (`WiFi.h`, `esp_now.h`).
+
+**If you are using WCBStream for Maestro control**, you also need the Pololu Maestro library:
+
+- Library: **PololuMaestro** by Pololu
+- Install via **Sketch → Include Library → Manage Libraries...**, search for `PololuMaestro`
+- Provides the `MiniMaestro` and `MicroMaestro` classes that WCBStream works with
+
+---
+
+## Network Credentials
+
+Your device needs four values to join the WCB network. All of them must match the settings on every WCB in the system exactly. You can find them by sending `?config` to any WCB over serial, or reading them from the WCB Config Tool wizard.
+
+| Parameter | What it is | How to find it |
+|-----------|-----------|----------------|
+| `mac_oct2` | 2nd octet of the shared WCB MAC scheme | `?config` → MAC section |
+| `mac_oct3` | 3rd octet of the shared WCB MAC scheme | `?config` → MAC section |
+| `password` | ESP-NOW network password | `?config` → Password section |
+| `wcb_quantity` | Total WCBs in the system | `?config` → WCB count |
+
+**Example:**
+```cpp
+const uint8_t MAC_OCT2     = 0x5C;
+const uint8_t MAC_OCT3     = 0x57;
+const char*   PASSWORD     = "MyNetworkPassword";
+const uint8_t WCB_QUANTITY = 3;
 ```
-FF : [Octet 2] : [Octet 3] : FF : FF : FF
+
+---
+
+## Device ID Assignment
+
+Your device needs a unique ID on the network. This ID determines the MAC address the library sets on the ESP32's WiFi interface — WCBs derive every peer's MAC from the shared octets and ID, so your device must use the expected scheme to be recognised.
+
+**Option A — Regular ID (1–WCB_QUANTITY):**
+Use any number from 1 up to `WCB_QUANTITY`. This ID must not already be used by a real WCB. The ID also means WCBs will already have your MAC pre-registered when they boot, since they register all IDs up to `wcb_quantity` automatically.
+
+```cpp
+const uint8_t DEVICE_ID = 3;  // Only valid if your system has fewer than 3 real WCBs,
+                                // or one of those slots is reserved for this device
 ```
 
-So for the same network: `FF:22:33:FF:FF:FF`
+**Option B — Special slot (ID 20):**
+ID 20 is an out-of-band slot for third-party devices that should not consume a WCB slot. It requires `specialPeerEnabled = true` on the WCBs (this is the default). Your device still gets a proper MAC and full network participation — it just sits outside the normal WCB numbering.
 
-Your device needs to know the broadcast MAC and the individual MACs of any WCBs it wants to send to directly. You calculate them from the two octets the owner tells you — you don't need to read them off the boards.
-
----
-
-### The Password
-
-The password is embedded in every packet your device sends. If the password in a received packet doesn't match what a WCB expects, the WCB silently discards the message.
-
-This means your device must use the exact same password string, including capitalization and any special characters. The password can be up to 40 characters.
+```cpp
+const uint8_t DEVICE_ID = 20;  // Recommended for custom devices
+```
 
 ---
 
-### The Packet Structure
+## Basic Setup
 
-Every ESP-NOW message on a WCB network uses the same fixed layout. It contains four logical fields:
+Declare a `WCBClient` at global scope, then call `begin()` once from `setup()` and `update()` every iteration of `loop()`.
 
-| Field | Size | Purpose |
-|-------|------|---------|
-| **Password** | 40 characters | Must match the network password exactly |
-| **Sender ID** | 4 characters | The number of the sending device ("1"–"20", or "0" for anonymous) |
-| **Target ID** | 4 characters | "0" = broadcast to all, "1"–"20" = a specific WCB |
-| **Command** | 200 characters | The actual command string to execute |
+```cpp
+#include <WCBClient.h>
 
-The total packet is approximately 250 bytes, which fits within ESP-NOW's built-in payload limit.
+const uint8_t MAC_OCT2     = 0x5C;
+const uint8_t MAC_OCT3     = 0x57;
+const char*   PASSWORD     = "MyNetworkPassword";
+const uint8_t WCB_QUANTITY = 3;
+const uint8_t DEVICE_ID    = 20;
 
-This structure is fixed — it does not change based on the content of the command. Every packet, regardless of what command it carries, uses this same format. WCBs will reject any packet that doesn't fit this structure.
+WCBClient wcb(MAC_OCT2, MAC_OCT3, PASSWORD, WCB_QUANTITY, DEVICE_ID);
 
----
+void setup() {
+    Serial.begin(115200);
+    wcb.begin();
+}
 
-### Sending a Message
+void loop() {
+    wcb.update();   // Must be called every loop — drives heartbeats and offline detection
+}
+```
 
-To send a command from your device to the WCB network, you:
+`begin()` sets the ESP32's WiFi MAC to the WCB network scheme, initialises ESP-NOW, registers all WCB peers, and arms the heartbeat timer. It prints status to Serial. If it returns `false`, check the Serial output for the error.
 
-1. Build a packet with the four fields above
-2. Set the password to match the network
-3. Set your sender ID (or "0" if you don't have a permanent ID on the network)
-4. Set the target — "0" to broadcast, or a WCB number to target one board
-5. Set the command string — any valid WCB command
-6. Transmit it via ESP-NOW to the appropriate MAC address
-   - If broadcasting: use the broadcast MAC (`FF:XX:YY:FF:FF:FF`)
-   - If targeting a specific board: use that board's MAC (`02:XX:YY:00:00:ZZ`)
-
-The WCB receives the packet, verifies the password, and executes the command exactly as if it had arrived on a serial port.
-NEW SKETCH
-164165166167168169170171172173174175176177178179180181182183184185186187188
-  uint8_t mainLoopDelayVar = 5;
-
-
-///////////////////////////////////////////////////////////////////////
-  ///*****                Status Variables                     *****///
-  /////////////////////////////////////////////////////////////////////
-
-  unsigned long keepAliveMillisDuration = 15000;
-  unsigned long blkeepAliveAge;
-  unsigned long blkeepaliveAgeMillis;
-
-
+`update()` must run every loop iteration without blocking. It sends heartbeat broadcasts on a 10-second interval so other WCBs know this device is still alive, and it checks whether any WCB has stopped sending heartbeats (offline detection). If `loop()` blocks — long `delay()` calls, slow I/O — heartbeats will be missed and the network will mark this device as offline.
 
 ---
 
-### Receiving a Message
+## Sending Commands
 
-Your device can also *receive* ESP-NOW packets from WCBs — either broadcasts or messages addressed to your device's MAC.
+### Unicast — one WCB
 
-To receive broadcasts, you need to register the WCB broadcast MAC as a peer and listen for incoming packets. When a WCB broadcasts a command (for example, all boards broadcasting `:PP100`), your device will receive that packet and can act on the command field.
+```cpp
+wcb.send(1, ":PP100");          // Send :PP100 to WCB1
+wcb.send(2, ";M11");            // Send ;M11 to WCB2
+```
 
-To receive targeted messages addressed to your device, WCBs in the network need to know your MAC address and your ID — just like they know each other's. This is the main constraint: WCBs currently build their peer list from the configured `?WCBQ` quantity. A custom device that sits outside that numbering scheme won't automatically receive targeted unicast messages unless the MAC is registered on the WCBs.
+`send()` returns `true` if ESP-NOW accepted the packet. `true` does not guarantee delivery — use `isOnline()` first if you need to confirm the target is reachable.
 
-For most integration scenarios, **receiving broadcasts is sufficient** and requires no changes to the WCB configuration.
+### Broadcast — all WCBs simultaneously
 
----
+```cpp
+wcb.broadcast(":PP100");        // Every WCB on the network receives :PP100
+```
 
-## Should You Build a Library?
+A broadcast sends one packet to the shared network broadcast MAC. All WCBs receive and process it in the same way they would a normal broadcast command from any other WCB.
 
-This is a fair question. A library would let other builders add `#include <WCBClient.h>` to their sketch and call something like `wcb.broadcast(":PP100")` without thinking about packet structs or MAC math.
+### Checking before sending
 
-**Arguments for building a library:**
-- Hides the packet format details — callers don't need to know the struct layout
-- MAC address calculation is a formula that's easy to get wrong; a library gets it right once
-- Peer registration and init boilerplate is identical every time
-- If the packet format ever changes, library users get the fix automatically
-- A library is easier to document, version, and point people to
-
-**Arguments against (or for a reference sketch instead):**
-- The integration surface is genuinely small — it's one struct, a MAC formula, and a send call. Most ESP32 builders can implement that from a clear explanation in a few minutes.
-- A formal Arduino library adds publishing, versioning, and maintenance overhead for what is a community hobby project
-- Builders who understand what's actually happening can debug problems themselves; those relying on a library abstraction often can't
-- A reference sketch posted in the wiki is lower friction to share and update than a library in the Arduino Library Manager
-
-**The honest answer:** The packet format is stable and the struct is simple enough that a well-documented reference sketch is probably the right starting point. If demand grows — multiple people building ESP-NOW-native WCB clients — then wrapping it into a library becomes worth the effort.
+```cpp
+if (wcb.isOnline(1)) {
+    wcb.send(1, "critical_command");
+} else {
+    Serial.println("WCB1 is offline — skipping");
+}
+```
 
 ---
 
-## Recommended Approach
+## Receiving Commands
 
-For most custom integrations, the recommended path is:
+Register a callback and the library will call it automatically whenever a command arrives addressed to your device or broadcast to all devices.
 
-1. **Start with serial.** If your device has a UART, connect it to a WCB serial port. You'll be up and running in minutes with zero ESP-NOW implementation work.
+```cpp
+void onCommandReceived(uint8_t senderID, const char* command) {
+    Serial.printf("Command from WCB%d: %s\n", senderID, command);
 
-2. **Go native ESP-NOW only if you have a specific reason.** Good reasons: you need wireless receive capability (not just transmit), you're building a device with no UART, or you're building something that genuinely needs to act as a full WCB peer.
+    // Act on the command
+    if (strcmp(command, "TRIGGER") == 0) {
+        // do something
+    }
+}
+```
 
-3. **If you go native, implement it directly from this page.** The protocol is small. Understand the MAC scheme, copy the struct layout exactly, embed the password, and send. Test by broadcasting — if nearby WCBs respond, you're on the network.
+Pass the callback in the constructor:
 
-4. **Document your device's MAC and ID for the WCB owner.** If your device needs WCBs to send *to* it (not just broadcast), the WCB owner will need to know your device's MAC so they can manage peer registration.
+```cpp
+WCBClient wcb(MAC_OCT2, MAC_OCT3, PASSWORD, WCB_QUANTITY, DEVICE_ID,
+               onCommandReceived);
+```
+
+Or register it after construction:
+
+```cpp
+void setup() {
+    wcb.begin();
+    wcb.onCommand(onCommandReceived);
+}
+```
+
+The `command` string is already stripped of the checksum suffix — you receive the clean command exactly as the sender wrote it.
+
+If your device only sends and never needs to receive, omit the callback entirely. The library handles the receive path regardless; you just won't be notified.
 
 ---
 
-## Related Topics
+## Board Online / Offline Status
 
-- **[ESP-NOW Communication](ESP-NOW-Communication)** — Full protocol details, addressing, and network isolation
-- **[Serial Communication](Serial-Communication)** — Serial port setup and command routing
-- **[Command Reference](Command-Reference)** — All commands your device can send
-- **[Network Design](Network-Design)** — Planning a multi-WCB system
-- **[ETM](ETM)** — Ensured Transmission Mode (ACK/retry/heartbeat) — ETM is WCB-to-WCB only; third-party devices do not need to implement ETM
+The library tracks each WCB's heartbeat and considers it offline if heartbeats stop arriving within the expected window (3 missed × 10-second interval = 30 seconds by default, matching WCB firmware defaults).
+
+### Poll status at any time
+
+```cpp
+if (wcb.isOnline(2)) {
+    // WCB2 is alive
+}
+```
+
+### React to transitions with a callback
+
+```cpp
+void onStatusChanged(uint8_t wcbID, bool online) {
+    if (online) {
+        Serial.printf("WCB%d came online\n", wcbID);
+    } else {
+        Serial.printf("WCB%d went offline\n", wcbID);
+    }
+}
+
+WCBClient wcb(MAC_OCT2, MAC_OCT3, PASSWORD, WCB_QUANTITY, DEVICE_ID,
+               nullptr, onStatusChanged);
+```
+
+Or register it after construction:
+
+```cpp
+wcb.onStatusChange(onStatusChanged);
+```
 
 ---
 
-**Navigation:** [← ESP-NOW Communication](ESP-NOW-Communication) | [Home](Home)
+## Maestro Servo Control (WCBStream)
+
+WCBStream lets you use the Pololu Maestro library exactly as normal — calling `maestro.setTarget()`, `maestro.runScript()`, etc. — but instead of writing bytes to a serial port, the bytes travel wirelessly over ESP-NOW to a WCB that then forwards them to the physical Maestro controller.
+
+### How it works
+
+1. You create a `WCBStream` targeting a specific WCB and serial port number.
+2. You pass the `WCBStream` to the Pololu `MiniMaestro` or `MicroMaestro` constructor instead of a `Serial` object.
+3. The Pololu library writes binary Pololu protocol bytes to `WCBStream` exactly as it would to a UART.
+4. `wcb.update()` detects the 2 ms inter-frame gap after each command burst and calls `sendRaw()` to forward the buffered bytes wirelessly.
+5. The receiving WCB writes those raw bytes directly to its serial port, and the Maestro executes the command.
+
+### WCB-side requirement
+
+The WCB that physically has the Maestro wired to it must have `?KYBER,REMOTE` configured so its serial port forwards raw incoming bytes directly to the Maestro without interpreting them as text commands.
+
+Set this on the receiving WCB:
+```
+?KYBER,REMOTE
+```
+
+Verify with `?config` — the Maestro serial port should show as reserved.
+
+### Required library
+
+`#include <PololuMaestro.h>` — install via Library Manager (search `PololuMaestro`).
+
+### Minimal example — one Maestro
+
+```cpp
+#include <WCBClient.h>
+#include <WCBStream.h>
+#include <PololuMaestro.h>
+
+const uint8_t MAC_OCT2     = 0x5C;
+const uint8_t MAC_OCT3     = 0x57;
+const char*   PASSWORD     = "MyNetworkPassword";
+const uint8_t WCB_QUANTITY = 3;
+const uint8_t DEVICE_ID    = 20;
+
+// WCBClient manages the ESP-NOW network connection
+WCBClient wcb(MAC_OCT2, MAC_OCT3, PASSWORD, WCB_QUANTITY, DEVICE_ID);
+
+// WCBStream intercepts Pololu library writes and forwards them to WCB2, Serial port 1.
+// The Maestro controller must be physically wired to WCB2's S1 TX pin.
+// stream1 / maestro1 — names match device number 1 set in Maestro Control Center.
+WCBStream stream1(wcb, /*target_wcb=*/2, /*target_port=*/1);
+
+// Pass WCBStream to the Pololu library instead of a serial port.
+// The device number must match the Device Number in Maestro Control Center (Serial Settings tab).
+// This enables the Pololu protocol (0xAA start byte + device number).
+// Use Maestro::deviceNumberDefault (255) for compact protocol if you only have one Maestro.
+MiniMaestro maestro1(stream1, Maestro::noResetPin, /*device_number=*/1);
+
+void setup() {
+    Serial.begin(115200);
+    wcb.begin();
+}
+
+void loop() {
+    wcb.update();   // Drives heartbeats AND flushes the WCBStream automatically
+
+    // Move servo 0 to centre position (6000 = 1500µs in quarter-microseconds)
+    maestro1.setTarget(0, 6000);
+}
+```
+
+### Multiple Maestros
+
+Up to 4 `WCBStream` instances are supported simultaneously. Each targets a different WCB + port combination. They self-register with `wcb` during construction — `wcb.update()` flushes all of them without any extra calls.
+
+```cpp
+WCBClient wcb(MAC_OCT2, MAC_OCT3, PASSWORD, WCB_QUANTITY, DEVICE_ID);
+
+// Maestro 1 on WCB2 Serial1
+WCBStream stream1(wcb, 2, 1);
+MiniMaestro maestro1(stream1, Maestro::noResetPin, 1);
+
+// Maestro 2 on WCB2 Serial2
+WCBStream stream2(wcb, 2, 2);
+MiniMaestro maestro2(stream2, Maestro::noResetPin, 2);
+
+// Maestro 3 on WCB3 Serial1
+WCBStream stream3(wcb, 3, 1);
+MiniMaestro maestro3(stream3, Maestro::noResetPin, 3);
+
+void setup() {
+    Serial.begin(115200);
+    wcb.begin();
+}
+
+void loop() {
+    wcb.update();   // Flushes all three streams automatically
+
+    maestro1.setTarget(0, 6000);
+    maestro2.setTarget(0, 6000);
+    maestro3.setTarget(0, 6000);
+}
+```
+
+### Maestro device number
+
+The device number in `MiniMaestro`'s constructor corresponds to the **Device Number** setting in Maestro Control Center under the **Serial Settings** tab. It enables the Pololu protocol so each packet includes the `0xAA` start byte and device address.
+
+- If you have **one Maestro** and are not using device addressing, use `Maestro::deviceNumberDefault` (255) for compact protocol.
+- If you have **multiple Maestros** or your show control software addresses them by number, set it to the number configured in Maestro Control Center (typically 1, 2, 3...).
+
+```cpp
+// Compact protocol — one Maestro, no device addressing
+MiniMaestro maestro(stream, Maestro::noResetPin, Maestro::deviceNumberDefault);
+
+// Pololu protocol — device number 1
+MiniMaestro maestro(stream, Maestro::noResetPin, 1);
+```
+
+### Pololu library methods
+
+The Pololu library works identically over WCBStream as it does over a physical serial port. The most commonly used methods:
+
+```cpp
+// Set servo channel 0 to 1500µs centre (6000 quarter-microseconds)
+maestro.setTarget(0, 6000);
+
+// Set servo speed (lower = slower, 0 = unlimited)
+maestro.setSpeed(0, 40);
+
+// Set servo acceleration (lower = smoother, 0 = unlimited)
+maestro.setAcceleration(0, 10);
+
+// Run a script subroutine stored on the Maestro (subroutine number 5)
+maestro.runScriptSubroutine(5);
+
+// Stop the currently running script
+maestro.stopScript();
+```
+
+Quarter-microsecond values for common positions:
+
+| µs | Quarter-µs | Position |
+|----|-----------|----------|
+| 1000 | 4000 | Full left / min |
+| 1500 | 6000 | Centre |
+| 2000 | 8000 | Full right / max |
+
+---
+
+## Checksum Setting
+
+The WCBClient library appends a CRC32 checksum to every outgoing command and verifies checksums on incoming commands. **This must match the `?ETM,CHKSM` setting on all WCBs in the network.**
+
+The default on both the library and WCB firmware is **ON**. You only need to change this if your WCB network has checksums disabled.
+
+```cpp
+wcb.setChecksum(false);   // Disable — only if ?ETM,CHKSM,OFF on all WCBs
+wcb.setChecksum(true);    // Enable (default — matches WCB factory default)
+```
+
+When enabled, the checksum suffix is automatically appended to outgoing commands and stripped from received commands before they reach your callback. You never see or handle the suffix.
+
+When enabled, the usable command length is reduced from 200 to approximately 188 characters.
+
+---
+
+## Full Examples
+
+Three complete example sketches are included with the library:
+
+### BasicUsage.ino
+
+Joins the network, broadcasts a command every 5 seconds, sends a unicast every 5 seconds, and prints received commands. No Maestro or serial wiring required — everything is wireless.
+
+Good starting point for verifying your network credentials and ESP-NOW connectivity before adding Maestro control.
+
+### MaestroForward.ino
+
+Demonstrates WCBStream with two Maestros on different WCB+port targets. The Pololu library controls both Maestros through WCBStream — no serial wires from this ESP32 to any Maestro. Includes an optional command callback.
+
+### CombinedUsage.ino
+
+Both text command sending/receiving AND Maestro control running simultaneously. Shows how to use `isOnline()` before sending critical unicast commands, how to register callbacks either in the constructor or after `begin()`, and how multiple WCBStream instances self-flush through a single `wcb.update()` call.
+
+---
+
+## Quick Reference
+
+```cpp
+// Include
+#include <WCBClient.h>
+#include <WCBStream.h>       // Only needed for Maestro control
+#include <PololuMaestro.h>   // Only needed for Maestro control
+
+// Construct
+WCBClient wcb(mac_oct2, mac_oct3, password, wcb_quantity, device_id);
+WCBClient wcb(mac_oct2, mac_oct3, password, wcb_quantity, device_id,
+               commandCb, statusCb);   // With optional callbacks
+
+// Setup / loop
+wcb.begin();     // Call once from setup()
+wcb.update();    // Call every loop() iteration
+
+// Send
+wcb.send(target_wcb, "command");     // Unicast to one WCB
+wcb.broadcast("command");            // All WCBs simultaneously
+wcb.isOnline(wcb_number);           // true if that WCB is sending heartbeats
+
+// Receive
+wcb.onCommand(callback);             // void fn(uint8_t senderID, const char* command)
+wcb.onStatusChange(callback);        // void fn(uint8_t wcbID, bool online)
+
+// Maestro via WCBStream
+WCBStream stream(wcb, target_wcb, target_port);
+MiniMaestro maestro(stream, Maestro::noResetPin, device_number);
+maestro.setTarget(channel, position);   // Works exactly as wired serial
+
+// Checksum (must match ?ETM,CHKSM on WCBs)
+wcb.setChecksum(true);    // Default — matches WCB factory default
+wcb.setChecksum(false);   // Only if WCBs have CHKSM OFF
+```
