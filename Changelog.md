@@ -1,13 +1,27 @@
 # Changelog
 
 Version history and release notes for WCB firmware.
+---
+# Version 6.0.1
+
+
+
+### New Features
+- Serial Raw Debuggging added (?DEBUG,RAW,ON/OFF)
+- Update onboard LED pin to match your ESP32S3 Dev Kit via command line and web page
+  - ?LED,PIN,x where x is the pin that you are using is the new command for this function.  
+
+### Bug Fixes
+- Serial raw mapping fixed.  Had an issue with passing DFPlayer mini packets that was resolved.
+- Fixed bug in Maestro if sequence number was higher than 256
+- Fixed bug in ETM for boards with WCB ID higher than 9
+- Fixed bug in remote terminal for boards with ID higher than 9
 
 ---
 # Version 6.0
 
----
 
-## New Features
+### New Features
 
 - **ETM (Ensured Transmission Mode)** — New reliable ESP-NOW delivery layer with ACKs, retries, heartbeats, duplicate detection, and optional CRC32 checksums. Per-board delivery stats via `?stats`
 - **ETM Network Characterization** — `?ETM,CHAR` runs a 3-phase latency/loss test across online boards and recommends a timeout value

@@ -30,9 +30,11 @@ There are two ways to get the PCB, download the code and have a PCB manufacturer
 ### 1.2 ESP32-S3-DEVKITC-1-N8R2 ###
 
 You need one of these per WCB
-- (3) ESP32 Boards (Header Pins Unsoldered) ($17.88)- [Amazon - 3 Boards](https://www.amazon.com/ESP32-S3-DevKitC-1-N8R2-Development-ESP32-S3-WROOM-1-Microcontroller-Integrated/dp/B0DFTKFWT2/)
+- (3) ESP32 Boards (Header Pins Unsoldered) ($18.99)- [Amazon - 3 Boards](https://www.amazon.com/ESP32-S3-DevKitC-1-N8R2-Development-ESP32-S3-WROOM-1-Microcontroller-Integrated/dp/B0DFTKFWT2/)
 <br>
 Or
+- (3) ESP32 Boards (Header Pins Unsoldered) ($19.82)- [Amazon - 3 Boards](https://www.amazon.com/dp/B0DB1WK3CW?ref=ppx_yo2ov_dt_b_fed_asin_title)
+
 <br>
 - (1) ESP32 S3 Board (Header Pins Soldered) ($15) [Amazon 1 board](https://www.amazon.com/Espressif-ESP32-S3-DevKitC-1-N8R8-Development-Board/dp/B09MHP42LY/)  .  It's kind of silly to go with this option when you can get 3 boards for only slightly more than this one, but it's an option.  
 

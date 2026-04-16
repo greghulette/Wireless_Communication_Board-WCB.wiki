@@ -15,12 +15,16 @@ This document outlines the complete video demonstration guide for the Wireless C
     - All Versions are interoperable.  
 
 ### Key Features at a Glance
-- ESP-NOW wireless (up to 7 WCBs in a network)
+- ESP-NOW wireless (up to 20 WCBs in a network)
 - 5 serial ports per board
 - Command storage and chaining
 - Timer-based sequences
 - Maestro servo integration
 - Kyber RC support
+- Serial Mapping
+- PWM Mapping
+- Remote Management
+- Mp3 Trigger Native Support
 
 ### What We'll Be Building
 - 3-board droid control system
@@ -40,38 +44,10 @@ This document outlines the complete video demonstration guide for the Wireless C
 
 ### Physical Layout Overview
 - Show complete system diagram
-- Explain color coding (yellow=serial, purple=ESP-NOW, red=communication)
+- 
 
-### WCB1 (Dome Board)
-**Hardware version:** [your version]
 
-**Connected devices:**
-- Kyber RC (local configuration)
-- Control Board
-- MP3 Trigger
-- Maestro ID1
 
-**Purpose:** RC input hub with local device control
-
-### WCB2 (Some Place - Central Hub)
-**Hardware version:** [your version]
-
-**Connected devices:**
-- Maestro ID2
-- Direct servo connection
-- Servo Controller
-
-**Purpose:** Central servo control and coordination
-
-### WCB3 (Dome Board)
-**Hardware version:** [your version]
-
-**Connected devices:**
-- Maestro ID3
-- Marcduino Clode/Demo
-- Servo connection
-
-**Purpose:** Dome control and demo functions
 
 ### Network Configuration
 - All three boards on same ESP-NOW network
@@ -79,355 +55,46 @@ This document outlines the complete video demonstration guide for the Wireless C
 - Serial connections for local devices
 - Power supply setup
 
-### What This Setup Demonstrates
-1. Multi-board wireless communication
-2. Kyber RC integration (local)
-3. Multiple Maestro controllers on different boards
-4. Mixed device types (MP3, Marcduino, servos, controllers)
-5. Local vs. remote control scenarios
-6. Real-world droid control application
 
-### Starting State
-- Fresh boards or factory reset
-- Ready to configure from scratch
+
+
 
 ---
 
 ## Chapter 3: Initial Configuration (7-9 minutes)
 
-### Factory Reset (Optional)
-- `?WCB_ERASE` command
-- What gets cleared
-- When to use it
-- Wait for reboot
 
-### Setting Hardware Versions
-- WCB1: `?HW[version]` (e.g., `?HW23`)
-- WCB2: `?HW[version]`
-- WCB3: `?HW[version]`
-- Explain why this matters (pin mappings)
-- **Reboot required** - show reboot process
 
-### Assigning Board Numbers
-- WCB1: `?WCB1`
-- WCB2: `?WCB2`
-- WCB3: `?WCB3`
-- Show confirmation messages
-- **Reboot required**
+start web page
 
-### Setting System Quantity
-- All boards: `?WCBQ3`
-- Explains how many boards in the network
-- Affects peer discovery
+talk about history of why I did it
 
-### MAC Address Configuration
-- Choose octets for your network (e.g., `0xAA`, `0xBB`)
-- All boards: `?M2AA` (second octet)
-- All boards: `?M3BB` (third octet)
-- Explain why this creates a private network
-- Show resulting MAC addresses
-- **Reboot required**
+start with eziarad
 
-### Setting ESP-NOW Password
-- Choose secure password
-- All boards: `?EPASSyour_password_here`
-- Must match on all boards
-- Security explanation
-- **Reboot required**
+talk about hints
 
-### Verify Configuration
-- On each board: `?CONFIG`
-- Walk through output:
-  - Hostname shows correct WCB number
-  - Hardware version correct
-  - Software version display
-  - MAC address matches expected pattern
-  - Password stored
-  - Serial ports listed (default baud rates)
-  - ESP-NOW peers listed
 
-### First Communication Test
-- From WCB1: `test message`
-- Show it appears on all three boards
-- Confirms basic ESP-NOW working
+Show Kyber webpage settings
 
----
+sho maestor working
 
-## Chapter 4: Serial Port Configuration (8-10 minutes)
+show passthrough working
 
-### Understanding Your Serial Port Assignments
+show serial commands working
 
-#### WCB1 Port Map
-- Serial1: Maestro ID1 (needs 9600 baud for Pololu protocol) OR Kyber (needs higher baud)
-- Serial2: Control Board (determine baud rate)
-- Serial3: MP3 Trigger (determine baud rate)
-- Serial4: Available
-- Serial5: Available
+show mp3 trigger not working
 
-#### WCB2 Port Map
-- Serial1: Maestro ID2 (needs 9600 baud)
-- Serial2: Servo Controller (determine baud rate)
-- Serial3: Direct servo (if applicable)
-- Serial4: Available
-- Serial5: Available
+configure mapping
 
-#### WCB3 Port Map
-- Serial1: Maestro ID3 (needs 9600 baud)
-- Serial2: Marcduino (determine baud rate)
-- Serial3: Direct servo (if applicable)
-- Serial4: Available
-- Serial5: Available
+configure sequence
 
-### Setting Baud Rates
+configigure mp3 trigger native
+   talk about onfinish
 
-**On WCB1:**
-```
-?S19600          (or ?MAESTRO_ENABLE if using Maestro on Serial1)
-?S2[baud]        (Control Board baud)
-?S3[baud]        (MP3 Trigger baud)
-```
+W2 configure pwm mapping
 
-**On WCB2:**
-```
-?S19600          (or ?MAESTRO_ENABLE for Maestro)
-?S2[baud]        (Servo Controller baud)
-```
+show relay/remote managment
 
-**On WCB3:**
-```
-?S19600          (or ?MAESTRO_ENABLE for Maestro)
-?S2[baud]        (Marcduino baud)
-```
-
-### Broadcast Settings Configuration
-- Explain what broadcast means
-  - Enabled: commands received by WCB forward to this port
-  - Disabled: only direct commands go to this port
-
-**Recommended Settings:**
-```
-?S10             (Disable broadcast on Maestro ports - prevents echo)
-?S21             (Enable if you want Control Board to see all commands)
-?S31             (Enable if you want MP3 to see all commands)
-```
-
-### Testing Serial Communication
-
-**Test WCB1 Serial1 (Maestro):**
-```
-;S1[maestro_command]
-```
-- Show command going to Maestro
-- Show servo response
-
-**Test WCB2 Serial2 (Servo Controller):**
-```
-;S2[controller_command]
-```
-- Show command execution
-- Explain direct serial syntax
-
-**Test broadcast behavior:**
-```
-test_broadcast
-```
-- Show which devices respond based on broadcast settings
-- Demonstrate isolation with broadcast disabled
-
-### View Configuration
-```
-?CONFIG
-```
-- Show all baud rates stored
-- Show broadcast settings for each port
-
----
-
-## Chapter 5: ESP-NOW Wireless Communication (6-8 minutes)
-
-### How ESP-NOW Works
-- Peer-to-peer wireless protocol
-- No router needed
-- Low latency
-- Up to 9 WCB boards supported
-- MAC-based addressing
-
-### Your Network
-- WCB1 ↔ WCB2 ↔ WCB3 (all interconnected)
-- Broadcast domain (all boards share messages)
-- Password-protected
-
-### Unicast Demonstrations
-
-**From WCB1 to WCB2:**
-```
-;W2test_to_wcb2
-```
-- Show message arriving only at WCB2
-- Show WCB3 doesn't receive it
-- Serial monitor confirms
-
-**From WCB2 to WCB3:**
-```
-;W3test_to_wcb3
-```
-- Show selective communication
-
-**From any board to specific target:**
-```
-;W1command_for_wcb1
-```
-
-### Broadcast Demonstrations
-
-**Simple broadcast (no prefix):**
-```
-broadcast_test
-```
-- Show all three boards receive simultaneously
-- Each board processes based on its configuration
-
-**Broadcast with serial forwarding:**
-```
-all_boards_message
-```
-- Show message appearing on serial monitors
-- Show which connected devices see it (based on broadcast settings)
-
-### Chaining Unicast and Broadcast
-```
-;W2message_for_2^broadcast_message^;W3message_for_3
-```
-- Show command chain execution
-- Demonstrates routing flexibility
-
-### Password Security Test
-- Change password on one board: `?EPASSwrong_password`
-- Try to communicate
-- Show rejection in debug mode
-- Restore correct password
-- Demonstrate importance of matching passwords
-
-### Range Testing (if space permits)
-- Move boards apart
-- Show maximum reliable distance
-- Discuss interference factors
-- Note: ESP-NOW typically 200+ meters line of sight
-
----
-
-## Chapter 6: Command Syntax & Chaining (7-9 minutes)
-
-### Command Delimiter
-- View current delimiter: `?CONFIG`
-- Default is `^`
-- Change if needed: `?D[char]`
-- Example changing to `|`: `?D|`
-
-### Basic Command Structure
-
-**Local function (this board only):**
-```
-?[command]
-```
-Examples: `?CONFIG`, `?DON`, `?S19600`
-
-**Serial port direct:**
-```
-;S[port][message]
-```
-Examples: `;S1test`, `;S2hello`
-
-**Wireless unicast:**
-```
-;W[board][message]
-```
-Examples: `;W2test`, `;W3command`
-
-**Wireless broadcast (no prefix):**
-```
-[message]
-```
-Example: `test_broadcast`
-
-### Simple Chaining Examples
-
-**Two commands in sequence:**
-```
-test1^test2
-```
-- Show both executing
-- Show order is preserved
-
-**Three serial ports:**
-```
-;S1msg1^;S2msg2^;S3msg3
-```
-- Watch each port receive its message
-- Demonstrate parallel routing
-
-### Mixed Command Type Chains
-
-**Local + Serial:**
-```
-?CONFIG^;S1hello
-```
-- First shows config
-- Then sends to Serial1
-
-**Serial + Wireless:**
-```
-;S1local_test^;W2remote_test
-```
-- Local serial command
-- Then wireless to WCB2
-
-**Multiple wireless targets:**
-```
-;W2msg_for_2^;W3msg_for_3^;W1msg_for_1
-```
-- Show each board receiving its message
-
-**Complex routing example:**
-```
-;S1local^;W2remote^broadcast^;S3another
-```
-- Local serial
-- Remote wireless
-- Broadcast to all
-- Another local serial
-- Show execution order
-
-### Comment Delimiter
-- Use `***` to add notes in commands
-- Example:
-```
-;S1test^***this is ignored^;S2test2
-```
-- Show comments don't execute
-- Useful for documentation
-
-### Practical Examples Using Your Setup
-
-**Trigger servo on WCB2 and WCB3:**
-```
-;W2[servo_command]^;W3[servo_command]
-```
-
-**Sound + Servo:**
-```
-;S3[mp3_command]^;W2[servo_command]
-```
-- MP3 on WCB1 plays
-- Servo on WCB2 moves
-
-**All Maestros sequence:**
-```
-;S1[maestro1_cmd]^;W2;S1[maestro2_cmd]^;W3;S1[maestro3_cmd]
-```
-- Local Maestro ID1
-- Remote Maestro ID2 on WCB2
-- Remote Maestro ID3 on WCB3
 
 ---
 
@@ -2637,3 +2304,10 @@ WCB3:
 | **TOTAL** | | **93-121 minutes** |
 
 **Estimated final video length:** 1.5 - 2 hours
+
+
+🚨 WCB Firmware v6.0 is here! The Wireless Communication Board just got its biggest upgrade yet — introducing the brand-new web-based Setup Wizard that walks you through configuring your entire droid network step by step, remote board management so you can push config and run diagnostics on every WCB in your build without touching a single cable after the initial configuration, and the all-new Ensured Transmission Mode (ETM) that automatically retransmits dropped commands, tracks acknowledgements across every board, and flags boards that go offline in real time. Whether you're a first-time builder or a seasoned dome spinner, v6.0 makes getting your droid dialed in faster than ever.
+
+v6.0 also brings a ton of flexibility that builders have been asking for. You can now run multiple Maestros on a single WCB, Kyber and Maestro assignments are no longer locked to specific serial ports — put them wherever they make sense for your build. Native MP3 Trigger support is baked right in, no workarounds needed. For the advanced users, the command syntax has been completely overhauled with built-in help menus so you're never hunting through docs trying to remember a parameter. And the new ETM Network Characterization tool runs a full three-phase RF analysis across your entire mesh, giving you latency stats, packet loss percentages, and a plain-English health summary — know before you go, not when you're already on the convention floor wondering why your devices stopped responding.
+
+The new Wizard handles everything from MAC group assignment and serial port config to Maestro routing and ETM tuning in one clean guided flow. Once your boards are up, the tools page lets you pull live config from any board in your network, push updates wirelessly, and monitor board-to-board connectivity — all from a single browser tab with no software to install. If you've been putting off setting up your WCBs because the old process felt daunting, v6.0 is the release that changes that. Link in the comments!
