@@ -2,6 +2,41 @@
 
 Version history and release notes for WCB firmware.
 ---
+# Version 6.1.0
+
+### New Features
+- **Variables & Conditional Execution** — persistent named integer variables and
+  an `IF` conditional, so one stored sequence can behave differently based on
+  flags you set. Set/mutate at runtime with `;V` (set / `TOGGLE` / `INC` / `DEC`),
+  manage with `?VAR` (`LIST`/`SET`/`GET`/`CLEAR`), and gate commands with
+  `IF,cond^command` (operators `= != < > <= >=`, `AND`/`OR`, timers allowed
+  between the `IF` and its command). Up to 100 variables/board, saved to NVS and
+  included in `?backup`. See **[Variables & Conditional Execution](Variables-and-Conditionals)**.
+- **Config Tool variables manager** — list/add/edit/delete variables on a
+  connected board; they round-trip through Pull/Push Config and system-file
+  export. The sequence editor shows an `IF` and its gated command on one line.
+- **Custom cold-boot bootloader (ESP32-S3)** — release S3 firmware now ships a
+  short-watchdog bootloader so a board that stalls in the pre-app boot window
+  (cold / marginal power) auto-resets and retries instead of sitting dark. The
+  boot banner reports which bootloader is installed.
+
+### Bug Fixes
+- **`;w` routing** — restored the legacy single-digit no-comma form so payloads
+  that begin with a digit (e.g. `;w2100`) route correctly again; two-digit
+  targets (10–20) still use the comma form (`;w13,command`).
+- **Backup restore** — backups written by 6.0.x with a leading-zero checksum now
+  verify and restore correctly (previously ~1 in 16 were rejected). Important for
+  restoring config after a partition-layout update.
+- **Backup of variables/HCR/MP3/Maestro with a custom delimiter** — backup lines
+  now use the correct separators throughout, so restores onto boards with a
+  non-default command delimiter no longer drop those settings.
+- **ESP-NOW range** — reverted an unintended WiFi TX-power reduction; boards keep
+  their full ESP-NOW range.
+
+### Changed
+- Setting a variable to the value it already holds no longer writes flash.
+
+---
 # Version 6.0.1
 
 

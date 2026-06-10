@@ -16,6 +16,7 @@
 - [Command Reference](Command-Reference)
 - [Stored Commands](Stored-Commands)
 - [Timer Commands](Timer-Commands)
+- [Variables & Conditionals](Variables-and-Conditionals)
 
 ---
 

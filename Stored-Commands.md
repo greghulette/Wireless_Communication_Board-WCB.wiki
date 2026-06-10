@@ -211,6 +211,23 @@ Key: 'show' -> Value: ';M11^***Wave start^;T2000^;S4:SH1^***Sound^;M10^***Home'
 
 **Result:** Executes part1, waits 2 seconds, executes part2
 
+### Conditional Sequences (IF)
+
+A sequence can gate a command on a **variable** with `IF`, so the same trigger
+behaves differently depending on a flag you set:
+
+```
+?SEQ,SAVE,EnableDome,;V,domeanims,1          // set a flag
+?SEQ,SAVE,DisableDome,;V,domeanims,0         // clear it
+?SEQ,SAVE,march,IF,domeanims=1^;M1,23        // runs only when flag is 1
+?SEQ,SAVE,marchDelayed,IF,domeanims=1^;T500^;M1,23  // if flag: wait, then run
+```
+
+`IF` gates the next command; operators `= != < > <= >=`, combine with
+`,AND,`/`,OR,`. The condition is evaluated each time the sequence is recalled.
+See **[Variables & Conditional Execution](Variables-and-Conditionals)** for the
+full guide.
+
 ---
 
 ## Managing Stored Commands

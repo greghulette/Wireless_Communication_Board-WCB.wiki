@@ -14,6 +14,7 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [Serial Port Mapping](#serial-port-mapping)
   - [PWM Passthrough](#pwm-passthrough)
   - [Stored Command Sequences](#stored-command-sequences)
+  - [Variables (?VAR)](#variables-var)
   - [Kyber Integration](#kyber-integration)
   - [Maestro Support](#maestro-support)
   - [MP3 Trigger](#mp3-trigger)
@@ -24,6 +25,7 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [Serial Communication](#serial-communication)
   - [WCB-to-WCB Communication](#wcb-to-wcb-communication)
   - [Stored Command Recall](#stored-command-recall)
+  - [Variables & Conditionals (;V / IF)](#variables--conditionals-v--if)
   - [Timer Commands](#timer-commands)
   - [Maestro Control](#maestro-control)
   - [MP3 Audio Commands](#mp3-audio-commands)
@@ -217,6 +219,23 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 ?SEQ,CLEAR,wave                            // Delete "wave"
 ?SEQ,CLEAR,ALL                             // Delete everything
 ```
+
+### Variables (?VAR)
+
+Persistent named integer variables (firmware 6.1.0+). See
+**[Variables & Conditional Execution](Variables-and-Conditionals)** for the full
+guide, including the `;V` runtime command and the `IF` conditional.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?VAR,LIST` | List all variables and values | `?VAR,LIST` |
+| `?VAR,SET,name,value` | Create / update a variable (absolute) | `?VAR,SET,mode,2` |
+| `?VAR,GET,name` | Show one variable | `?VAR,GET,mode` |
+| `?VAR,CLEAR,name` | Delete one variable | `?VAR,CLEAR,mode` |
+| `?VAR,CLEAR,ALL` | Delete all variables | `?VAR,CLEAR,ALL` |
+
+Names are 1–15 chars (`A–Z a–z 0–9 _`, case-sensitive), up to 100 per board.
+Variables persist in NVS and are included in `?backup`.
 
 ### Kyber Integration
 
@@ -417,6 +436,31 @@ These commands execute actions and transfer data. They start with `;` (configura
 |---------|-------------|---------|
 | `;SEQkey` | Recall stored command | `;SEQwave` |
 | `;Ckey` | Legacy Recall stored command | `;Cwave` |
+
+### Variables & Conditionals (;V / IF)
+
+Runtime variable set/mutate and conditional gating (firmware 6.1.0+). Full guide:
+**[Variables & Conditional Execution](Variables-and-Conditionals)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;V,name,int` | Set a variable (creates if new) | `;V,mode,2` |
+| `;V,name,TRUE` / `FALSE` | Set to 1 / 0 | `;V,armed,TRUE` |
+| `;V,name,TOGGLE` | Flip 0 ↔ 1 | `;V,domeanims,TOGGLE` |
+| `;V,name,INC[,n]` | Increment by 1 (or n) | `;V,count,INC,5` |
+| `;V,name,DEC[,n]` | Decrement by 1 (or n) | `;V,count,DEC` |
+| `IF,cond^command` | Run command only if condition holds | `IF,mode=2^;M1,23` |
+
+**IF** gates the **next** chained command; operators `= != < > <= >=`; combine
+with `,AND,` / `,OR,`. A `;t` delay may sit between `IF` and its command. No
+nested `IF` (use a compound condition). Examples:
+```
+;V,domeanims,TOGGLE                    // flip a flag
+IF,domeanims=1^;M1,23                  // gate one command
+IF,mode>2,AND,armed=1^;PP100           // compound condition
+IF,domeanims=1^;t500^;M1,23            // if flag: wait 500 ms, then run
+```
+
 ### Timer Commands
 
 | Command | Description | Example |

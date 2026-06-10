@@ -22,6 +22,7 @@ The WCB Config Tool is a browser-based interface for configuring one or more WCB
   - [Maestro](#maestro)
   - [Mappings](#mappings)
   - [Stored Sequences](#stored-sequences)
+  - [Variables](#variables)
   - [MP3 Trigger](#mp3-trigger)
 - [Connecting to a Board](#connecting-to-a-board)
 - [Pushing & Pulling Config](#pushing--pulling-config)
@@ -312,13 +313,38 @@ Both TEST and UPDATE work for remotely-connected boards via the ESP-NOW relay.
 
 > **💡 Tip:** Use TEST during development to try a sequence live. Use UPDATE once it's working to make it permanent.
 
+A sequence line that begins with `IF,` (a conditional) is shown together with the
+command it gates — and any timer between them — on a **single line**, so
+`IF,domeanims=1^;t500^;M1,23` reads as one step. See
+[Variables & Conditional Execution](Variables-and-Conditionals).
+
 See [Stored Commands](Stored-Commands) for command syntax and examples.
+
+---
+
+### Variables
+
+Persistent named integer variables stored on the board (firmware 6.1.0+), used to
+make stored sequences conditional with `IF`. This section lists the board's
+variables and lets you add, edit, and delete them.
+
+| Column | Description |
+|--------|-------------|
+| **Name** | 1–15 characters (`A–Z a–z 0–9 _`, case-sensitive). |
+| **Value** | A signed integer. "Booleans" are just `0` / non-zero. |
+
+**+ Add** creates a variable; editing a value or removing a row sends
+`?VAR,SET,name,value` / `?VAR,CLEAR,name` to a connected board. Variables
+round-trip through Pull Config / Push Config and system-file export/import, and
+are included in backups. See
+**[Variables & Conditional Execution](Variables-and-Conditionals)** for how to use
+them with `IF` in sequences.
 
 ---
 
 ### MP3 Trigger
 
-Configure a SparkFun MP3 Trigger v2.x connected to this board. This section appears at the bottom of each board's configuration, after Stored Sequences.
+Configure a SparkFun MP3 Trigger v2.x connected to this board. This section appears at the bottom of each board's configuration.
 
 ![MP3 Trigger section showing Enabled with port, baud, volume, and callback fields](Images/Config_Tool/24-wcb-mp3-trigger.png)
 
