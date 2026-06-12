@@ -18,6 +18,7 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [Kyber Integration](#kyber-integration)
   - [Maestro Support](#maestro-support)
   - [MP3 Trigger](#mp3-trigger)
+  - [HCR Vocalizer (?HCR)](#hcr-vocalizer-hcr)
   - [ETM — Ensured Transmission Mode](#etm--ensured-transmission-mode)
   - [System Characters](#system-characters)
   - [Checksum Verification](#chk--checksum-verification)
@@ -29,6 +30,7 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [Timer Commands](#timer-commands)
   - [Maestro Control](#maestro-control)
   - [MP3 Audio Commands](#mp3-audio-commands)
+  - [HCR Vocalizer (;H)](#hcr-vocalizer-h)
 - [Quick Reference](#quick-reference)
 - [Common Combinations](#common-combinations)
 - [Command Syntax Rules](#command-syntax-rules)
@@ -373,6 +375,29 @@ Variables persist in NVS and are included in `?backup`.
 
 ---
 
+### HCR Vocalizer (?HCR)
+
+Configure and query a Human-Cyborg Relations Vocalizer on a reserved port.
+Runtime actions use `;H` (below). Full guide:
+**[HCR Vocalizer](HCR-Vocalizer)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?HCR,PORT,Sx:baud` | Reserve & configure the HCR port | `?HCR,PORT,S1:9600` |
+| `?HCR,POLL,<sec>` | Status poll interval (default 10; `OFF` to stop) | `?HCR,POLL,5` |
+| `?HCR,CLEAR` | Release the HCR port | `?HCR,CLEAR` |
+| `?HCR,LIST` | Show configuration and link status | `?HCR,LIST` |
+| `?HCR,STATUS` | Show cached status `[HCR:…]` | `?HCR,STATUS` |
+| `?HCR,REFRESH` | Poll the HCR immediately | `?HCR,REFRESH` |
+| `?HCR,GET,field` | Query one cached value | `?HCR,GET,EMOTION,H` |
+
+`baud`: 9600 / 19200 / 38400 / 57600 / 115200 (S3–S5: 9600 only). The HCR port is
+reserved — broadcast I/O is disabled on it. Status is poll-based. `GET` fields:
+`EMOTION,H\|S\|M\|C`, `DURATION`, `OVERRIDE`, `MUSE`, `WAVCOUNT`,
+`PLAYING,V\|A\|B`, `VOL,V\|A\|B`.
+
+---
+
 ### ?CHK — Checksum Verification
 
 | Command | Description | Example |
@@ -548,6 +573,40 @@ Control a connected SparkFun MP3 Trigger. Requires `?MP3` configuration first.
 ```
 
 See **[MP3 Trigger](MP3-Trigger)** for full setup and configuration details.
+
+---
+
+### HCR Vocalizer (;H)
+
+Runtime actions for a Human-Cyborg Relations Vocalizer. Requires `?HCR`
+configuration first. Full guide: **[HCR Vocalizer](HCR-Vocalizer)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;H,STIM,e,lvl` | Stimulate emotion `e` (`H`/`S`/`M`/`C`) at `MOD`/`STRONG` | `;H,STIM,H,STRONG` |
+| `;H,TRIGGER,e,lvl` | Trigger (same payload as STIM) | `;H,TRIGGER,M,MOD` |
+| `;H,SETEMOTION,e,0-100` | Set an emotion level directly | `;H,SETEMOTION,S,40` |
+| `;H,OVERLOAD` | Overload vocalization | `;H,OVERLOAD` |
+| `;H,STOPEMOTE` | Stop the current emote | `;H,STOPEMOTE` |
+| `;H,RESETEMOTIONS` | Reset all emotions to 0 | `;H,RESETEMOTIONS` |
+| `;H,OVERRIDE,0\|1` | Personality-chip emotion override | `;H,OVERRIDE,1` |
+| `;H,MUSE` | Trigger one muse | `;H,MUSE` |
+| `;H,MUSE,0\|1\|TOGGLE` | Disable / enable / toggle muse | `;H,MUSE,TOGGLE` |
+| `;H,MUSE,GAP,min,max` | Set muse gap range (seconds) | `;H,MUSE,GAP,5,30` |
+| `;H,PLAY,A\|B,0-9999` | Play a WAV on a channel | `;H,PLAY,A,42` |
+| `;H,PLAY,A\|B,file,FADEIN,sec` | Play and fade in | `;H,PLAY,A,42,FADEIN,3` |
+| `;H,STOPWAV,A\|B` | Stop a WAV channel | `;H,STOPWAV,A` |
+| `;H,VOL,V\|A\|B,0-100` | Set channel volume | `;H,VOL,V,80` |
+| `;H,VOLUP\|VOLDN,V\|A\|B[,step]` | Step volume (default 5) | `;H,VOLUP,A` |
+| `;H,FADEIN\|FADEOUT,A\|B,sec` | Fade a channel in / out | `;H,FADEOUT,A,2` |
+| `;H,STOP` | Stop all audio and emotes | `;H,STOP` |
+| `;H,FN,fn,chan,track` | Numeric dispatch (RC fn/chan/track) | `;H,FN,2,1,5` |
+| `;H,RAW,string` | Send a literal HCR string verbatim | `;H,RAW,<MM,QM>` |
+
+`;H` commands route like any other — `;W2,;H,STIM,M,STRONG` drives WCB2's HCR,
+and they work inside stored sequences and `IF` conditionals.
+
+See **[HCR Vocalizer](HCR-Vocalizer)** for the full guide.
 
 ---
 

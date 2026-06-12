@@ -5,6 +5,14 @@ Version history and release notes for WCB firmware.
 # Version 6.1.0
 
 ### New Features
+- **HCR Vocalizer integration** — native support for the Human-Cyborg Relations
+  Vocalizer on a reserved serial port (one per board). Configure & query with
+  `?HCR` (`PORT`/`POLL`/`LIST`/`STATUS`/`REFRESH`/`GET`/`CLEAR`); drive at runtime
+  with `;H` — emotions (`STIM`/`SETEMOTION`/`OVERLOAD`/…), muse, WAV playback on
+  channels A/B, and WCB-synthesized non-blocking volume fades
+  (`VOLUP`/`VOLDN`/`FADEIN`/`FADEOUT`/crossfade). Routable to a remote board's HCR
+  (`;W2,;H,…`) and usable inside stored sequences / `IF`. Config persists in NVS
+  and is included in `?backup`. See **[HCR Vocalizer](HCR-Vocalizer)**.
 - **Variables & Conditional Execution** — persistent named integer variables and
   an `IF` conditional, so one stored sequence can behave differently based on
   flags you set. Set/mutate at runtime with `;V` (set / `TOGGLE` / `INC` / `DEC`),

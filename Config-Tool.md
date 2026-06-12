@@ -24,6 +24,7 @@ The WCB Config Tool is a browser-based interface for configuring one or more WCB
   - [Stored Sequences](#stored-sequences)
   - [Variables](#variables)
   - [MP3 Trigger](#mp3-trigger)
+  - [HCR Vocalizer](#hcr-vocalizer)
 - [Connecting to a Board](#connecting-to-a-board)
 - [Pushing & Pulling Config](#pushing--pulling-config)
 - [Terminal](#terminal)
@@ -366,6 +367,32 @@ When **Enabled**, the selected port is shown as **"Managed by MP3 Trigger"** in 
 **Pull Config** restores all MP3 fields from the board's stored configuration.
 
 See [MP3 Trigger](MP3-Trigger) for full command reference, wiring details, PLAY/STOP commands, and ONFIN callbacks.
+
+---
+
+### HCR Vocalizer
+
+Configure a Human-Cyborg Relations Vocalizer connected to this board.
+
+| Setting | Description |
+|---------|-------------|
+| **HCR Vocalizer** | `None` — not configured. `Enabled` — an HCR is wired to this board. |
+| **HCR Port** | Serial port the HCR is connected to (only unclaimed ports shown). The port is reserved exclusively — it does not broadcast or participate in normal serial processing. |
+| **Baud Rate** | Must match the HCR's serial baud. Software-serial ports (S3–S5) are 9,600 only. |
+| **Poll Interval** | How often (seconds) the board polls the HCR for status; the cached status feeds `?HCR,STATUS`. Default 10; set to off to stop polling. |
+
+When **Enabled**, the selected port shows as managed by the HCR in the Serial
+Ports table and its settings are locked.
+
+**Commands generated on push:**
+- `?HCR,PORT,S<port>:<baud>` — configures the port and baud rate
+- `?HCR,POLL,<sec>` — sets the status poll interval
+- `?HCR,CLEAR` — when set to None (removes the HCR configuration)
+
+**Pull Config** restores all HCR fields from the board's stored configuration.
+
+See [HCR Vocalizer](HCR-Vocalizer) for the full command reference (emotions, WAV
+playback, volume/fades) and the `;H` runtime actions.
 
 ---
 

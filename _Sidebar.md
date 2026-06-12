@@ -32,6 +32,7 @@
 - [Kyber Support](Kyber-Support)
 - [Maestro Control](Maestro-Control)
 - [MP3 Trigger](MP3-Trigger)
+- [HCR Vocalizer](HCR-Vocalizer)
 - [PWM Passthrough](PWM-Passthrough)
 - [Checksum](Checksum)
 

@@ -149,6 +149,13 @@ IF,domeanims=1^;t500^;M1,23
   For "do several things," gate a stored sequence (`;SEQname`) that contains them.
 - **No nested `IF`.** `IF,a=1^IF,b=2^cmd` is **not** supported — use a compound
   condition instead: `IF,a=1,AND,b=2^cmd`.
+- **Set and test in separate sequences.** `IF` evaluates the moment the chain is
+  invoked — before any command in that same chain has run. So
+  `;V,x,1^IF,x=1^cmd` reads the **old** value of `x`. Correct pattern: one
+  sequence sets the flag, another tests it.
+- **`IF` can't ride inside a `;t` or `;w` payload.** `;t500,IF,…` and
+  `;w2,IF,…` are rejected with an error. Gate the whole token instead:
+  `IF,cond^;t500^cmd` and `IF,cond^;w2,cmd`.
 - A condition that can't be parsed is treated as **false** (fail‑safe: the gated
   command is skipped) and the reason is printed to the serial monitor.
 
