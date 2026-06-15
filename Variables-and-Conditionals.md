@@ -147,8 +147,9 @@ IF,domeanims=1^;t500^;M1,23
 
 - **One command per `IF`.** `IF` gates exactly the next command in the chain.
   For "do several things," gate a stored sequence (`;SEQname`) that contains them.
-- **No nested `IF`.** `IF,a=1^IF,b=2^cmd` is **not** supported — use a compound
-  condition instead: `IF,a=1,AND,b=2^cmd`.
+- **Chained `IF`s AND together.** `IF,a=1^IF,b=2^cmd` runs `cmd` only when both
+  conditions hold — the same result as the compound `IF,a=1,AND,b=2^cmd`. The
+  compound form is clearer, but either works.
 - **Set and test in separate sequences.** `IF` evaluates the moment the chain is
   invoked — before any command in that same chain has run. So
   `;V,x,1^IF,x=1^cmd` reads the **old** value of `x`. Correct pattern: one
