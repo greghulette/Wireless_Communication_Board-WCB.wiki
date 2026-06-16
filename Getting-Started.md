@@ -125,7 +125,7 @@ Go to **Tools → Manage Libraries** (Ctrl+Shift+I) and install:
 | Library | Author | Version |
 |---------|--------|---------|
 | EspSoftwareSerial | Dirk Kaar, Peter Lerup | 8.1.0 |
-| Adafruit NeoPixel | Adafruit | 1.15.3 |
+| Adafruit NeoPixel | Adafruit | 1.12.5 |
 
 If prompted to install dependencies for NeoPixel, click **Install All**.
 
@@ -156,9 +156,13 @@ Or download ZIP from [GitHub](https://github.com/greghulette/Wireless_Communicat
 | Flash Frequency | 80MHz |
 | Flash Mode | QIO |
 | Flash Size | 4MB (32Mb) |
-| Partition Scheme | Default 4MB with spiffs |
+| Partition Scheme | Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS) |
 | Core Debug Level | None |
 | Erase All Flash Before Sketch Upload | Disabled |
+
+> ⚠️ **Partition Scheme must be "Minimal SPIFFS"** — this matches the partition
+> layout of the official builds and deployed boards. Building with the default
+> scheme produces a different layout that can corrupt NVS-stored config.
 
 ### Upload Firmware
 
