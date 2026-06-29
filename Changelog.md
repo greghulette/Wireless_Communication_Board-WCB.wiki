@@ -2,6 +2,22 @@
 
 Version history and release notes for WCB firmware.
 ---
+# Version 6.2.0
+
+### New Features
+- **WLED lighting integration** — drive a stock [WLED](https://kno.wled.ge/) node
+  over a reserved serial port using WLED's built‑in JSON API (no custom WLED
+  firmware, no extra libraries). Configure & query with `?WLED`
+  (`PORT`/`LIST`/`STATUS`/`CLEAR`); drive at runtime with `;L` — power
+  (`ON`/`OFF`/`TOGGLE`), master brightness (`BRI`), **preset recall (`PS`, the
+  primary workflow)**, solid color (`COL`), effect (`FX`), palette (`PAL`), plus a
+  raw `;L,JSON,` passthrough for the full WLED state API. Routable to a remote
+  board's WLED (`;W3,;L,PS,2`) and usable inside stored sequences / `IF`. Uses a
+  hardware UART (S1/S2) at 115200; the port is reserved (broadcast disabled) and
+  conflict‑guarded against HCR/MP3/Maestro/Kyber/PWM. Config persists in NVS and is
+  included in `?backup`. See **[WLED Control](WLED-Control)**.
+
+---
 # Version 6.1.0
 
 ### New Features

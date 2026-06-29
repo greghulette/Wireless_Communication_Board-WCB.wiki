@@ -398,6 +398,25 @@ reserved — broadcast I/O is disabled on it. Status is poll-based. `GET` fields
 
 ---
 
+### WLED Lighting (?WLED)
+
+Reserve & query a serial port for a stock WLED node. Runtime actions use `;L`
+(below). Full guide: **[WLED Control](WLED-Control)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?WLED,PORT,S<port>:<baud>` | Reserve & configure the WLED port (`PORT,` optional) | `?WLED,PORT,S1:115200` |
+| `?WLED,LIST` | Show configuration and link status | `?WLED,LIST` |
+| `?WLED,STATUS` | Show compact status `[WLED:…]` | `?WLED,STATUS` |
+| `?WLED,CLEAR` | Release the WLED port | `?WLED,CLEAR` |
+
+`baud`: 9600 / 19200 / 38400 / 57600 / 115200 — **WLED default is 115200**. Software
+serial (S3–S5) is blocked above 9600, so use a **hardware port (S1/S2)**. The WLED
+port is reserved — broadcast I/O is disabled on it, and it can't collide with
+HCR/MP3/Maestro/Kyber/PWM. Config persists in NVS and is included in `?backup`.
+
+---
+
 ### ?CHK — Checksum Verification
 
 | Command | Description | Example |
@@ -607,6 +626,31 @@ configuration first. Full guide: **[HCR Vocalizer](HCR-Vocalizer)**.
 and they work inside stored sequences and `IF` conditionals.
 
 See **[HCR Vocalizer](HCR-Vocalizer)** for the full guide.
+
+---
+
+### WLED Lighting (;L)
+
+Runtime control of a stock WLED node over serial. Requires `?WLED` configuration
+first. Each verb becomes one line of WLED JSON. Full guide:
+**[WLED Control](WLED-Control)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;L,ON` / `;L,OFF` | Power on / off | `;L,ON` |
+| `;L,TOGGLE` | Toggle power | `;L,TOGGLE` |
+| `;L,BRI,0-255` | Master brightness | `;L,BRI,128` |
+| `;L,PS,n` | Recall preset n (primary workflow) | `;L,PS,3` |
+| `;L,COL,RRGGBB[WW]` | Solid color on segment 0 (`#` optional, RGBW ok) | `;L,COL,FF0000` |
+| `;L,FX,n[,speed,int]` | Effect by index (+ optional sx/ix 0–255) | `;L,FX,73,200,128` |
+| `;L,PAL,n` | Palette by index | `;L,PAL,11` |
+| `;L,JSON,{…}` | Raw `/json/state` passthrough (escape hatch) | `;L,JSON,{"nl":{"on":true}}` |
+
+`;L` commands route like any other — `;W3,;L,PS,2` drives WCB3's WLED — and work
+inside stored sequences and `IF` conditionals. `COL`/`FX`/`PAL` affect the first
+segment; use `;L,JSON,` for multi‑segment control.
+
+See **[WLED Control](WLED-Control)** for the full guide.
 
 ---
 

@@ -33,6 +33,7 @@
 - [Maestro Control](Maestro-Control)
 - [MP3 Trigger](MP3-Trigger)
 - [HCR Vocalizer](HCR-Vocalizer)
+- [WLED Control](WLED-Control)
 - [PWM Passthrough](PWM-Passthrough)
 - [Checksum](Checksum)
 
