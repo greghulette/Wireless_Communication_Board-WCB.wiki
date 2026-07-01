@@ -38,6 +38,7 @@ New to WCB? Start here:
 - **[Kyber Support](Kyber-Support)** - Integration with Kyber controller
 - **[Maestro Control](Maestro-Control)** - Control Pololu Maestro servo controllers
 - **[MP3 Trigger](MP3-Trigger)** - Native SparkFun MP3 Trigger audio control
+- **[HCR Vocalizer](HCR-Vocalizer)** - Native Human-Cyborg Relations Vocalizer control
 - **[WLED Control](WLED-Control)** - Drive a stock WLED node over serial (presets, color, effects)
 - **[Checksum](Checksum)** - Data/command integrity check
 - **[Serial & PWM Mapping](Serial-Communication#serial-port-mapping)** - Route serial data and PWM signals between ports and boards
