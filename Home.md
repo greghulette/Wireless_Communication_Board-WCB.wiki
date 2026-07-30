@@ -19,7 +19,7 @@ New to WCB? Start here:
 4. **[Setup Wizard](Setup-Wizard)** - Browser-based guided setup: flash firmware + configure in one session
 5. **[Config Tool](Config-Tool)** - Browser-based tool for targeted changes, imports, and managing a running system
 6. **[Configuration Guide](Configuration-Guide)** - Setting up your WCB system
-6. **[Command Reference](Command-Reference)** - Complete command list
+7. **[Command Reference](Command-Reference)** - Complete command list
 
 
 ---
@@ -30,6 +30,7 @@ New to WCB? Start here:
 - **[Serial Communication](Serial-Communication)** - Unicast and broadcast messaging across 5 serial ports
 - **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless mesh networking between WCB boards
 - **[Ensured Transmission Mode (ETM)](ETM)** - Guaranteed delivery with ACK, retry, and heartbeat monitoring
+- **[WDP — Wireless Discovery](WDP-Discovery)** - Boards find each other and configure themselves automatically
 - **[Stored Commands](Stored-Commands)** - Save and recall command sequences
 
 ### Advanced Features
@@ -54,6 +55,13 @@ New to WCB? Start here:
 
 ---
 
+## 🛰️ Remote Management
+
+- **[OTA Firmware Updates](OTA-Updates)** - Update a board's firmware without touching it — over USB or wirelessly
+- **[Management Relay](Management-Relay)** - One USB cable to configure, monitor, and update the whole droid
+
+---
+
 ## 🎯 Integration Guides
 
 - **[Stealth Controller](Stealth-Integration)** - Configure WCB with Stealth controller
@@ -75,7 +83,6 @@ New to WCB? Start here:
 
 - **[Command Reference](Command-Reference)** - Complete command list with syntax rules
 - **[Technical Specifications](Technical-Specifications)** - Complete technical details
-- **[Code Examples](Code-Examples)** - Ready-to-use examples
 - **[Changelog](Changelog)** - Version history and updates
 
 ---
@@ -86,7 +93,7 @@ New to WCB? Start here:
 - **[GitHub Repository](https://github.com/greghulette/Wireless_Communication_Board-WCB)** - Source code and issues
 - **[Discord](https://discord.gg/nF2vXW5G9C)** - Discord for support
 
-- **[Ordering Information](Ordering.md)** - How to purchase WCB boards
+- **[Ordering Information](Ordering)** - How to purchase WCB boards
 
 ---
 

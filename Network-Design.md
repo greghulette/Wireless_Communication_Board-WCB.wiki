@@ -65,7 +65,6 @@ All WCBs communicate in a fully meshed network - any WCB can talk to any other W
 ### Step 3: Configure Network Settings
 
 **All WCBs must match:**
-- `?WCBQ3` (3 WCBs in system)
 - `?M222` (2nd MAC octet)
 - `?M333` (3rd MAC octet)
 - `?EPASSyourpassword`
@@ -73,6 +72,38 @@ All WCBs communicate in a fully meshed network - any WCB can talk to any other W
 **Each WCB unique:**
 - `?WCB1`, `?WCB2`, `?WCB3` (board number)
 - `?HW1`, `?HW21`, etc. (hardware version)
+
+**Set per board, but no longer critical:**
+- `?WCBQ3` (3 WCBs in system)
+
+> **📝 `?WCBQ` is a floor, not a ceiling.** It sets which peers get registered at boot. With [WDP](WDP-Discovery) auto-join — on by default — a board heard on the mesh joins automatically and is remembered across reboots. Mismatched quantities no longer break communication, and **adding a fourth board doesn't mean revisiting the first three.** Set it to your real board count anyway so a freshly-flashed board isn't peerless before the first advert arrives.
+
+---
+
+## Growing the Network
+
+Adding a board used to mean touching every other board. It doesn't anymore:
+
+1. Configure the new board with the shared MAC octets and password, and a unique number.
+2. Power it on.
+
+It advertises, the existing boards hear it, and after two adverts they add it as a peer and remember it. Confirm with:
+
+```
+?WDP,LIST           // who's out there
+?PEERSLIVE          // how many peers this board actually has
+?WDP,POLL           // force everyone to advertise now, if you're impatient
+```
+
+If a board doesn't appear, check auto-join is on (`?WDP,AUTOJOIN,ON`) and that [ETM](ETM) is enabled — WDP adverts ride ETM.
+
+**Removing a board** is the deliberate step, because learned peers are permanent and never age out:
+
+```
+?WDP,FORGET,<id>    // on each board that learned it
+```
+
+> **💡 Peer table limit ~20.** On a mesh you rearrange often, prune with `?WDP,FORGET` rather than letting learned peers accumulate.
 
 ---
 
@@ -227,10 +258,12 @@ System B: ?EPASShisdroid
 ## Troubleshooting Network Issues
 
 **WCBs not communicating:**
-- ✅ All have same `WCBQ`, `M2`, `M3`, `EPASS`
-- ✅ Each has unique WCB number
+- ✅ All have the same `M2`, `M3`, `EPASS`
+- ✅ Each has a unique WCB number
 - ✅ Power cycled after configuration
 - ✅ Check boot messages for errors
+- ✅ Run `?WDP,LIST` — if boards can hear each other, they'll be listed
+- ✅ Confirm [ETM](ETM) is on; WDP discovery needs it
 
 **Intermittent communication:**
 - ✅ Check WiFi interference (move away from 2.4GHz sources)

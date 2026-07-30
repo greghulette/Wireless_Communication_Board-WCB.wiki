@@ -1,8 +1,10 @@
 # WCB Setup Wizard
 
-The WCB Setup Wizard is a browser-based tool that walks you through configuring your entire WCB network — then flashes all your boards at the end. It handles single-board and multi-board setups equally well.
+The WCB Setup Wizard walks you through configuring your entire WCB network — then flashes all your boards at the end. It handles single-board and multi-board setups equally well.
 
 🔗 **[Launch the WCB Setup Wizard](https://greghulette.github.io/Wireless_Communication_Board-WCB/Wizard)**
+
+> **📝 The Wizard and the [Config Tool](Config-Tool) are the same page.** The Wizard runs as a guided modal over the Config Tool — pick it from the splash screen, or open it any time with the **✦ Wizard** button in the header. When you finish, you land in the full Config Tool with everything the wizard collected already filled in, ready to fine-tune or push.
 
 ---
 
@@ -14,7 +16,7 @@ The WCB Setup Wizard is a browser-based tool that walks you through configuring 
   - [Welcome](#welcome)
   - [Step 1: System Size](#step-1-system-size)
   - [Step 2: Board Identity](#step-2-board-identity)
-  - [Step 3: Kyber Controller](#step-3-kyber-controller)
+  - [Step 3: Control System](#step-3-control-system)
   - [Step 4: Maestro Controller](#step-4-maestro-controller)
   - [Step 5: Serial Ports](#step-5-serial-ports)
   - [Step 6: Network](#step-6-network)
@@ -32,12 +34,15 @@ The wizard collects all your configuration choices upfront — board count, hard
 
 **What it handles:**
 - ✅ Any number of WCBs (1–20)
+- ✅ Control system choice — NaviCore, Kyber, or neither
 - ✅ Kyber + Maestro setup with automatic port locking
 - ✅ Serial port baud rates and labels for every board
 - ✅ ESP-NOW network credentials (with random generator)
 - ✅ ETM heartbeat and retry settings
 - ✅ Firmware flashing (or skip if already installed)
 - ✅ Configuration export for backup
+
+**What it doesn't cover** — configure these in the [Config Tool](Config-Tool) afterwards: MP3 Trigger, HCR Vocalizer, [WLED](WLED-Control), serial/PWM mappings, stored sequences, and variables.
 
 ---
 
@@ -117,16 +122,29 @@ If you have multiple boards, they appear as tabs (WCB1, WCB2, etc.) — configur
 
 ---
 
-### Step 3: Kyber Controller
+### Step 3: Control System
 
-Choose whether your system uses a Kyber Control System.
+Choose which animation controller drives your system.
 
-![Step 3 — Kyber selection](Images/Wizard/04-kyber-selection.png)
+> **📸 Screenshot needed:** the Control System selection step (NaviCore / Kyber / Other).
 
-- **No Kyber** — Skip to Step 4.
-- **Yes, I use Kyber** — An additional configuration screen appears.
+| Choice | Meaning |
+|---|---|
+| **NaviCore** | A NaviCore controller drives the mesh — a follow-up setup step appears |
+| **Kyber** | A Kyber Control System drives the mesh — a follow-up setup step appears |
+| **Other / None** | Neither — no follow-up step; boards are driven by serial devices and sequences |
 
-#### Step 3b — Kyber Setup *(shown only if Kyber is enabled)*
+> **⚠️ These are mutually exclusive.** Kyber can't run remote, so a system uses one controller or the other — pick the one you have.
+
+#### Step 3b — NaviCore Setup *(shown only if NaviCore is selected)*
+
+> **📸 Screenshot needed:** the NaviCore configuration step.
+
+Choose which boards NaviCore drives. A board with an attached Maestro is set to be driven by NaviCore over the mesh.
+
+> **💡 This is often handled for you.** Once a NaviCore is on the mesh, [WDP](WDP-Discovery) adopts it automatically and flips Maestro-remote on for boards that have a Maestro attached — so the wizard is confirming the intent rather than doing something that couldn't happen on its own.
+
+#### Step 3b — Kyber Setup *(shown only if Kyber is selected)*
 
 ![Step 3b — Kyber setup details](Images/Wizard/05-kyber-details.png)
 
@@ -222,13 +240,15 @@ ETM is **enabled by default** and is required for remote management of WCBs over
 | Setting | Default | Description |
 |---------|---------|-------------|
 | **Enable ETM on all boards** | ✅ On | Turn ETM on or off for the whole system |
-| **Timeout (MS)** | 30000 | How long to wait for an ACK before retrying (milliseconds) |
+| **Timeout (MS)** | 500 | How long to wait for an ACK before retrying (milliseconds) |
 | **Heartbeat (SEC)** | 10 | How often to send heartbeat pings between boards (seconds) |
 | **Missed Before Action** | 3 | How many missed heartbeats before a board is marked offline |
-| **Boot Heartbeat (SEC)** | 2 | Heartbeat interval used immediately after boot |
+| **Boot Heartbeat (SEC)** | 2 | Random window after boot in which a board announces itself, so co-booting boards don't collide |
 | **Packet Checksum Verification** | ✅ On | Verifies data integrity on received packets |
 
 > **📝 Note:** ETM must be either ON or OFF on all boards — mixed configurations cause issues.
+
+> **⚠️ Leave ETM on unless you have a specific reason not to.** Besides reliable delivery, [WDP](WDP-Discovery) discovery rides on it — with ETM off, boards stop advertising, auto-join stops working, and the mesh view goes empty.
 
 See [ETM](ETM) for full details on when and why to use it.  It is enabled by default.
 
@@ -243,7 +263,7 @@ A summary of all your configuration choices is displayed before proceeding.
 The review shows:
 - **System** — Number of WCBs, ESP-NOW password, MAC octets
 - **Boards** — Each board's WCB number and hardware version
-- **Optional Features** — Which of Kyber, Maestro, and ETM are enabled
+- **Optional Features** — Which of the control system, Maestro, and ETM are enabled
 
 If anything looks wrong, click **Back** to go fix it.
 

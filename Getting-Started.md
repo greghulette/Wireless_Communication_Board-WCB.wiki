@@ -237,6 +237,20 @@ ESP-NOW message sent successfully!
 
 ---
 
+## Updating Firmware Later
+
+**This is the last time you'll need to physically flash a board.** Once a board is running 6.2 or later on the `min_spiffs` partition scheme (which both paths above use), firmware updates happen over the air:
+
+- **Over USB** — press **⬆ OTA** on the board's card in the [Config Tool](Config-Tool). No BOOT button, no reset, no download mode.
+- **Wirelessly** — with one board connected, update any *other* board on the mesh through it.
+- **Whole droid, one cable** — add a [management relay](Management-Relay) and update everything without opening anything.
+
+Updates are brick-safe by construction: the new image is written to the inactive app slot and verified before the board switches to it, so a failure or power loss just leaves the current firmware running.
+
+See **[OTA Updates](OTA-Updates)**.
+
+---
+
 ## Troubleshooting
 
 ### No Boot Messages After Flashing

@@ -334,6 +334,27 @@ Serial4 mapped to: Local Serial2, WCB2 Serial3
 
 > **Note:** Serial mappings automatically block input broadcasts — you typically don't need to use `?BCAST,IN` manually when using mappings.
 
+### Echo Broadcasts to USB (S0)
+
+```
+?BCAST,OUT,S0,ON
+```
+
+`S0` is the **USB serial console** — not one of the five hardware ports. Turning this on echoes broadcast traffic to USB so you can watch the mesh from a terminal without wiring anything up.
+
+**It's off by default**, because broadcast traffic would otherwise clutter normal console output, boot messages, and command replies.
+
+> **📝 It echoes broadcasts that arrived on S0 too.** There's no source suppression — type a broadcast into the console and you'll see it come back. That's intentional: it confirms the command was actually accepted and broadcast, rather than silently dropped.
+
+The setting persists in NVS and is included in `?backup`.
+
+**Turn it off again:**
+```
+?BCAST,OUT,S0,OFF
+```
+
+> **💡 Useful for:** confirming a controller's commands really are reaching the mesh, watching what a remote board broadcasts, and sanity-checking broadcast input filtering. Combine with [Debug Mode](Debug-Mode) for a fuller picture.
+
 ### Alternative Syntax
 
 All broadcast commands have a short-form alternative syntax that also works:
@@ -572,6 +593,8 @@ Monitor a port without disrupting its operation:
 | `?BCAST,OUT,Sx,OFF` | Disable broadcast output — port WON'T receive broadcasts |
 | `?BCAST,IN,Sx,ON` | Allow broadcast input — port CAN trigger broadcasts |
 | `?BCAST,IN,Sx,OFF` | Block broadcast input — port CANNOT trigger broadcasts |
+| `?BCAST,OUT,S0,ON` | Echo broadcasts to the USB console (opt-in, default OFF) |
+| `?BCAST,OUT,S0,OFF` | Stop echoing broadcasts to USB |
 | `?BCAST,RESET` | Reset all broadcast settings to defaults |
 | `?config` | Display current broadcast settings for all ports |
 

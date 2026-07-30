@@ -556,7 +556,7 @@ The 5V pins on the serial headers are NOT connected to the USB 5V output. They a
 
 ## Related Topics
 
-- **[Hardware Setup](Hardware-Setup)** - Physical installation
+- **[Hardware Setup](Getting-Started)** - Physical installation
 - **[Dimensions](Dimensions)** - Enclosure planning
 - **[Pin Maps](Pin-Maps)** - GPIO specifications
 - **[Getting Started](Getting-Started)** - Initial setup
@@ -564,4 +564,4 @@ The 5V pins on the serial headers are NOT connected to the USB 5V output. They a
 
 ---
 
-**Navigation:** [← Dimensions](Dimensions) | [Home](Home) | [Hardware Setup →](Hardware-Setup)
+**Navigation:** [← Dimensions](Dimensions) | [Home](Home) | [Hardware Setup →](Getting-Started)

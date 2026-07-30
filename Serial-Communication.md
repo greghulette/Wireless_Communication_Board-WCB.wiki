@@ -218,7 +218,7 @@ Where `Sx` = Serial port (S1-S5)
 ```
 **Result:** Serial4 can broadcast but doesn't receive broadcasts
 
-**See Also:** [Broadcast Control Guide](Broadcast-Control) for advanced broadcast management
+**See Also:** [Broadcast Control Guide](Broadcast) for advanced broadcast management
 
 ---
 

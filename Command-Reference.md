@@ -19,7 +19,11 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [Maestro Support](#maestro-support)
   - [MP3 Trigger](#mp3-trigger)
   - [HCR Vocalizer (?HCR)](#hcr-vocalizer-hcr)
+  - [WLED Lighting (?WLED)](#wled-lighting-wled)
   - [ETM — Ensured Transmission Mode](#etm--ensured-transmission-mode)
+  - [WDP — Wireless Discovery (?WDP)](#wdp--wireless-discovery-wdp)
+  - [OTA Firmware Updates](#ota-firmware-updates)
+  - [Remote Terminal (?RTERM)](#remote-terminal-rterm)
   - [System Characters](#system-characters)
   - [Checksum Verification](#chk--checksum-verification)
 - [Command Character Commands (;COMMANDS)](#command-character-commands)
@@ -31,6 +35,7 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [Maestro Control](#maestro-control)
   - [MP3 Audio Commands](#mp3-audio-commands)
   - [HCR Vocalizer (;H)](#hcr-vocalizer-h)
+  - [WLED Lighting (;L)](#wled-lighting-l)
 - [Quick Reference](#quick-reference)
 - [Common Combinations](#common-combinations)
 - [Command Syntax Rules](#command-syntax-rules)
@@ -67,8 +72,14 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?DEBUG,PWM,OFF` | Disable PWM passthrough debug | `?DEBUG,PWM,OFF` |
 | `?DEBUG,KYBER,ON` | Enable Kyber serial debug | `?DEBUG,KYBER,ON` |
 | `?DEBUG,KYBER,OFF` | Disable Kyber serial debug | `?DEBUG,KYBER,OFF` |
+| `?DEBUG,MAESTRO,ON` | Enable Maestro/Pololu serial debug | `?DEBUG,MAESTRO,ON` |
+| `?DEBUG,MAESTRO,OFF` | Disable Maestro serial debug | `?DEBUG,MAESTRO,OFF` |
+| `?DEBUG,RAW,ON` | Enable raw serial byte debug | `?DEBUG,RAW,ON` |
+| `?DEBUG,RAW,OFF` | Disable raw serial byte debug | `?DEBUG,RAW,OFF` |
 | `?STATS` | Show ESP-NOW transmission statistics when ETM enabled | `?STATS` |
 | `?STATS,RESET` | Reset all statistics counters | `?STATS,RESET` |
+
+> **📝 Debug settings are not saved to NVS** — they reset on reboot.
 
 
 
@@ -79,8 +90,14 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?WCB,x` | Set WCB number (1-20) | `?WCB,2` |
 | `?WCBQ,x` | Set total WCBs in system (1-20) | `?WCBQ,3` |
 | `?HW,x` | Set hardware version | `?HW,24` |
+| `?LED,PIN,<gpio>` | Override the NeoPixel status LED GPIO (0–48) | `?LED,PIN,38` |
+| `?LED,PIN` | Report the current LED pin | `?LED,PIN` |
 
 **Valid HW Versions:** `1` (v1.0), `21` (v2.1), `23` (v2.3), `24` (v2.4), `31` (v3.1), `32` (v3.2)
+
+> **💡 `?LED,PIN`** is mainly for DIY ESP32-S3 boards (HW 3.1/3.2) whose onboard LED isn't on the default pin. The NeoPixel reinitializes immediately and the pin persists in NVS; the default otherwise follows `?HW,x`.
+
+> **📝 `?WCBQ` is a floor, not a ceiling.** With [WDP](WDP-Discovery) auto-join enabled (the default), boards heard on the mesh join beyond this number automatically.
 
 ### Network Configuration
 
@@ -101,12 +118,13 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?BAUD,Sx,rate` | Set baud rate for Serial x | `?BAUD,S1,115200` |
 | `?BCAST,OUT,Sx,ON/OFF` | Enable/disable broadcast output to Serial x | `?BCAST,OUT,S3,OFF` |
 | `?BCAST,IN,Sx,ON/OFF` | Enable/disable broadcast input from Serial x | `?BCAST,IN,S3,OFF` |
+| `?BCAST,OUT,S0,ON/OFF` | Echo broadcasts to **S0 / USB** (opt-in, default OFF) | `?BCAST,OUT,S0,ON` |
 | `?BCAST,RESET` | Reset all broadcast settings to defaults | `?BCAST,RESET` |
 | `?LABEL,Sx,text` | Set label for Serial x | `?LABEL,S3,Stealth` |
 | `?LABEL,CLEAR,Sx` | Clear label for Serial x | `?LABEL,CLEAR,S3` |
 | `?LABEL,CLEAR,ALL` | Clear all port labels | `?LABEL,CLEAR,ALL` |
 
-> 💡 For a full explanation of how broadcast messaging works, see [Broadcast Communication](Broadcast-Communication).
+> 💡 For a full explanation of how broadcast messaging works, see [Broadcast Communication](Broadcast).
 
 **Broadcast Control:**
 - **Output (BCAST,OUT):** Controls whether a port receives broadcast data from other ports
@@ -114,6 +132,12 @@ These commands configure the WCB itself. They start with `?` (configurable).
 - When both are enabled (default), port fully participates in the broadcast system
 - Disable output to prevent a port from receiving broadcast data
 - Disable input to prevent a port's data from being broadcast to others
+
+**S0 / USB echo:** `S0` is the USB serial console, not one of the five hardware ports.
+Turning it on echoes broadcast traffic to USB so you can watch it in a terminal —
+**including broadcasts that arrived on S0 itself**, so you see your own typed broadcast
+come back. It's **off by default** (it would otherwise clutter normal console output),
+persists in NVS, and is included in `?backup`.
 
 **Valid Baud Rates:** 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
 
@@ -316,7 +340,7 @@ Variables persist in NVS and are included in `?backup`.
 | `?ETM,BOOT,sec` | Random boot heartbeat window in seconds (default: 2) | `?ETM,BOOT,2` |
 | `?ETM,COUNT,n` | Characterization message count per phase (10-200, default: 20) | `?ETM,COUNT,50` |
 | `?ETM,DELAY,ms` | Characterization inter-message delay (default: 100ms) | `?ETM,DELAY,50` |
-| `?ETM,CHKSM,ON` | Enable CRC32 checksum on ETM packets (default: OFF) | `?ETM,CHKSM,ON` |
+| `?ETM,CHKSM,ON` | Enable CRC32 checksum on ETM packets (default: **ON**) | `?ETM,CHKSM,ON` |
 | `?ETM,CHKSM,OFF` | Disable CRC32 checksum verification | `?ETM,CHKSM,OFF` |
 | `?ETM,CHAR` | Run network characterization test | `?ETM,CHAR` |
 
@@ -337,6 +361,77 @@ Variables persist in NVS and are included in `?backup`.
 ?ETM,OFF                   // Disable ETM
 ?ETM,CHKSM,ON              // Enable packet checksum verification
 ```
+
+### WDP — Wireless Discovery (?WDP)
+
+Boards advertise who they are and what they host; every board builds a live picture
+of the mesh. Drives auto-join, controller adoption, remote Maestro/WLED proxies, and
+remote-PWM self-config. **Enabled by default. Requires ETM.**
+Full guide: **[WDP — Wireless Discovery](WDP-Discovery)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?WDP` / `?WDP,LIST` | Neighbor table — all boards + client devices | `?WDP,LIST` |
+| `?WDP,<n>` | Detail for one neighbor (caps, ports, Maestros) | `?WDP,3` |
+| `?WDP,STATUS` | One-line status: enabled, auto-join, neighbors, peers | `?WDP,STATUS` |
+| `?WDP,DUMP` | Machine-readable dump (used by the Config Tool) | `?WDP,DUMP` |
+| `?WDP,DA` | Serial-attached (`@WDP1`) devices per port | `?WDP,DA` |
+| `?WDP,POLL` | Advertise now + ask every board to re-advertise | `?WDP,POLL` |
+| `?WDP,ON` / `?WDP,OFF` | Enable/disable WDP (persisted; default ON) | `?WDP,OFF` |
+| `?WDP,AUTOJOIN` | Show auto-join state | `?WDP,AUTOJOIN` |
+| `?WDP,AUTOJOIN,ON` / `,OFF` | Learn heard boards as peers (persisted; default ON) | `?WDP,AUTOJOIN,OFF` |
+| `?WDP,ADD,<id>` | Manually add WCB `<id>` as a persisted peer | `?WDP,ADD,7` |
+| `?WDP,FORGET,<id>` | Drop one learned peer (frees its slot + NVS) | `?WDP,FORGET,7` |
+| `?WDP,CLEAR` | Drop **all** learned peers + wipe the neighbor table | `?WDP,CLEAR` |
+| `?PEERSLIVE` | Read-only live membership count | `?PEERSLIVE` |
+
+> **⚠️ `?WCBQ` is now a floor, not a ceiling.** With auto-join on, boards heard on the
+> mesh join beyond it and are remembered across reboots. Learned peers are permanent —
+> they never age out, so removal is deliberate (`?WDP,FORGET` / `?WDP,CLEAR`).
+
+> **⚠️ WDP rides ETM.** With `?ETM,OFF` there are no adverts and no discovery.
+
+### OTA Firmware Updates
+
+Update firmware over USB serial or wirelessly through a relay board — no BOOT button,
+no reset, and brick-safe by construction. **These are driven by the [Config Tool](Config-Tool)'s
+⬆ OTA button**; the raw commands are listed for troubleshooting and custom host tools.
+Full guide: **[OTA Updates](OTA-Updates)**.
+
+**Over USB serial (`?OTALOCAL,*`):**
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?OTALOCAL,STATUS` | Print partitions, running version, session state | `?OTALOCAL,STATUS` |
+| `?OTALOCAL,BAUD,<baud>` | Raise/restore the transfer rate (230400/460800/921600/1000000, or 115200) | `?OTALOCAL,BAUD,921600` |
+| `?OTALOCAL,BEGIN,<size>,<family>` | Start a session (`family`: 0 = ESP32, 1 = ESP32-S3) | `?OTALOCAL,BEGIN,1048576,1` |
+| `?OTALOCAL,DATA,<offset>,<base64>` | One in-order chunk (≤1024 bytes decoded) | — |
+| `?OTALOCAL,END` | Verify, switch boot slot, reboot | `?OTALOCAL,END` |
+| `?OTALOCAL,ABORT` | Tear down; boot slot unchanged | `?OTALOCAL,ABORT` |
+
+**Over the mesh (`?OTA,*`)** — issued to a USB-connected **relay** board, which forwards
+to the target: `?OTA,<SUB>,<target>,<session>,…` with `SUB` = `BEGIN` / `DATA` / `END` / `ABORT`.
+
+> **⚠️ Requires the `min_spiffs` partition scheme** (two app slots). A board on a
+> single-app table has no inactive slot and rejects the update at `BEGIN`.
+
+> **💡 `?OTALOCAL,STATUS` is the one worth typing by hand** — it reports which slot is
+> running, which is available, and whether a session is stuck, without starting anything.
+
+### Remote Terminal (?RTERM)
+
+Mirror a board's USB serial output over ESP-NOW to a USB-connected relay board, so you
+can read a buried board's output without reaching it. The [Config Tool](Config-Tool) arms
+this automatically when you manage a board through a relay.
+Full guide: **[Management Relay](Management-Relay)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?RTERM,START,<relayWCB>` | Start forwarding this board's serial output to `<relayWCB>` | `?RTERM,START,1` |
+| `?RTERM,STOP` | Stop forwarding | `?RTERM,STOP` |
+
+USB output on the target is **unchanged** — this mirrors, it doesn't redirect. Serial
+ports S1–S5 are unaffected. The relay prints each line tagged with its source board.
 
 ### System Characters
 
@@ -400,20 +495,31 @@ reserved — broadcast I/O is disabled on it. Status is poll-based. `GET` fields
 
 ### WLED Lighting (?WLED)
 
-Reserve & query a serial port for a stock WLED node. Runtime actions use `;L`
-(below). Full guide: **[WLED Control](WLED-Control)**.
+Register & query stock WLED nodes. **ID‑addressed** — every node in the system gets
+a unique ID (1–9) and is driven with `;L<id>` (below) from anywhere on the mesh.
+Full guide: **[WLED Control](WLED-Control)**.
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?WLED,PORT,S<port>:<baud>` | Reserve & configure the WLED port (`PORT,` optional) | `?WLED,PORT,S1:115200` |
-| `?WLED,LIST` | Show configuration and link status | `?WLED,LIST` |
+| `?WLED,<id>:W<wcb>S<port>:<baud>` | Register WLED `<id>` on WCB `<wcb>` port `<port>` | `?WLED,1:W1S1:115200` |
+| `?WLED,LIST` | Show all WLED slots (local + remote) | `?WLED,LIST` |
 | `?WLED,STATUS` | Show compact status `[WLED:…]` | `?WLED,STATUS` |
-| `?WLED,CLEAR` | Release the WLED port | `?WLED,CLEAR` |
+| `?WLED,CLEAR` | Clear **all** WLED slots on this board | `?WLED,CLEAR` |
+| `?WLED,CLEAR,<id>` | Clear one WLED by ID | `?WLED,CLEAR,3` |
+| `?WLED,PORT,S<port>:<baud>` | *Legacy* — same as `?WLED,1:W<self>S<port>:<baud>` | `?WLED,PORT,S1:115200` |
+
+If `W<wcb>` is **this** board the node is **local** (the port is reserved and
+configured). Any other board number stores a **remote proxy** — `;L<id>` from here
+forwards to that host over ESP‑NOW. Proxies are normally learned automatically from
+[WDP](WDP-Discovery) adverts, so you usually only configure each node on the board
+it's wired to.
 
 `baud`: 9600 / 19200 / 38400 / 57600 / 115200 — **WLED default is 115200**. Software
-serial (S3–S5) is blocked above 9600, so use a **hardware port (S1/S2)**. The WLED
-port is reserved — broadcast I/O is disabled on it, and it can't collide with
-HCR/MP3/Maestro/Kyber/PWM. Config persists in NVS and is included in `?backup`.
+serial (S3–S5) is blocked above 9600, so use a **hardware port (S1/S2)**. A local WLED
+port is reserved — broadcast I/O is disabled on it, it's labeled `WLED <id>`, and it
+can't collide with HCR/MP3/Maestro/Kyber/PWM. Up to **9 slots per board** (locals and
+proxies share the pool), exactly one slot per ID. Config persists in NVS and is
+included in `?backup`.
 
 ---
 
@@ -522,20 +628,60 @@ See **[Timer Commands](Timer-Commands)** for detailed information.
 
 ### Maestro Control
 
+Two things live under `;M`: **subroutine triggers** (run a script you wrote in the
+Maestro Control Center) and **native servo verbs** (drive channels directly). Full
+guide: **[Maestro Control](Maestro-Control)**.
+
+**Subroutine triggers:**
+
 | Command | Description | Example |
 |---------|-------------|---------|
-| `;Mxyy` | Trigger Maestro x, sequence yy | `;M11` |
+| `;M<id><seq>` | Trigger Maestro `<id>`, subroutine `<seq>` — **no comma** | `;M11` |
+| `;M<dev>,<n>` | Same trigger, comma spelling — `;M1,1` is identical to `;M11` | `;M1,1` |
+| `;M<dev>,<n>,<param>` | Subroutine with a parameter pushed to the stack | `;M1,4,2000` |
+
+**Native Pololu verbs** (`<dev>` 1–8; `0` = all, `9` = all local):
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;M<dev>,setTarget,<ch>,<val>` | Move channel `<ch>` to target (quarter-µs, 0–16383) | `;M2,setTarget,0,6000` |
+| `;M<dev>,setSpeed,<ch>,<val>` | Channel speed limit (0–16383) | `;M2,setSpeed,3,10` |
+| `;M<dev>,setAccel,<ch>,<val>` | Channel acceleration (0–255) | `;M2,setAccel,3,20` |
+| `;M<dev>,goHome` | Send all channels to home | `;M2,goHome` |
+| `;M<dev>,stopScript` | Stop the running Maestro script | `;M2,stopScript` |
+| `;M<dev>,sub,<n>[,<param>]` | Run subroutine `<n>` (0–255), optional parameter | `;M2,sub,4,2000` |
+| `;M<dev>,getPosition,<ch>` | Query position → RAM variable `m<dev>pos<ch>` | `;M2,getPosition,0` |
+| `;M<dev>,getMovingState` | Query motion → RAM variable `m<dev>moving` (0/1) | `;M2,getMovingState` |
+| `;M<dev>,getErrors` | Query errors → RAM variable `m<dev>err` (clears on read) | `;M2,getErrors` |
 
 **Maestro ID Options:**
 - `0` = Broadcast to all Maestros
 - `1-8` = Specific Maestro by ID
 - `9` = Local Maestro only (this WCB)
 
+> **📝 After the comma, a number is a subroutine and a name is a verb.** A bad verb or
+> argument is rejected outright — nothing is sent to the Maestro.
+
+**Query results land in RAM variables** (not saved to NVS) that `IF` can read. Queries are
+**asynchronous**, so the query and the `IF` must be **separate triggers** — `IF` evaluates
+when its chain is invoked, so the reply (~5 ms) must already have arrived:
+
+```
+step 1:   ;M2,getMovingState
+step 2:   IF,m2moving=0^;SEQnextmove        // triggered after step 1
+```
+
+> **⚠️ Don't `;w`-wrap a query.** Issue it from the **asking** board (`;M2,getMovingState`)
+> — it auto-forwards to the host and the answer routes back to *this* board's RAM variable.
+> Wrapping it in `;w` would leave the reply stranded on the target board.
+
 **Examples:**
 ```
-;M11             → Maestro 1, sequence 1
-;M05             → All Maestros, sequence 5
-;M91             → Local Maestro only, sequence 1
+;M11                        → Maestro 1, subroutine 1
+;M05                        → All Maestros, subroutine 5
+;M91                        → Local Maestros only, subroutine 1
+;M2,setTarget,0,6000        → Maestro 2, channel 0 to 6000
+;M0,goHome                  → every Maestro home
 ```
 
 ---
@@ -635,20 +781,27 @@ Runtime control of a stock WLED node over serial. Requires `?WLED` configuration
 first. Each verb becomes one line of WLED JSON. Full guide:
 **[WLED Control](WLED-Control)**.
 
+**Addressing:** `;L<id>,VERB` targets the WLED with that ID **wherever it lives** —
+local, or routed to its host board over ESP‑NOW. Bare `;L,VERB` targets this board's
+own (lowest‑numbered local) WLED.
+
 | Command | Description | Example |
 |---------|-------------|---------|
-| `;L,ON` / `;L,OFF` | Power on / off | `;L,ON` |
-| `;L,TOGGLE` | Toggle power | `;L,TOGGLE` |
-| `;L,BRI,0-255` | Master brightness | `;L,BRI,128` |
-| `;L,PS,n` | Recall preset n (primary workflow) | `;L,PS,3` |
-| `;L,COL,RRGGBB[WW]` | Solid color on segment 0 (`#` optional, RGBW ok) | `;L,COL,FF0000` |
-| `;L,FX,n[,speed,int]` | Effect by index (+ optional sx/ix 0–255) | `;L,FX,73,200,128` |
-| `;L,PAL,n` | Palette by index | `;L,PAL,11` |
-| `;L,JSON,{…}` | Raw `/json/state` passthrough (escape hatch) | `;L,JSON,{"nl":{"on":true}}` |
+| `;L<id>,ON` / `;L<id>,OFF` | Power on / off | `;L1,ON` |
+| `;L<id>,TOGGLE` | Toggle power | `;L1,TOGGLE` |
+| `;L<id>,BRI,0-255` | Master brightness | `;L1,BRI,128` |
+| `;L<id>,PS,n` | Recall preset n (primary workflow) | `;L1,PS,3` |
+| `;L<id>,COL,RRGGBB[WW]` | Solid color on segment 0 (`#` optional, RGBW ok) | `;L1,COL,FF0000` |
+| `;L<id>,FX,n[,speed,int]` | Effect by index (+ optional sx/ix 0–255) | `;L1,FX,73,200,128` |
+| `;L<id>,PAL,n` | Palette by index | `;L1,PAL,11` |
+| `;L<id>,JSON,{…}` | Raw `/json/state` passthrough (escape hatch) | `;L1,JSON,{"nl":{"on":true}}` |
+| `;L,VERB` | Same verbs against this board's own WLED | `;L,PS,3` |
 
-`;L` commands route like any other — `;W3,;L,PS,2` drives WCB3's WLED — and work
-inside stored sequences and `IF` conditionals. `COL`/`FX`/`PAL` affect the first
-segment; use `;L,JSON,` for multi‑segment control.
+Because the ID carries the routing, **no `;W` wrapper is needed** — `;L3,PS,2` reaches
+WLED 3 from any board, and the same sequence works identically everywhere. A `;L` that
+arrived over the mesh is never re‑forwarded (one‑hop cap). `;L` works inside stored
+sequences and `IF` conditionals. `COL`/`FX`/`PAL` affect the first segment; use
+`;L<id>,JSON,` for multi‑segment control.
 
 See **[WLED Control](WLED-Control)** for the full guide.
 

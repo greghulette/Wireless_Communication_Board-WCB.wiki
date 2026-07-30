@@ -5,17 +5,120 @@ Version history and release notes for WCB firmware.
 # Version 6.2.0
 
 ### New Features
-- **WLED lighting integration** — drive a stock [WLED](https://kno.wled.ge/) node
-  over a reserved serial port using WLED's built‑in JSON API (no custom WLED
-  firmware, no extra libraries). Configure & query with `?WLED`
-  (`PORT`/`LIST`/`STATUS`/`CLEAR`); drive at runtime with `;L` — power
-  (`ON`/`OFF`/`TOGGLE`), master brightness (`BRI`), **preset recall (`PS`, the
-  primary workflow)**, solid color (`COL`), effect (`FX`), palette (`PAL`), plus a
-  raw `;L,JSON,` passthrough for the full WLED state API. Routable to a remote
-  board's WLED (`;W3,;L,PS,2`) and usable inside stored sequences / `IF`. Uses a
-  hardware UART (S1/S2) at 115200; the port is reserved (broadcast disabled) and
-  conflict‑guarded against HCR/MP3/Maestro/Kyber/PWM. Config persists in NVS and is
-  included in `?backup`. See **[WLED Control](WLED-Control)**.
+
+- **WDP — Wireless Discovery Protocol** — "CDP/LLDP for WCBs." Every board
+  advertises its own identity and capabilities on the mesh and learns its
+  neighbors into a live table, so the network maps itself. View it with `?WDP`
+  (`LIST`/`<n>`/`STATUS`/`DUMP`/`DA`/`POLL`) or the Config Tool's **WDP Mesh**
+  panel. Enabled by default; requires ETM. See **[WDP — Wireless Discovery](WDP-Discovery)**.
+  - **Dynamic peer membership (auto-join)** — `?WCBQ` is now a **floor, not a
+    ceiling**. Boards heard advertising twice are registered as ESP-NOW peers live
+    and remembered across reboots, so adding a board no longer means editing every
+    other board's quantity. Manage with `?WDP,AUTOJOIN`, `?WDP,ADD`,
+    `?WDP,FORGET`, `?WDP,CLEAR`; `?PEERSLIVE` reports the live count. A live
+    `?WCBQ` change now reconciles registrations without a reboot.
+  - **Temporary peers** — a device can advertise itself as temporary, so the mesh
+    adopts it live but never persists it (evicted after ~50 s of silence, gone on
+    reboot). Keeps occasional tools from permanently consuming ESP-NOW peer slots.
+  - **Controller auto-adopt** — a NaviCore/Sabé heard on the mesh is adopted as the
+    controller automatically (a manually pinned controller is never overridden),
+    and a board with an attached Maestro flips to Maestro-remote so the controller
+    can drive it.
+  - **Remote Maestro & WLED auto-config** — boards auto-add remote proxies for
+    Maestro and WLED IDs hosted elsewhere, so `;M<id>` / `;L<id>` route correctly
+    from anywhere with no cross-board configuration.
+  - **Receiver-side PWM output auto-config** — a board named as a remote PWM output
+    target configures that port itself on hearing the advert, even if it was
+    powered off when the mapping was created. Self-healing: when the driving board
+    stops advertising the mapping, the receiver clears its own stale config.
+    Manually configured PWM outputs are never auto-removed.
+  - **Serial device announce (WDP-DA)** — a device wired to a serial port can
+    introduce itself with one `@WDP1 {…}` line every 25–30 s and appear mesh-wide by
+    name and firmware version, with no configuration. Inspect with `?WDP,DA`.
+
+- **OTA firmware updates** — update a board's firmware without touching it: no BOOT
+  button, no reset, no download mode. Two transports — **USB serial**
+  (`?OTALOCAL,*`, which raises the link to 921600 for the transfer, cutting it from
+  minutes to about 30 seconds) and **wireless via a relay board** (`?OTA,*`) — both
+  driven by the ⬆ OTA button on each board card in the Config Tool.
+  **Brick-safe by construction:** writes always go to the inactive app slot, the
+  image is verified before the boot pointer moves, and any failure, timeout or power
+  loss leaves the running firmware untouched. Requires the `min_spiffs` partition
+  scheme. See **[OTA Updates](OTA-Updates)**.
+
+- **Management relay** — flash any spare ESP32 with the WCB_Client `MgmtRelay`
+  example and it becomes a transparent USB↔mesh doorway. The Config Tool gives it
+  its own card (not a board slot) and can arm every heard board for remote
+  management in one click — push, pull, identify, network test, terminal and OTA all
+  route through it. Configure, monitor and update an entire droid from one USB
+  cable. See **[Management Relay](Management-Relay)**.
+
+- **Remote terminal** — `?RTERM,START,<relayWCB>` mirrors a board's USB serial output
+  over ESP-NOW to a connected relay board, so you can read a buried board's output
+  without reaching it. USB output on the target is unchanged and S1–S5 are
+  unaffected. The Config Tool arms this automatically per managed board and gives
+  each one its own terminal pane.
+
+- **WLED lighting integration** — drive stock [WLED](https://kno.wled.ge/) nodes
+  over reserved serial ports using WLED's built‑in JSON API (no custom WLED
+  firmware, no extra libraries). Power (`ON`/`OFF`/`TOGGLE`), master brightness
+  (`BRI`), **preset recall (`PS`, the primary workflow)**, solid color (`COL`),
+  effect (`FX`), palette (`PAL`), plus a raw `;L,JSON,` passthrough for the full
+  WLED state API. Usable inside stored sequences and `IF`. Uses a hardware UART
+  (S1/S2) at 115200; the port is reserved (broadcast disabled) and conflict‑guarded
+  against HCR/MP3/Maestro/Kyber/PWM. Config persists in NVS and is included in
+  `?backup`. See **[WLED Control](WLED-Control)**.
+
+- **Native Maestro servo verbs** — beyond triggering subroutines, `;M<dev>,<verb>`
+  now speaks the Pololu servo protocol directly: `setTarget`, `setSpeed`,
+  `setAccel`, `goHome`, `stopScript`, and `sub,<n>[,<param>]`. A bad verb or
+  argument is rejected outright — nothing is sent to the Maestro.
+  - **Position & status queries** — `getPosition,<ch>`, `getMovingState` and
+    `getErrors` land their answers in RAM variables (`m<dev>pos<ch>`,
+    `m<dev>moving`, `m<dev>err`) that `IF` can read, so a sequence can wait for a
+    servo to settle. Queries are asynchronous, so the query and the `IF` must be
+    separate triggers. Cross-board queries route themselves — issue them from the
+    asking board, never wrapped in `;w`.
+  - `;M<dev>,<n>` is accepted as an exact synonym for `;M<dev><n>`, and takes an
+    optional subroutine parameter.
+
+- **Broadcast echo to USB (`?BCAST,OUT,S0,ON`)** — opt-in echo of broadcast traffic
+  to the USB console so you can watch the mesh from a terminal. Includes broadcasts
+  that arrived on S0 itself, so a command you type comes back — confirmation that it
+  was actually accepted and broadcast. Off by default; persisted and included in
+  `?backup`.
+
+### Changed
+
+- **WLED is now ID-addressed**, mirroring the Maestro model. Every node gets a
+  system-wide unique ID (1–9) and is driven with `;L<id>,…` from anywhere on the
+  mesh — no `;W` wrapper needed. A board can host several WLED nodes (one per port)
+  and tracks up to 9 slots, locals and auto-learned remote proxies together.
+  Configure with `?WLED,<id>:W<wcb>S<port>:<baud>`; clear one with
+  `?WLED,CLEAR,<id>`. The old `?WLED,PORT,Sx:baud` form still works and becomes
+  WLED 1, and existing single-WLED configs migrate automatically on first boot.
+- **Config Tool and Setup Wizard are one page.** The Setup Wizard now runs as a
+  guided modal inside the Config Tool rather than a separate app — the splash screen
+  still offers both, and the ✦ Wizard button opens it at any time.
+- The Config Tool gained **Management Relay** cards, an **RC Controllers** panel for
+  controllers heartbeating on the mesh, the **WDP Mesh** inventory panel, a
+  per-board **⬆ OTA** button, per-board WLED configuration and live controls, and a
+  read-only **mesh: N live peers** badge next to WCB Quantity.
+- **Cross-tab port sharing** — one WebSerial connection can now be shared between
+  browser tabs, so the Config Tool and other tools can talk to the same board
+  without fighting over the port.
+
+### Bug Fixes
+
+- **Boards numbered above 8 or 9 now work everywhere.** A family of legacy caps
+  rejected high-numbered boards and relays — remote terminal relays, stats, ETM,
+  Maestro, PWM and storage paths all now honour the full 20-board maximum. If a
+  high-numbered board or relay behaved as though it wasn't there, reflash it.
+- Maestro mesh replies and resource handling improved; queries from a board that
+  doesn't host the Maestro now route back correctly.
+- Config Tool: fixed phantom terminal panes on relay and direct connections, a
+  shared-port board showing "Not Connected" while live, Network Test capture, and a
+  read-loop stall that could freeze a second tab on connect.
 
 ---
 # Version 6.1.0

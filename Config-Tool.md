@@ -12,6 +12,7 @@ The WCB Config Tool is a browser-based interface for configuring one or more WCB
 - [Simple vs Advanced Mode](#simple-vs-advanced-mode)
 - [General Settings](#general-settings)
   - [Network Identity](#network-identity)
+  - [Controller](#controller)
   - [Command Characters](#command-characters-advanced)
   - [Event Tracking Module (ETM)](#event-tracking-module-etm-advanced)
 - [Board Navigation Bar](#board-navigation-bar)
@@ -25,11 +26,18 @@ The WCB Config Tool is a browser-based interface for configuring one or more WCB
   - [Variables](#variables)
   - [MP3 Trigger](#mp3-trigger)
   - [HCR Vocalizer](#hcr-vocalizer)
+  - [NaviCore](#navicore)
+  - [WLED](#wled)
+- [Management Relays](#management-relays)
+- [RC Controllers](#rc-controllers)
+- [WDP Mesh](#wdp-mesh)
 - [Connecting to a Board](#connecting-to-a-board)
 - [Pushing & Pulling Config](#pushing--pulling-config)
 - [Terminal](#terminal)
+- [Sharing a Board Between Tabs](#sharing-a-board-between-tabs)
 - [Import & Export](#import--export)
 - [Firmware Update](#firmware-update)
+- [OTA Update](#ota-update)
 - [Factory Reset](#factory-reset)
 
 ---
@@ -43,7 +51,7 @@ When you open the tool you'll see a splash screen with two choices:
 - **Setup Wizard** *(Recommended)* — step-by-step guided setup, perfect for new builds or first-time configuration
 - **Config Tool** — jump straight to the configuration panel, best for updating an existing system or experienced users
 
-You can also switch to the [Setup Wizard](Setup-Wizard) at any time using the **+ Wizard** button in the header.
+Both are the **same page**. The Setup Wizard runs as a guided modal over the Config Tool, so you can open it at any time with the **✦ Wizard** button in the header, finish it, and land back in the full configuration panel with everything it collected already filled in. See [Setup Wizard](Setup-Wizard).
 
 ---
 
@@ -54,11 +62,11 @@ You can also switch to the [Setup Wizard](Setup-Wizard) at any time using the **
 | Button | Function |
 |--------|----------|
 | **Simple \| Advanced** | Toggle between Simple and Advanced mode (see below) |
-| **+ Wizard** | Launch the Setup Wizard |
-| **↑ Load File** | Import a previously exported `.txt` config file |
-| **↓ Export** | Save current config to a `.txt` file |
+| **✦ Wizard** | Open the [Setup Wizard](Setup-Wizard) as a guided modal |
 | **▶▶ Push All** | Push configuration to all connected boards simultaneously |
-| **🖥 Terminal** | Show or hide the terminal drawer |
+| **⬆ Load File** | Import a previously exported `.txt` config file |
+| **⬇ Export** | Save current config to a `.txt` file |
+| **⌨ Terminal** | Show or hide the terminal drawer |
 | **🌙 / ☀️** | Toggle dark / light theme |
 
 ---
@@ -101,7 +109,23 @@ The General Settings section sits at the top of the page, marked with a **System
 
 > **⚠ Change the default password.** The default is public — any nearby WCB system using the same defaults could interfere with yours.
 
+> **📝 WCB Quantity is a floor, not a ceiling.** It decides how many board sections appear and limits mapping destination choices, but with [WDP](WDP-Discovery) auto-join (on by default) boards heard on the mesh join beyond it automatically. A read-only **mesh: N live peers** badge next to the field shows what the connected board *actually* talks to right now, pulled from the board itself.
+
 See [ESP-NOW Communication](ESP-NOW-Communication) for guidance on choosing MAC octets and passwords.
+
+---
+
+### Controller
+
+Which animation controller drives the system. **NaviCore and Kyber are mutually exclusive** — pick one here, then choose which boards participate in each board section below.
+
+| Option | Meaning |
+|---|---|
+| **None** | No controller; boards are driven by serial devices and sequences |
+| **Kyber** | A Kyber Control System drives the mesh — configure per board under [Kyber](#kyber) |
+| **NaviCore** | A NaviCore drives the mesh — configure per board under [NaviCore](#navicore) |
+
+> **💡 A NaviCore or Sabé heard on the mesh is adopted automatically** by [WDP](WDP-Discovery), so this often reflects what's already happened rather than something you need to set. A manually pinned controller is never overridden.
 
 ---
 
@@ -130,14 +154,18 @@ ETM adds acknowledgment, retry, and heartbeat monitoring to ESP-NOW messages. It
 | Setting | Default | Description |
 |---------|---------|-------------|
 | **ETM Enabled** | ✅ On | Enable Ensured Transmission Mode system-wide |
-| **Timeout (ms)** | 30000 | How long to wait before declaring a board unresponsive |
+| **Timeout (ms)** | 500 | How long to wait for an ACK before retrying a message |
 | **Heartbeat Interval (sec)** | 10 | How often each board sends a heartbeat ping |
 | **Missed Heartbeats** | 3 | Consecutive missed heartbeats before a board is marked offline |
-| **Boot Heartbeat (sec)** | 2 | Grace period for a/ the offline alert message |
-| **Message Delay (ms)** | 100 | Delay between repeated offline alert messages |
+| **Boot Heartbeat (sec)** | 2 | Random window after boot in which a board announces itself, so co-booting boards don't collide |
+| **Message Delay (ms)** | 100 | Delay between messages during a network characterization run |
 | **Packet Checksum Verification** | ✅ On | Validates incoming packet integrity |
 
+> **📝 A board is declared offline by heartbeats, not by Timeout** — heartbeat interval × missed count (10 s × 3 = 30 s by default). Timeout only governs ACK retries.
+
 > **📝 Note:** ETM must be uniformly ON or OFF across all boards. Disable only if you have a specific compatibility reason.
+
+> **⚠️ Leave ETM on unless you have a specific reason not to.** [WDP](WDP-Discovery) discovery rides on it — with ETM off, boards stop advertising, auto-join stops, and the mesh view goes empty.
 
 See [ETM](ETM) for full details.
 
@@ -396,6 +424,100 @@ playback, volume/fades) and the `;H` runtime actions.
 
 ---
 
+### NaviCore
+
+Whether this board follows a NaviCore controller. Only shown when **Controller** is set to NaviCore in [General Settings](#controller).
+
+| Setting | Description |
+|---------|-------------|
+| **NaviCore Remote** | This board's Maestro is driven by NaviCore over the mesh — the same backend as Kyber Remote, shown separately for clarity |
+
+> **💡 Usually automatic.** When a board with an attached Maestro first hears a NaviCore advertise, [WDP](WDP-Discovery) flips this on so the controller can drive it — no configuration needed.
+
+---
+
+### WLED
+
+Configure stock [WLED](WLED-Control) lighting nodes wired to this board. WLED is **ID-addressed**: every node in the system gets a unique ID (1–9) and is driven with `;L<id>` from anywhere on the mesh.
+
+Press **+ Add** to add a row.
+
+| Column | Description |
+|---------|-------------|
+| **WLED ID** | System-wide identifier (1–9). Address it from anywhere with `;L<id>,…` — the command routes to whichever board hosts it. **Must be unique across the whole network.** |
+| **Port** | Serial port the node's RX is wired to on this board. Reserved exclusively (broadcast disabled). |
+| **Baud** | WLED serial baud — default 115200. |
+
+> **⚠ Use a hardware port (S1/S2).** WLED wants 115200, and S3–S5 are software serial capped at 9,600.
+
+A board can host **several** WLED nodes — one per serial port.
+
+**Live controls** appear once at least one WLED is configured on the board, so you can fire presets and test looks without leaving the tool.
+
+**Commands generated on push:**
+- `?WLED,<id>:W<wcb>S<port>:<baud>` — registers each node
+- `?WLED,CLEAR,<id>` — when a row is removed
+
+See [WLED Control](WLED-Control) for wiring, the `;L` verbs, and the preset workflow.
+
+---
+
+## Management Relays
+
+A [management relay](Management-Relay) is a spare ESP32 that acts as a USB↔mesh doorway. The tool recognises one automatically and gives it a **📡 Management Relay** card *above* the board sections — it isn't a configurable board, so it never claims a board slot, seeds your network settings, or inflates the board grid.
+
+The card shows:
+
+| Row | Meaning |
+|---|---|
+| **Status** | Connected (USB) or Offline |
+| **Identity** | Its ID, hardware version, firmware version |
+| **Relaying** | How many mesh boards it currently hears |
+| *(board list)* | Each WCB it has heard, with a **Manage via relay** button |
+
+**Buttons:**
+
+| Button | Effect |
+|---|---|
+| **Manage via relay** *(per board)* | Arms that board for remote management and pulls its config now |
+| **Manage all via relay** | Arms every heard board, then pulls their configs one at a time |
+| **🕸️ Mesh** | Jumps to the [WDP Mesh](#wdp-mesh) panel |
+| **Terminal** | Opens the relay's own terminal pane |
+| **Disconnect** | Drops the relay |
+
+Once a board is managed through the relay, push, pull, identify, network test, terminal, and OTA all route through it — **one USB cable manages the whole droid.**
+
+> **📝 Configs are pulled one at a time.** The relay reassembles a single config reply at a time, so overlapping pulls would cross-assign settings to the wrong boards. A toast reports how many succeeded; pressing the button again only fills gaps.
+
+> **📝 Directly-connected boards are never overridden.** A board on its own USB cable is left alone.
+
+---
+
+## RC Controllers
+
+Controllers heartbeating on the WCB network appear in a **📻 RC Controllers** panel below the board sections. They're discovered passively — every line a tethered WCB prints to USB is watched for controller heartbeats.
+
+Each entry offers an **Open** action that launches that controller's own config tool in a new tab, handing it a flag so it connects through the shared serial port automatically.
+
+The panel hides itself when no controllers are heard.
+
+---
+
+## WDP Mesh
+
+The **🕸️ WDP Mesh** panel is the inventory of everything [WDP](WDP-Discovery) has discovered across the droid. Connect a board and press **↻ Refresh**.
+
+For every neighbor it shows kind (board or client device), platform, firmware, capabilities, hosted Maestros with their baud rates, remote WLED routes, remote-PWM wiring, per-port devices, and membership status.
+
+It also gives you:
+- An **auto-join** toggle
+- Per-row **Forget** for learned peers
+- **Clear learned**
+
+> **💡 This is the fastest way to answer "what's actually in this droid?"** — including devices that announce themselves over a serial port, which appear by name with no configuration.
+
+---
+
 ## Connecting to a Board
 
 Click the **Connect** button on any board section to open the connection modal.
@@ -494,6 +616,20 @@ The tab row at the top shows which boards are visible. Each tab is a checkbox �
 
 Use **× Clear All** to wipe the output, or **▼ Close** to hide the terminal drawer.
 
+**Boards managed through a [relay](#management-relays) get panes too.** Their serial output is mirrored over the mesh to the relay and routed to the right pane, so you can read a board you can't physically reach. Routine mesh chatter — discovery dumps and RC telemetry — is filtered out so the pane stays readable.
+
+> **💡 If a relayed pane goes quiet** after the relay reconnected, press **Manage all via relay** to re-arm the mirror sessions.
+
+---
+
+## Sharing a Board Between Tabs
+
+A USB serial port can only be opened by one page at a time — which used to mean the Config Tool and any other browser tool fought over the same board.
+
+Now a single connection can be **shared across tabs in the same browser**. One tab owns the physical port and relays traffic to the others, so you can have the Config Tool and another tool (a controller's own config page, for example) talking to the same board at once. If the owning tab closes, another takes over automatically.
+
+The **Open** action on an [RC Controller](#rc-controllers) entry uses this — it launches that controller's tool already set up to share the port you're connected on.
+
 ---
 
 ## Import & Export
@@ -526,7 +662,32 @@ Clicking **↑ Update FW**:
 - Flashes the application firmware only — saved settings (NVS) are preserved
 - Automatically reconnects after flashing and verifies settings survived
 
-> **📝 Note:** Firmware updates require a **direct USB connection**. The Update FW button is not available on remotely-connected boards.
+> **📝 Note:** This path requires a **direct USB connection** and puts the board into a normal flash cycle. To update a board you *can't* reach, use OTA below.
+
+---
+
+## OTA Update
+
+Every board card has an **⬆ OTA** button — update firmware with **no BOOT button, no reset, and no download mode**, whether the board is on your desk or buried in a droid.
+
+The tool picks the transport automatically:
+
+| Board is… | Transport |
+|---|---|
+| Connected directly over USB | Serial, with the link temporarily raised to 921600 (about 30 seconds) |
+| Reachable on the mesh via a relay | Wireless over ESP-NOW |
+
+It also selects the right image for the target's chip (ESP32 vs ESP32-S3) from its configured hardware version.
+
+**It cannot brick a board.** Writes go to the inactive app slot, the image is verified before the boot pointer moves, and any failure — error, timeout, closed tab, lost power — leaves the running firmware untouched.
+
+After the update the board reboots; the tool re-pulls its config and re-arms its terminal automatically.
+
+> **⚠ Requires the `min_spiffs` partition scheme** (two app slots). Release firmware is built this way; a board flashed with a single-app table will reject the update.
+
+> **💡 Combined with a [management relay](Management-Relay), one USB cable updates every board in the droid.**
+
+See [OTA Updates](OTA-Updates) for the full picture, including the otadata gotcha if you also flash with third-party esptool GUIs.
 
 ---
 

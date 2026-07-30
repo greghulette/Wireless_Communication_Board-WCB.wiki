@@ -390,7 +390,7 @@ S1: TX4/RX5  S2: TX6/RX7  S3: TX15/RX16  S4: TX17/RX18  S5: TX9/RX10
 - **[Serial Communication](Serial-Communication)** - Using serial ports
 - **[PWM Passthrough](PWM-Passthrough)** - PWM configuration
 - **[Kyber Support](Kyber-Support)** - Kyber pin reservation
-- **[Hardware Setup](Hardware-Setup)** - Physical board setup
+- **[Hardware Setup](Getting-Started)** - Physical board setup
 - **[Troubleshooting](Troubleshooting)** - Resolving conflicts
 
 ---

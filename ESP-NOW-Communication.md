@@ -179,6 +179,8 @@ Where `XX` is a one- or two-digit hex value (e.g. `22`, `AB`, `FF`).
 
 > **Note:** MAC address changes require a reboot to take effect.
 
+> **📝 `?WCBQ` is a floor, not a ceiling.** It sets the peers registered at boot, but with [WDP](WDP-Discovery) auto-join (on by default) boards heard on the mesh join beyond it automatically and are remembered. You no longer have to update every board's quantity when you add one. See [Peer Management](#peer-management).
+
 ---
 
 ## Command Syntax
@@ -638,11 +640,37 @@ This maintains protocol integrity for Maestro communication.
 
 ### Peer Management
 
-WCB automatically:
-- Adds peers for all WCB numbers up to `?WCBQ,n`
-- Adds broadcast peer
-- Skips source board from peer list
-- Manages peer table on boot
+A board's peer set is built from four sources:
+
+```
+active peers = {1..WCBQ}  ∪  {learned}  ∪  {temporary}  ∪  {controller}
+                 the floor   auto-join     temporary flag   tracked separately
+```
+
+**At boot,** the WCB:
+- Registers peers for all WCB numbers up to `?WCBQ,n` — **the floor**
+- Restores every peer it previously learned (saved in NVS)
+- Adds the broadcast peer
+- Skips its own board number
+
+**While running,** with [WDP](WDP-Discovery) auto-join enabled (the default):
+- A board heard advertising **twice** is registered as a peer live and remembered across reboots
+- A device advertising itself as **temporary** is registered live but never persisted — evicted after ~50 s of silence and gone on reboot
+- A live `?WCBQ` change reconciles registrations **without a reboot**
+
+> **⚠️ `?WCBQ` is a floor, not a ceiling.** It no longer limits which boards you can talk to — it just guarantees a set of peers exists before the first advert arrives. Boards beyond it join on their own.
+
+> **📝 Learned peers are permanent.** They never age out, so a powered-down board stays a member and simply shows offline. Removal is deliberate: `?WDP,FORGET,<id>` or `?WDP,CLEAR`.
+
+**Peer table limit:** ESP-NOW caps at roughly **20 peers**. Since learned peers accumulate permanently, prune with `?WDP,FORGET,<id>` on a mesh you rearrange often rather than letting the table fill.
+
+Check what a board is actually meshed with:
+```
+?PEERSLIVE          // live membership count
+?WDP,LIST           // who they are
+```
+
+**This works because MAC addresses are derived, not learned.** Every board forces its radio MAC to `02:<oct2>:<oct3>:00:00:<id>` — so knowing a board's number *is* knowing its address, and "add a peer" is a purely local operation with no handshake needed. An advert can never supply a MAC or redirect traffic.
 
 ---
 
@@ -652,6 +680,7 @@ WCB automatically:
 - **[Command Reference](Command-Reference)** - ESP-NOW commands
 - **[Network Design](Network-Design)** - Configuring multiple WCBs
 - **[ETM](ETM)** - Ensured Transmission Mode for guaranteed delivery
+- **[WDP — Wireless Discovery](WDP-Discovery)** - Auto-join, discovery, and the neighbor table
 - **[Kyber Support](Kyber-Support)** - Wireless Kyber operation
 
 ---

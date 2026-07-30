@@ -8,6 +8,7 @@ The WCB can directly control Pololu Maestro servo controllers without requiring 
 - [Overview](#overview)
 - [Hardware Setup](#hardware-setup)
 - [Command Syntax](#command-syntax)
+- [Native Servo Verbs](#native-servo-verbs)
 - [Configuration](#configuration)
 - [Usage Examples](#usage-examples)
 - [Technical Details](#technical-details)
@@ -31,13 +32,15 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 - ✅ **Broadcast capable** - Trigger all Maestros simultaneously with `;M0xx`
 - ✅ **ESP-NOW enabled** - Remote Maestro control via wireless
 - ✅ **Automatic port configuration** - Baud rates and broadcast settings applied automatically
-- ✅ **Sequence triggering only** - Restart Script command supported
+- ✅ **Native servo verbs** - Drive channels directly: target, speed, acceleration, home
+- ✅ **Position & status queries** - Read a servo back into a variable for `IF` logic
+- ✅ **Auto-discovered** - [WDP](WDP-Discovery) teaches every board which Maestros the others host
 
 ### Limitations
 
-> **📝 Note:** Only the **Restart Script** command is supported. Advanced features like servo pass-through, position feedback, and status queries are not currently available.
-
 > **⚠️ ESP-NOW Required:** Maestro control requires ESP-NOW to be enabled. It does not work in serial-only mode.
+
+> **📝 Queries are asynchronous.** A `get*` verb's reply lands in a RAM variable a few milliseconds later — so the query and any `IF` that reads it must be separate triggers. See [Reading Values Back](#reading-values-back).
 
 ---
 
@@ -91,7 +94,9 @@ Maestros can be connected to **any serial port (S1-S5)** on any WCB. The port as
 
 ## Command Syntax
 
-### Basic Format
+There are two things you can do with `;M`: **trigger a subroutine** you wrote in the Maestro Control Center, or **drive servos directly** with native verbs.
+
+### Triggering Subroutines
 
 ```
 ;Mxyy
@@ -99,7 +104,7 @@ Maestros can be connected to **any serial port (S1-S5)** on any WCB. The port as
 
 **Parameters:**
 - `x` = Maestro ID (0-9)
-- `yy` = Script number (0-99)
+- `yy` = Subroutine number (0-255)
 
 ### Maestro ID Options
 
@@ -107,13 +112,23 @@ Maestros can be connected to **any serial port (S1-S5)** on any WCB. The port as
 |----|--------|-------------|
 | `0` | Broadcast | All Maestros execute sequence |
 | `1-8` | Specific | Only the Maestro with this ID |
-| `9` | Local only | Maestro on this WCB only |
+| `9` | Local only | Maestros on this WCB only |
 
-### Script Numbers
+### Subroutine Numbers
 
-- **Range:** 0-99
-- **00:** Typically used as "neutral" or "home" position
-- **01-99:** Your custom sequences
+- **Range:** 0-255
+- **0:** Typically used as "neutral" or "home" position
+- **1-255:** Your custom sequences
+
+### The comma spelling
+
+`;M<dev>,<n>` means exactly the same thing as `;M<dev><n>` — `;M1,1` is identical to `;M11`. The comma form exists because it also accepts a parameter:
+
+```
+;M1,4,2000        // subroutine 4, with 2000 pushed onto the Maestro's stack
+```
+
+> **📝 After the comma, a number is a subroutine and a name is a verb.** That's the whole rule.
 
 ### Command Examples
 
@@ -132,9 +147,86 @@ Maestros can be connected to **any serial port (S1-S5)** on any WCB. The port as
 ;M04
 ```
 
-**Trigger local Maestro only, sequence 2:**
+**Trigger local Maestros only, sequence 2:**
 ```
 ;M92
+```
+
+---
+
+## Native Servo Verbs
+
+Beyond triggering scripts, the WCB speaks the Pololu servo protocol directly — so you can position channels, set motion limits, and read state without writing a Maestro script at all.
+
+```
+;M<dev>,<verb>[,args]
+```
+
+`<dev>` is a Maestro ID **1–8**, or `0` for all, or `9` for all local.
+
+### Motion
+
+| Verb | Description | Range |
+|---|---|---|
+| `setTarget,<ch>,<val>` | Move channel `<ch>` to a target position | `<val>` 0–16383 (quarter-microseconds) |
+| `setSpeed,<ch>,<val>` | Speed limit for that channel | 0–16383 (0 = unlimited) |
+| `setAccel,<ch>,<val>` | Acceleration limit for that channel | 0–255 (0 = unlimited) |
+| `goHome` | Send all channels to their home positions | — |
+| `stopScript` | Stop the Maestro script that's running | — |
+| `sub,<n>[,<param>]` | Run subroutine `<n>`, optional parameter | `<n>` 0–255, `<param>` 0–16383 |
+
+```
+;M2,setTarget,0,6000      // Maestro 2, channel 0 → 6000 (≈1500 µs, centre)
+;M2,setSpeed,3,10         // slow channel 3 right down
+;M2,setAccel,3,20         // and ease it in and out
+;M2,goHome                // everything back to home
+;M0,goHome                // every Maestro in the system, home
+```
+
+> **💡 Position units are quarter-microseconds.** A typical servo centre of 1500 µs is `6000`. A usual range is roughly `4000`–`8000` (1000–2000 µs) — check your servo before driving to the extremes.
+
+> **⚠️ A bad verb or argument is rejected outright** — nothing is sent to the Maestro. This is deliberate: a malformed servo packet is worse than no packet.
+
+### Reading Values Back
+
+Three verbs ask the Maestro a question. The answer arrives a few milliseconds later and is stored in a **RAM variable** (not saved to NVS) that [`IF`](Variables-and-Conditionals) can read.
+
+| Verb | Result variable | Contents |
+|---|---|---|
+| `getPosition,<ch>` | `m<dev>pos<ch>` | Channel position, 0–16383 |
+| `getMovingState` | `m<dev>moving` | `0` = settled, `1` = still moving |
+| `getErrors` | `m<dev>err` | Error flags — **cleared on read** |
+
+Queries are **asynchronous**, so the query and the `IF` that reads it must be **separate triggers**. `IF` evaluates the moment its chain is invoked, so the reply has to have already arrived:
+
+```
+step 1:   ;M2,getMovingState
+step 2:   IF,m2moving=0^;SEQnextmove
+```
+
+Trigger step 2 after step 1 — from your controller, a timer, or the next cue. Roughly 5 ms is enough.
+
+> **⚠️ Never `;w`-wrap a query.** Issue it from the board that wants the answer:
+>
+> ```
+> ;M2,getMovingState        ✅ auto-forwards to the host; the answer comes back HERE
+> ;W3,;M2,getMovingState    ❌ the reply lands on WCB 3 and is stranded there
+> ```
+>
+> Cross-board queries route themselves. The `;w` wrapper is for *commands*, not questions.
+
+**Query IDs are 1–8 only** — `0` (all) and `9` (all local) can't be queried, because several Maestros would answer into the same variable.
+
+### A worked example
+
+Wait for a dome to finish moving before firing the next cue:
+
+```
+?SEQ,SAVE,domecheck,;M2,getMovingState
+?SEQ,SAVE,domenext,IF,m2moving=0^;SEQopenpanels
+
+;SEQdomecheck
+;T50,;SEQdomenext          // 50 ms later, act on the answer
 ```
 
 ---

@@ -278,7 +278,7 @@ Assign human-readable labels to ports for easier identification in debug output 
 
 Control which ports participate in broadcast messaging.
 
-> 💡 For a full explanation of how broadcast messaging works, see [Broadcast Communication](Broadcast-Communication).
+> 💡 For a full explanation of how broadcast messaging works, see [Broadcast Communication](Broadcast).
 
 **Broadcast output — commands sent OUT to this port:**
 ```
@@ -909,7 +909,8 @@ The following older command formats are still supported but the comma-separated 
 - **[Kyber Support](Kyber-Support)** - Kyber configuration
 - **[PWM Passthrough](PWM-Passthrough)** - PWM setup
 - **[Maestro Control](Maestro-Control)** - Maestro configuration
-- **[Backup & Restore](Backup-Restore)** - Configuration backup details
+- **[WDP — Wireless Discovery](WDP-Discovery)** - Auto-join and self-configuring boards
+- **[Config Tool](Config-Tool#import--export)** - Configuration backup, export and restore
 - **[Troubleshooting](Troubleshooting)** - Fixing issues
 
 ---

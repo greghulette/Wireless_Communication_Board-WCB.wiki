@@ -137,7 +137,7 @@ a=;M11^;S5<SH1,M1>^:DP01
 ## Related Topics
 - [Stored Commands](Stored-Commands)
 - [Serial Communication](Serial-Communication)
-- [Maestro Support](Maestro-Support)
+- [Maestro Support](Maestro-Control)
 
 ---
 

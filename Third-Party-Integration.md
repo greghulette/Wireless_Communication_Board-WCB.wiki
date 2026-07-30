@@ -14,6 +14,10 @@ The WCBClient library lets any ESP32-based device join a WCB ESP-NOW network as 
 - [Sending Commands](#sending-commands)
 - [Receiving Commands](#receiving-commands)
 - [Board Online / Offline Status](#board-online--offline-status)
+- [Discovery — Announcing Yourself (WDP)](#discovery--announcing-yourself-wdp)
+- [Discovery — Learning the Mesh](#discovery--learning-the-mesh)
+- [Auto-Join — Peers Without Planning](#auto-join--peers-without-planning)
+- [Raw Packets — Custom Protocols on the Mesh](#raw-packets--custom-protocols-on-the-mesh)
 - [Maestro Servo Control (WCBStream)](#maestro-servo-control-wcbstream)
 - [Checksum Setting](#checksum-setting)
 - [Full Examples](#full-examples)
@@ -23,11 +27,19 @@ The WCBClient library lets any ESP32-based device join a WCB ESP-NOW network as 
 
 ## Installation
 
-The library lives in its own repository and can be installed directly in the Arduino IDE:
+The library is published as **WCB_Client** and is available straight from the Arduino Library Manager:
 
-1. Download or clone [https://github.com/greghulette/TestClient](https://github.com/greghulette/TestClient)
-2. In Arduino IDE: **Sketch → Include Library → Add .ZIP Library** and select the folder, **or** copy the folder into your Arduino `libraries/` directory
-3. Restart Arduino IDE
+1. In Arduino IDE: **Sketch → Include Library → Manage Libraries…**
+2. Search for **`WCB_Client`**
+3. Install the latest version
+
+To install manually, or to track the development tree, clone the repository instead:
+
+- **[https://github.com/greghulette/WCBClient](https://github.com/greghulette/WCBClient)**
+
+then use **Sketch → Include Library → Add .ZIP Library**, or copy the folder into your Arduino `libraries/` directory and restart the IDE.
+
+> **📝 Keep the library current.** Newer features — WDP identity/discovery, auto‑join, raw‑packet hooks — need recent versions. If a call in this guide doesn't compile, update through Library Manager first.
 
 The library requires an ESP32 board target. It does not work on AVR, SAMD, or other architectures.
 
@@ -218,6 +230,126 @@ Or register it after construction:
 ```cpp
 wcb.onStatusChange(onStatusChanged);
 ```
+
+---
+
+## Discovery — Announcing Yourself (WDP)
+
+[WDP](WDP-Discovery) is the mesh's discovery layer — "CDP/LLDP for WCBs." Every WCB advertises who it is and what it can do, and your device can do the same. One call makes your device show up **by name** in `?WDP,LIST` and in the Config Tool's WDP Mesh panel, with its firmware version — no manual labeling anywhere.
+
+```cpp
+void setup() {
+    wcb.setIdentity("Flthy HP Controller", "2.4.1", "revB", "hp.servo hp.led");
+    wcb.begin();
+}
+```
+
+| Argument | Required | Meaning |
+|---|---|---|
+| `type` | ✅ | Canonical device name from the shared WCB device vocabulary. **A null/empty type disables advertising.** |
+| `fw` | ✅ | Your firmware version string |
+| `hwRev` | — | Hardware revision (`"revB"`); `nullptr` to omit |
+| `caps` | — | Space-separated capability tags (`"hp.servo hp.led"`); `nullptr` to omit |
+
+Call it from `setup()`, before or after `begin()`. The advert goes out as a short boot burst then re-broadcasts about every 60 seconds from `update()` — so keep calling `update()` (you must anyway).
+
+> **⚠️ Requires ETM enabled on the WCBs.** WDP rides the ETM broadcast layer. That's the WCB factory default, so this normally just works — but a mesh with `?ETM,OFF` carries no adverts.
+
+### Temporary devices
+
+A device that isn't a permanent fixture — a laptop-side management relay, a bench tool, anything occasional — should mark itself temporary:
+
+```cpp
+wcb.setTemporary(true);      // call before/with setIdentity()
+wcb.setIdentity("MgmtRelay", "1.0.0");
+```
+
+Every WCB then adopts it **live but not permanently**: reachable while it keeps advertising, dropped after ~3 minutes of silence and on reboot, and never written to the WCB's persisted peer list. Without this, an occasional device permanently consumes a peer slot on every board that hears it.
+
+---
+
+## Discovery — Learning the Mesh
+
+The same adverts flow the other way. Your device maintains a neighbor table of every WCB *and* every other client device on the mesh, whether or not you register a callback.
+
+### React to adverts
+
+```cpp
+void onNeighborHeard(const WCBNeighbor* n) {
+    Serial.printf("%s (WCB%d) fw=%s\n", n->name, n->wcbNumber, n->fw);
+}
+
+wcb.onNeighbor(onNeighborHeard);
+```
+
+### Poll the table
+
+```cpp
+const WCBNeighbor* n = wcb.getNeighbor(3);
+if (n) {
+    Serial.printf("WCB3 is '%s', %d Maestros, S1 labeled '%s'\n",
+                  n->name, n->maestroCount, n->portLabels[0]);
+}
+
+uint8_t howMany = wcb.neighborCount();
+```
+
+> **⚠️ Don't retain the pointer** across `update()` calls — copy anything you need to keep.
+
+**What a neighbor tells you:**
+
+| Field | Contents |
+|---|---|
+| `isClient` | `true` for a WCB_Client device, `false` for a WCB board |
+| `temporary` | The advertiser flagged itself as a temporary peer |
+| `wcbNumber` | 1–20 |
+| `name` | WCB alias, or the client's device type |
+| `fw` / `hwVer` / `hwRev` | Firmware version, WCB hardware version, client hardware revision |
+| `capFlags` / `capTags` | WCB capability bitmap / client capability tags |
+| `ctrlId` | The controller (special peer) this board links to; `0` = none |
+| `maestroIds[]` / `maestroCount` | Maestro IDs hosted locally by that board |
+| `portLabels[5]` | That board's serial port labels |
+| `lastSeenMs` | `millis()` of the last advert heard |
+
+---
+
+## Auto-Join — Peers Without Planning
+
+**On by default.** When your device decodes a WDP advert from a node it isn't already peered with — a WCB *or* another client device — it registers that node as an ESP-NOW peer **live**. Anything on the mesh becomes discoverable and reachable via `send()` without setting `wcb_quantity` to cover it, and without pre-registering slots for boards that may not exist.
+
+A node is only joined after it has been heard advertising **at least twice**. Your own device and the special peer are never auto-joined.
+
+> **📝 A learned peer is permanent.** It's saved to NVS and restored on every `begin()`. Heartbeats drive its online/offline state, but membership never self-evicts — cleanup is your call. (Devices that advertise themselves as *temporary* are the exception; see above.)
+
+```cpp
+wcb.setAutoJoin(false);        // pin the peer set to exactly 1..wcb_quantity (+ special)
+wcb.forgetPeer(14);            // drop one learned peer
+wcb.clearLearnedPeers();       // drop all of them
+bool learned = wcb.isLearnedPeer(14);
+```
+
+`forgetPeer()` and `clearLearnedPeers()` never touch floor peers (`1..wcb_quantity`) or the special peer.
+
+> **💡 Watch the peer table size.** ESP-NOW caps at roughly 20 peers. On a busy mesh, prune with `forgetPeer()` rather than letting learned peers accumulate.
+
+---
+
+## Raw Packets — Custom Protocols on the Mesh
+
+If you need to move something that isn't a WCB command — an OTA image, a binary telemetry struct, your own control protocol — you can ride the same ESP-NOW mesh without forking the receive path.
+
+```cpp
+void onRaw(const uint8_t* mac, const uint8_t* data, int len) {
+    // Runs in the WiFi receive task — enqueue, don't process here.
+}
+
+wcb.onRawPacket(onRaw);
+wcb.sendRawPacket(2, buffer, sizeof(buffer));   // unicast to WCB2
+```
+
+`onRawPacket()` fires for any received packet whose size is **not** the standard 252-byte WCB packet, after it has passed the network MAC-namespace gate. `sendRawPacket()` unicasts an arbitrary buffer to a WCB's MAC, registering the peer on demand.
+
+> **⚠️ The callback runs in the ESP-NOW receive (WiFi) task.** Keep it minimal and defer anything blocking — especially flash writes — to your main loop. This is exactly the rule the WCB's own [OTA](OTA-Updates) implementation follows.
 
 ---
 
@@ -453,6 +585,22 @@ Demonstrates WCBStream in broadcast mode using the `broadcast` constant. One com
 
 Both text command sending/receiving AND Maestro control running simultaneously. Shows how to use `isOnline()` before sending critical unicast commands, how to register callbacks either in the constructor or after `begin()`, and how multiple WCBStream instances self-flush through a single `wcb.update()` call.
 
+### NeighborDiscovery.ino
+
+WDP in both directions: `setIdentity()` so the device announces itself to the mesh, plus `onNeighbor()` / `getNeighbor()` to enumerate every WCB and client device it hears. Start here to see what the mesh actually contains.
+
+### SpecialPeer.ino
+
+Communicating with an out-of-band special peer (e.g. NaviCore) via `enableSpecialPeer()` / `sendToSpecialPeer()`.
+
+### MgmtRelay.ino
+
+A management-relay device: joins as a **temporary** peer (`setTemporary(true)`) so it never becomes a permanent fixture on every board's peer list. The pattern behind managing a whole mesh from one connection.
+
+### AllFeatures.ino
+
+Everything the library exposes, in one sketch — useful as a reference when you're not sure which call you need.
+
 ---
 
 ## Quick Reference
@@ -494,6 +642,30 @@ maestro.setTarget(channel, position);
 // Raw bytes (advanced)
 wcb.sendRaw(wcbID, port, data, len);   // Unicast raw bytes to WCB:port
 wcb.sendKyber(data, len);              // Broadcast raw bytes to all Kyber_Remote WCBs
+
+// Discovery — announce yourself (WDP)
+wcb.setIdentity("DeviceType", "1.0.0", "revB", "cap.tag");  // type + fw required
+wcb.setTemporary(true);                 // adopt live, never persist (occasional devices)
+
+// Discovery — learn the mesh
+wcb.onNeighbor(callback);               // void fn(const WCBNeighbor* n)
+wcb.getNeighbor(wcb_number);            // const WCBNeighbor* — don't retain across update()
+wcb.neighborCount();
+
+// Auto-join (default ON)
+wcb.setAutoJoin(false);                 // pin peers to 1..wcb_quantity (+ special)
+wcb.forgetPeer(id);                     // drop one learned peer
+wcb.clearLearnedPeers();                // drop all learned peers
+wcb.isLearnedPeer(id);
+
+// Custom protocols on the mesh
+wcb.onRawPacket(callback);              // non-252-byte packets; runs in the WiFi task
+wcb.sendRawPacket(target_wcb, data, len);
+
+// Out-of-band special peer (e.g. NaviCore)
+wcb.enableSpecialPeer();
+wcb.isSpecialPeerOnline();
+wcb.sendToSpecialPeer("command");
 
 // Checksum (must match ?ETM,CHKSM on WCBs)
 wcb.setChecksum(true);    // Default — matches WCB factory default

@@ -24,7 +24,14 @@
 - [Serial Ports](Serial-Communication)
 - [ESP-NOW Wireless](ESP-NOW-Communication)
 - [ETM — Ensured Transmission](ETM)
+- [WDP — Discovery](WDP-Discovery)
 - [Broadcasts](Broadcast)
+
+---
+
+### Remote Management
+- [OTA Firmware Updates](OTA-Updates)
+- [Management Relay](Management-Relay)
 
 ---
 
@@ -51,6 +58,7 @@
 ### Integration
 - [Stealth Controller](Stealth-Integration)
 - [Network Design](Network-Design)
+- [Third-Party Devices](Third-Party-Integration)
 
 ---
 

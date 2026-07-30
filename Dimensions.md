@@ -141,7 +141,7 @@ Each WCB version has different physical characteristics based on the base board 
 **Power Connector:**
 - Position: TBD
 - Type: TBD
-- Voltage: See [Power](Power) page
+- Voltage: See [Power](Power-Requirements) page
 
 ### Component Clearances
 
@@ -245,7 +245,7 @@ Version 3.2 typically requires external components:
 - Barrel jack (2.1 mm or 2.5 mm)
 - USB connector (if USB powered)
 
-See [Power](Power) page for electrical specifications.
+See [Power](Power-Requirements) page for electrical specifications.
 
 ### USB Programming
 
@@ -418,8 +418,8 @@ Check the GitHub repository for:
 ## Related Topics
 
 - **[Pin Maps](Pin-Maps)** - GPIO assignments
-- **[Power](Power)** - Electrical specifications
-- **[Hardware Setup](Hardware-Setup)** - Assembly instructions
+- **[Power](Power-Requirements)** - Electrical specifications
+- **[Hardware Setup](Getting-Started)** - Assembly instructions
 - **[Getting Started](Getting-Started)** - Initial configuration
 - **[Troubleshooting](Troubleshooting)** - Common issues
 

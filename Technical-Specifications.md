@@ -325,7 +325,7 @@ Complete technical specifications for all WCB hardware versions.
 ## Related Topics
 - [Pin Maps](Pin-Maps)
 - [Dimensions](Dimensions)
-- [Power](Power)
+- [Power](Power-Requirements)
 - [Getting Started](Getting-Started)
 
 ---
