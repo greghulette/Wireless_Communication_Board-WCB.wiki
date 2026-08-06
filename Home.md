@@ -39,6 +39,7 @@ New to WCB? Start here:
 - **[Kyber Support](Kyber-Support)** - Integration with Kyber controller
 - **[Maestro Control](Maestro-Control)** - Control Pololu Maestro servo controllers
 - **[MP3 Trigger](MP3-Trigger)** - Native SparkFun MP3 Trigger audio control
+- **[DFPlayer Mini](DFPlayer-Mini)** - DFPlayer Mini audio control (the alternate sound board)
 - **[HCR Vocalizer](HCR-Vocalizer)** - Native Human-Cyborg Relations Vocalizer control
 - **[WLED Control](WLED-Control)** - Drive a stock WLED node over serial (presets, color, effects)
 - **[Checksum](Checksum)** - Data/command integrity check
@@ -114,6 +115,7 @@ New to WCB? Start here:
 - [Timer-Based Sequences](Timer-Commands#complex-sequences)
 - [Multi-Board Choreography](Network-Design)
 - [MP3 Audio Playback](MP3-Trigger)
+- [DFPlayer Audio Playback](DFPlayer-Mini)
 
 ---
 

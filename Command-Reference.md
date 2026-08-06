@@ -18,6 +18,7 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [Kyber Integration](#kyber-integration)
   - [Maestro Support](#maestro-support)
   - [MP3 Trigger](#mp3-trigger)
+  - [DFPlayer Mini](#dfplayer-mini)
   - [HCR Vocalizer (?HCR)](#hcr-vocalizer-hcr)
   - [WLED Lighting (?WLED)](#wled-lighting-wled)
   - [ETM — Ensured Transmission Mode](#etm--ensured-transmission-mode)
@@ -34,6 +35,7 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [Timer Commands](#timer-commands)
   - [Maestro Control](#maestro-control)
   - [MP3 Audio Commands](#mp3-audio-commands)
+  - [DFPlayer Commands](#dfplayer-commands)
   - [HCR Vocalizer (;H)](#hcr-vocalizer-h)
   - [WLED Lighting (;L)](#wled-lighting-l)
 - [Quick Reference](#quick-reference)
@@ -470,6 +472,41 @@ ports S1–S5 are unaffected. The relay prints each line tagged with its source 
 
 ---
 
+### DFPlayer Mini
+
+The other sound board. A WCB can host a DFPlayer and an MP3 Trigger at the same time, on different ports. See [DFPlayer Mini](DFPlayer-Mini).
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?DFP,S<port>[:<baud>][:V<vol>]` | Configure DFPlayer — port, optional baud, optional default volume | `?DFP,S2` |
+| `?DFP,REMOTE,W<n>` | Route `;D` to the DFPlayer hosted on WCB *n* | `?DFP,REMOTE,W3` |
+| `?DFP,REMOTE,OFF` | Stop routing `;D` to a remote host | `?DFP,REMOTE,OFF` |
+| `?DFP,ONERR,key` | Set stored command to run on a module error | `?DFP,ONERR,errseq` |
+| `?DFP,LIST` | Display current DFPlayer configuration | `?DFP,LIST` |
+| `?DFP,CLEAR` | Remove DFPlayer configuration and restore the port | `?DFP,CLEAR` |
+
+**Parameters:**
+- `<port>` = Serial port (1-5) the DFPlayer is connected to
+- `<baud>` = optional, and **must be 9600** — the module supports nothing else
+- `<vol>` = Default volume: **0 = silent, 30 = loudest**
+
+> **⚠️ The volume scale is the inverse of the MP3 Trigger's.** A DFPlayer is `0` = silent … `30` = loudest; an MP3 Trigger is `0` = loudest … `64` = inaudible. Never copy a volume between the two.
+
+> **⚠️ Note:** The DFPlayer port is reserved exclusively — it will not participate in broadcast or normal serial processing.
+
+> **📝 Note:** Volume is **not** re-sent before each play — the module remembers it across tracks. A DFPlayer also ignores commands for ~1.5–3 s after power-on.
+
+**Examples:**
+```
+?DFP,S2                   // DFPlayer on Serial2 (9600 baud, volume 20)
+?DFP,S2:9600:V20          // Same, fully spelled out
+?DFP,S3:V25               // Serial3, baud implied, volume 25
+?DFP,LIST                 // Show current config
+?DFP,CLEAR                // Remove DFPlayer configuration
+```
+
+---
+
 ### HCR Vocalizer (?HCR)
 
 Configure and query a Human-Cyborg Relations Vocalizer on a reserved port.
@@ -738,6 +775,54 @@ Control a connected SparkFun MP3 Trigger. Requires `?MP3` configuration first.
 ```
 
 See **[MP3 Trigger](MP3-Trigger)** for full setup and configuration details.
+
+---
+
+### DFPlayer Commands
+
+Control a connected DFPlayer Mini. Requires `?DFP` configuration first.
+
+**Format:** `;D,COMMAND[,args][,ONFIN,key]`
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `;D,PLAY,n` | Play track n by global index (1-2999) | `;D,PLAY,5` |
+| `;D,PLAY,n,ONFIN,key` | Play track n, run stored command on finish | `;D,PLAY,5,ONFIN,done` |
+| `;D,FOLDER,f,t` | Play `/<f>/<t>.mp3` — folder 1-99, track 1-255 | `;D,FOLDER,1,2` |
+| `;D,MP3FOLDER,n` | Play track n from the reserved `/MP3` folder | `;D,MP3FOLDER,3` |
+| `;D,STOP` | Stop playback | `;D,STOP` |
+| `;D,NEXT` / `;D,PREV` | Skip forward / back | `;D,NEXT` |
+| `;D,PAUSE` / `;D,RESUME` | Pause and resume | `;D,PAUSE` |
+| `;D,RANDOM` | Play a random track | `;D,RANDOM` |
+| `;D,VOL,n` | Set volume (0-30) | `;D,VOL,20` |
+| `;D,VOLUP` / `;D,VOLDN` | Louder / quieter (step = 2) | `;D,VOLUP` |
+| `;D,LOOP,n` | Repeat track n forever | `;D,LOOP,5` |
+| `;D,LOOPALL,0\|1` | Loop the whole card off / on | `;D,LOOPALL,1` |
+| `;D,LOOPFOLDER,f` | Loop folder f | `;D,LOOPFOLDER,1` |
+| `;D,EQ,n` | 0 Normal · 1 Pop · 2 Rock · 3 Jazz · 4 Classic · 5 Bass | `;D,EQ,2` |
+| `;D,DEVICE,n` | 1 USB · 2 SD · 3 AUX · 4 Sleep · 5 Flash | `;D,DEVICE,2` |
+| `;D,RESET` | Reset the module | `;D,RESET` |
+| `;D,STATUS` | Query play status (prints to USB) | `;D,STATUS` |
+
+**Volume Range:**
+- `0` = Silent
+- `30` = Maximum volume (loudest)
+- **This is the inverse of the MP3 Trigger's scale.** Do not copy a value between them.
+
+**Organising the SD card.** Use `/01/001.mp3`, `/01/002.mp3`, … and address them with
+`;D,FOLDER,1,2`. It is the only addressing mode that stays stable when you add files later —
+`;D,PLAY,n` uses the card's internal write order, which reshuffles.
+
+**Finish Callbacks (ONFIN):** set per-play, fired on the module's `0x3D` track-finished
+frame, cleared by `STOP`, `RESET`, or an error — same semantics as `;A`.
+
+**Routing:** `;D` auto-routes to whichever board advertises a DFPlayer, or you can address
+one explicitly:
+```
+;W2;D,PLAY,5          → Play track 5 on WCB2's DFPlayer
+```
+
+See **[DFPlayer Mini](DFPlayer-Mini)** for full setup and configuration details.
 
 ---
 

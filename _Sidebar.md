@@ -39,6 +39,7 @@
 - [Kyber Support](Kyber-Support)
 - [Maestro Control](Maestro-Control)
 - [MP3 Trigger](MP3-Trigger)
+- [DFPlayer Mini](DFPlayer-Mini)
 - [HCR Vocalizer](HCR-Vocalizer)
 - [WLED Control](WLED-Control)
 - [PWM Passthrough](PWM-Passthrough)
