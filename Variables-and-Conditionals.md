@@ -1,9 +1,10 @@
 # Variables & Conditional Execution
 
-WCB firmware **6.1.0+** adds **persistent variables** and an **`IF` conditional**
-so a single stored sequence can behave differently depending on flags you set —
-without re-uploading anything. Set a flag once, and sequences gate themselves on
-it at runtime.
+WCB firmware **6.1.0+** adds **variables** and an **`IF` conditional** so a single
+stored sequence can behave differently depending on flags you set — without
+re-uploading anything. Set a flag once, and sequences gate themselves on it at
+runtime. Variables are **volatile** (RAM-only) by default; add a **`P`** — `;VP` —
+when you want one to **persist** across reboots.
 
 Typical uses:
 - A master "dome animations on/off" flag that several sequences check.
@@ -15,7 +16,7 @@ Typical uses:
 ## Table of Contents
 - [Quick Start](#quick-start)
 - [Variables](#variables)
-  - [Setting / mutating — `;V`](#setting--mutating--v)
+  - [Setting / mutating — `;V` / `;VP`](#setting--mutating--v-volatile--vp-persistent)
   - [Managing — `?VAR`](#managing--var)
   - [Rules](#variable-rules)
 - [Conditional Execution — `IF`](#conditional-execution--if)
@@ -33,34 +34,43 @@ Typical uses:
 ## Quick Start
 
 ```
-;V,domeanims,1                         // create/set a flag = 1
+;VP,domeanims,1                        // create a persistent flag = 1 (survives reboot)
 ?SEQ,SAVE,march,IF,domeanims=1^;M1,23  // sequence that only runs if flag = 1
 ;SEQmarch                              // runs ;M1,23  (flag is 1)
-;V,domeanims,0                         // turn the flag off
+;VP,domeanims,0                        // turn the flag off
 ;SEQmarch                              // does nothing  (flag is 0)
-?VAR,LIST                              // show all variables
+?VAR,LIST                              // show all variables + their type
 ```
 
 ---
 
 ## Variables
 
-A variable is a **persistent, named, signed 32‑bit integer** stored on the board
-in NVS. A "boolean" is just `0` (false) / non‑zero (true). An **undefined
-variable reads as `0`**, so sequences are safe before a flag is ever set.
+A variable is a **named, signed 32‑bit integer**. A "boolean" is just `0` (false) /
+non‑zero (true). An **undefined variable reads as `0`**, so sequences are safe
+before a flag is ever set. Each variable is either **volatile** (RAM-only, the
+default — cleared on reboot) or **persistent** (saved to the board's NVS — survives
+reboots and power cycles); you choose per variable.
 
-### Setting / mutating — `;V`
+### Setting / mutating — `;V` (volatile) / `;VP` (persistent)
 
-`;V` is the **runtime** set/mutate command (the `;` command character — so it can
-live inside stored sequences and timer chains):
+`;V` (volatile) and `;VP` (persistent) are the **runtime** set/mutate commands (the
+`;` command character — so they live inside stored sequences and timer chains).
+`;V` is the default; `;VP` is identical but also saves the value to NVS:
 
 | Command | Action | Example |
 |---|---|---|
-| `;V,<name>,<int>` | Set to an absolute value (creates if new) | `;V,mode,2` |
+| `;V,<name>,<int>` | Set (**volatile** — RAM only, creates if new) | `;V,count,2` |
+| `;VP,<name>,<int>` | Set **and persist** to NVS | `;VP,mode,2` |
 | `;V,<name>,TRUE` / `FALSE` | Set to 1 / 0 | `;V,armed,TRUE` |
 | `;V,<name>,TOGGLE` | Flip 0 ↔ 1 | `;V,domeanims,TOGGLE` |
 | `;V,<name>,INC` / `INC,<n>` | Add 1 (or `n`) | `;V,count,INC` · `;V,count,INC,5` |
 | `;V,<name>,DEC` / `DEC,<n>` | Subtract 1 (or `n`) | `;V,count,DEC,2` |
+
+`;VP` takes the same verbs. A name is **one** variable: `;VP` **promotes** an
+existing volatile variable to persistent, and a plain `;V` **never demotes** a
+persistent one — so a stray `;V` can't accidentally wipe a saved setting. To make a
+persistent variable volatile again, `?VAR,CLEAR` it and recreate it with `;V`.
 
 ### Managing — `?VAR`
 
@@ -69,21 +79,29 @@ inspecting, creating from the web tool, and clearing:
 
 | Command | Action | Example |
 |---|---|---|
-| `?VAR,LIST` | List every variable and its value | `?VAR,LIST` |
-| `?VAR,SET,<name>,<value>` | Create/update with an absolute value | `?VAR,SET,mode,2` |
+| `?VAR,LIST` | List every variable, value, and type (`[volatile]`/`[persistent]`) | `?VAR,LIST` |
+| `?VAR,SET,<name>,<value>` | Create/update a **persistent** variable (absolute) | `?VAR,SET,mode,2` |
 | `?VAR,GET,<name>` | Show one variable | `?VAR,GET,mode` |
 | `?VAR,CLEAR,<name>` | Delete one variable | `?VAR,CLEAR,mode` |
 | `?VAR,CLEAR,ALL` | Delete all variables | `?VAR,CLEAR,ALL` |
 
-> Both `;V,name,value` and `?VAR,SET,name,value` **create the variable on first
-> use** — there is no separate "declare" step. Use `;V` for runtime logic
-> (TOGGLE/INC/DEC) and `?VAR,SET` for setup/web-tool use.
+> `;V`, `;VP`, and `?VAR,SET` all **create the variable on first use** — there is no
+> separate "declare" step. `;V` creates it **volatile**; `;VP` and `?VAR,SET` create
+> it **persistent**. Use `;V`/`;VP` for runtime logic (TOGGLE/INC/DEC) and `?VAR,SET`
+> from the web tool.
 
 ### Variable Rules
 
 - **Names:** 1–15 characters, `A–Z a–z 0–9 _` only, **case‑sensitive**
   (`Mode` and `mode` are different variables).
 - **Values:** signed 32‑bit integers.
+- **Volatile vs persistent:** volatile (`;V`) lives in RAM only and is cleared on
+  reboot; persistent (`;VP` / `?VAR,SET`) is saved to NVS and survives. Default is
+  volatile.
+- **Flash wear:** volatile writes never touch flash, so a `;V` counter is safe in a
+  fast loop or a live feed at any rate. **Only persist (`;VP`) values that change
+  rarely** — a persistent value updated hundreds of times a second can wear out the
+  board's flash over time. When in doubt, leave it volatile.
 - **Capacity:** up to **100** variables per board.
 - **Scope:** per‑board (each WCB has its own set).
 - **Unchanged writes are free:** setting a variable to the value it already
@@ -168,9 +186,9 @@ Variables and `IF` shine inside `?SEQ,SAVE` sequences. The sequence stores the
 `IF` verbatim and evaluates it **each time the sequence is recalled**:
 
 ```
-// Disable / enable a feature flag
-?SEQ,SAVE,DisableDome,;V,domeanims,0
-?SEQ,SAVE,EnableDome,;V,domeanims,1
+// Disable / enable a feature flag (persistent, so it survives a reboot)
+?SEQ,SAVE,DisableDome,;VP,domeanims,0
+?SEQ,SAVE,EnableDome,;VP,domeanims,1
 
 // A trigger that respects the flag
 ?SEQ,SAVE,ImperialMarch,IF,domeanims=1^;M1,23
@@ -193,10 +211,12 @@ When you test, the serial monitor shows each decision so it's never a mystery:
 
 ## Persistence & backups
 
-- Variables live in NVS and **survive reboots and power cycles**.
-- They are included in **`?backup`** / the Config Tool's *Pull Config* as
-  `?VAR,SET,<name>,<value>` lines, so they restore with the rest of your config
-  and transfer to a replacement board.
+- **Persistent** variables (`;VP` / `?VAR,SET`) live in NVS and **survive reboots and
+  power cycles**. **Volatile** variables (`;V`) live in RAM only and are cleared on
+  every reboot.
+- Persistent variables are included in **`?backup`** / the Config Tool's *Pull Config*
+  as `?VAR,SET,<name>,<value>` lines, so they restore with the rest of your config and
+  transfer to a replacement board. Volatile variables are **not** backed up.
 - `?VAR,CLEAR,ALL` (or a **Factory Reset**) removes them.
 
 ---
@@ -215,7 +235,8 @@ line** for readability.
 
 | Command | Type | Purpose |
 |---|---|---|
-| `;V,name,value` | runtime (`;`) | set / TOGGLE / INC / DEC a variable |
+| `;V,name,value` | runtime (`;`) | set / TOGGLE / INC / DEC a **volatile** variable |
+| `;VP,name,value` | runtime (`;`) | same, but **persist** the variable to NVS |
 | `?VAR,LIST` | config (`?`) | list variables |
 | `?VAR,SET,name,value` | config (`?`) | create / update (absolute) |
 | `?VAR,GET,name` | config (`?`) | show one |
