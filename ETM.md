@@ -208,7 +208,7 @@ Before enabling ETM in production, run the characterization test to measure your
 // Step 4: Apply the recommended value
 ?ETM,TIMEOUT,xxx
 
-// Step 5: Optionally enable checksum
+// Step 5: Confirm checksum state (ON by default; all boards must match)
 ?ETM,CHKSM,ON
 ```
 
@@ -219,25 +219,29 @@ Before enabling ETM in production, run the characterization test to measure your
 ETM can append a CRC32 checksum to every packet, catching any data corruption in transit:
 
 ```
-?ETM,CHKSM,ON       // Enable checksum (must match across all boards)
-?ETM,CHKSM,OFF      // Disable checksum (default)
+?ETM,CHKSM,ON       // Enable checksum (default — must match across all boards)
+?ETM,CHKSM,OFF      // Disable checksum
 ```
 
-> **⚠️ All boards must match.** A board with CHKSM ON will reject all packets from a board with CHKSM OFF, and vice versa.
+> **⚠️ All boards must match.** A board with CHKSM ON will reject all packets from a board with CHKSM OFF, and vice versa. Checksum is **ON by default**, so turning it off means turning it off on every board in the network — and on any third-party device using `WCB_Client`, whose `setChecksum()` also defaults to ON.
 
 > **⚠️ Command length limit reduced.** Enabling checksum reduces the maximum ESP-NOW command from 200 to 188 characters (12 bytes used for the checksum field).
 
-### When to Enable Checksum
+### When to Turn Checksum Off
 
-**Enable checksum when:**
+Checksum is ON by default and there is rarely a reason to change it.
+
+**Keep checksum on when:**
 - ✅ Operating in high RF noise environments (near motors, high-power electronics)
 - ✅ You're seeing unexplained command failures that ETM alone doesn't catch
 - ✅ You want maximum data integrity assurance
 
-**Skip checksum when:**
-- ✅ Operating in a clean RF environment
+**Turn checksum off only when:**
 - ✅ You need the full 200-character command length
-- ✅ Network is reliable and ETM retries are rare
+- ✅ Operating in a clean RF environment where ETM retries are already rare
+
+Turn it off on **every** board at once. A half-converted network is not a degraded
+network — it is a silent, total blackout in both directions.
 
 ---
 

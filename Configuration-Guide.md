@@ -532,12 +532,12 @@ ETM adds acknowledgment, retry, and heartbeat monitoring to all ESP-NOW communic
 ?ETM,BOOT,2         // Random boot window in seconds (default: 2).  Used to converge faster after bootup.
 ```
 
-**Packet checksum verification (optional):**
+**Packet checksum verification:**
 ```
-?ETM,CHKSM,ON       // Append CRC32 checksum to every ETM packet
-?ETM,CHKSM,OFF      // Disable checksum verification (default)
+?ETM,CHKSM,ON       // Append CRC32 checksum to every ETM packet (default)
+?ETM,CHKSM,OFF      // Disable checksum verification
 ```
-> **Important:** All boards must have CHKSM set the same way. A board with CHKSM ON will reject all packets from a board with CHKSM OFF and vice versa. Enabling checksum reduces the maximum command length from 200 to 188 characters.
+> **Important:** All boards must have CHKSM set the same way. A board with CHKSM ON will reject all packets from a board with CHKSM OFF and vice versa. Checksum is ON by default — so is `WCB_Client::setChecksum()` on any third-party device — which means turning it off is a change you make on every board in the network at once. Checksum reduces the maximum command length from 200 to 188 characters.
 
 **Network characterization (run this first!):**
 ```
