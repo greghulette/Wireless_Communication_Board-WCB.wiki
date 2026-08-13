@@ -78,8 +78,9 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?DEBUG,MAESTRO,OFF` | Disable Maestro serial debug | `?DEBUG,MAESTRO,OFF` |
 | `?DEBUG,RAW,ON` | Enable raw serial byte debug | `?DEBUG,RAW,ON` |
 | `?DEBUG,RAW,OFF` | Disable raw serial byte debug | `?DEBUG,RAW,OFF` |
-| `?STATS` | Show ESP-NOW transmission statistics when ETM enabled | `?STATS` |
-| `?STATS,RESET` | Reset all statistics counters | `?STATS,RESET` |
+| `?STATS` | Show ESP-NOW transmission statistics when ETM enabled, plus any rows other nodes have reported | `?STATS` |
+| `?STATS,RESET` | Reset all statistics counters, including reported rows | `?STATS,RESET` |
+| `?STATS,RPT,…` | Store a report of **another node's own** counters — sent by that node, not usually typed. Fields: `<from>,<sent>,<ackd>,<retries>,<failed>,<unguaranteed>,<bcast>,<recv>`. RAM-only; see [ETM](ETM.md#collecting-statistics-from-other-nodes) | `?STATS,RPT,20,412,408,11,3,0,96,530` |
 
 > **📝 Debug settings are not saved to NVS** — they reset on reboot.
 

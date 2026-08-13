@@ -269,13 +269,45 @@ WCB3: Sent: 27, ACKd: 27, Retries: 0, Failed: 0, Online (last seen 6s ago)
 --- End of ESP-NOW Statistics ---
 ```
 
+### Collecting Statistics From Other Nodes
+
+Each board only measures its **own** links. To see the whole mesh in one place, other nodes
+send their numbers to a board of your choosing, which lists them alongside its own:
+
+```
+?STATS,RPT,<from>,<sent>,<ackd>,<retries>,<failed>,<unguaranteed>,<bcast>,<recv>
+```
+
+You rarely type this — a node sends it for you. NaviCore does so every 30 seconds when
+**Mesh Stats** is enabled on its General tab, pointed at the board you want to collect on.
+Each node reports only its own counters, so the collecting board builds up the fleet picture
+without anyone calculating a summary.
+
+They appear in `?STATS` under their own heading:
+
+```
+------------- Reported by Other Nodes -------------
+WCB20: Sent: 412, ACKd: 408, Retries: 11, Failed: 3, Unguaranteed: 0, Bcast: 96, Recv: 530  (12s ago)
+---------------------------------------------------
+```
+
+The age in brackets is how long ago that node last reported — a row that stops updating
+means the node stopped reporting, not that its links went quiet.
+
+Reported rows are held in RAM only: they clear on reboot and on `?STATS,RESET`. Nothing is
+written to flash, so a node can report as often as it likes.
+
+> **Note:** because this is a `?` command it is handled entirely on the receiving board — a
+> report is never echoed to that board's serial ports and never re-broadcast to the mesh.
+
 ### Reset Statistics
 
 ```
 ?STATS,RESET
 ```
 
-Or power-cycle the board.
+Or power-cycle the board. This clears both this board's own counters and any rows other
+nodes have reported.
 
 ### Interpreting Statistics
 
