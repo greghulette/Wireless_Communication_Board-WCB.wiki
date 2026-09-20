@@ -39,15 +39,20 @@ integrations:
 ## Overview
 
 - **One HCR per WCB**, on a reserved local UART (Serial 1–5).
-- The HCR library **owns RX** on that port — it parses the HCR's status stream.
-  The WCB only **writes** to the port (`;H` verbs, raw strings, and bytes
-  forwarded from an RC controller all just become serial writes), so there is no
-  RX collision.
+- The HCR library **owns both directions** on that port: it writes commands and
+  parses everything the HCR sends back. Nothing else on the WCB may read or write
+  it, which is why the port is dedicated.
+- On the **software-serial ports S3–S5 the port cannot receive while it is
+  transmitting**. The WCB therefore asks for status in a *single* frame and stays
+  quiet while the answers come back. This is invisible in normal use, but it is
+  why `?HCR,STATUS` never puts anything on the wire, and why a burst of `;H`
+  commands can delay a poll rather than interleave with it.
 - Because the port is dedicated, normal **broadcast input/output is disabled**
   on it.
-- HCR **status is poll-based**: the WCB polls on an interval (default 10 s) and
-  `?HCR,STATUS` / `?HCR,GET` report the **last polled** values. `?HCR,REFRESH`
-  forces an immediate poll.
+- HCR **status is poll-based**: the WCB sends one status request on an interval
+  (default 10 s) and `?HCR,STATUS` / `?HCR,GET` report the values from the last
+  answer. `?HCR,REFRESH` requests one immediately. A volume you set with `;H`
+  shows straight away; the next poll replaces it with the HCR's own report.
 - The emotional model uses four emotions — **H**appy, **S**ad, **M**ad,
   s**C**ared — each 0–100, plus two WAV channels **A** / **B** and the
   vocalizer channel **V**.
@@ -91,7 +96,7 @@ Configuration is saved to NVS and restored on boot.
 |---|---|
 | `?HCR,STATUS` | Show cached HCR status as `[HCR:…]` |
 | `?HCR,REFRESH` | Poll the HCR immediately (don't wait for the interval) |
-| `?HCR,GET,<field>` | Query one cached value |
+| `?HCR,GET,<field>` | Show one cached value |
 
 `?HCR,GET` fields:
 
@@ -103,7 +108,16 @@ Configuration is saved to NVS and restored on boot.
 | `MUSE` | Muse enabled state |
 | `WAVCOUNT` | Number of WAV files reported |
 | `PLAYING,V` / `A` / `B` | Whether a channel is playing |
-| `VOL,V` / `A` / `B` | Channel volume 0–100 |
+| `VOL,V` / `A` / `B` | Channel volume 0–100. This one also *asks* the HCR, so the
+  answer appears on the next `?HCR,GET,VOL` or `?HCR,STATUS` |
+
+Three fields in `[HCR:…]` tell you whether what you are reading is real:
+
+| Field | Meaning |
+|---|---|
+| `age` | Seconds since the HCR last answered anything. **`-1` = it has never answered** since the port was configured — check wiring and baud |
+| `rx` | Replies parsed since the port was configured. Stuck at 0 alongside `age=-1` means nothing is coming back |
+| `vage` | Seconds since the HCR last confirmed *all three* volumes. `-1` = not yet. A volume you just set reads back immediately but stays unconfirmed until a poll answers |
 
 ---
 
@@ -122,7 +136,7 @@ or routed to another board (see [Driving a remote HCR](#driving-a-remote-hcr)).
 | `;H,SETEMOTION,e,0-100` | Set an emotion level directly |
 | `;H,RESETEMOTIONS` | Reset all emotions to 0 |
 | `;H,OVERRIDE,0\|1` | Personality-chip emotion override off/on |
-| `;H,STOPEMOTE` | Stop the current emote |
+| `;H,STOPEMOTE[,NOW\|GRACEFUL]` | Stop the current emote. `NOW` (the default) cuts it off; `GRACEFUL` lets the vocalizer finish the sound it is making |
 
 ```
 ;H,STIM,H,STRONG        // strong happy
@@ -159,7 +173,7 @@ Volume and fades are **synthesized by the WCB** (non-blocking) per channel —
 | `;H,VOLDN,V\|A\|B[,step]` | Volume down (step default 5) |
 | `;H,FADEIN,A\|B,sec` | Ramp 0 → current volume |
 | `;H,FADEOUT,A\|B,sec` | Ramp → 0, stop the WAV, then restore the volume |
-| `;H,STOP` | Stop all audio and emotes |
+| `;H,STOP[,NOW\|GRACEFUL]` | Stop all audio and emotes. `GRACEFUL` applies to the vocalizer only — WAV channels always stop at once (use `;H,FADEOUT` to ramp one down first) |
 
 ```
 ;H,VOL,V,80                       // vocalizer volume 80
@@ -182,6 +196,19 @@ Volume and fades are **synthesized by the WCB** (non-blocking) per channel —
 |---|---|
 | `;H,FN,fn,chan,track` | Numeric dispatch (maps an RC controller's fn / channel / track) |
 | `;H,RAW,<string>` | Send a literal HCR string verbatim |
+
+Two `fn` codes have no single-purpose verb of their own:
+
+| `fn` | Equivalent |
+|---|---|
+| `20` | `;H,STOPEMOTE,GRACEFUL` |
+| `21` | `;H,STOP,GRACEFUL` |
+
+> **`;H,RAW` is verbatim, which matters for queries.** The HCR starts answering
+> while the WCB is still sending, so on S3–S5 a query sent on its own often loses
+> its reply. Put a throwaway query first and the real one is answered reliably:
+> `;H,RAW,<QM,QVV>` rather than `;H,RAW,<QVV>`. The commands the firmware sends
+> itself already do this — this only applies to raw strings you send by hand.
 
 ```
 ;H,RAW,<MM,QM>          // send a literal HCR string
@@ -232,7 +259,11 @@ See [Debug Mode](Debug-Mode).
 - **One HCR per WCB.** For multiple HCRs, put one on each board and route with
   `;W`.
 - **Status is the last poll.** `?HCR,STATUS` / `?HCR,GET` reflect the most recent
-  poll; use `?HCR,REFRESH` for an immediate read.
+  answer; use `?HCR,REFRESH` to ask again now. Check `age` and `rx` in `[HCR:…]`
+  to confirm the HCR is actually replying.
+- **Volume readback needs HCR firmware v5 or later** — earlier firmware does not
+  answer volume queries. Without it, `;H,VOLUP` / `;H,VOLDN` and fades step from a
+  default of 50 rather than the HCR's real volume.
 - The HCR port is **dedicated** — broadcast input/output is disabled on it.
 - `;H,RAW` is an escape hatch for any HCR string the verbs don't cover.
 
@@ -251,14 +282,14 @@ See [Debug Mode](Debug-Mode).
 | `?HCR,GET,field` | query | one cached value |
 | `;H,STIM\|TRIGGER,e,lvl` | runtime | stimulate an emotion |
 | `;H,SETEMOTION,e,0-100` | runtime | set an emotion level |
-| `;H,OVERLOAD` / `STOPEMOTE` / `RESETEMOTIONS` | runtime | emote control |
+| `;H,OVERLOAD` / `STOPEMOTE[,NOW\|GRACEFUL]` / `RESETEMOTIONS` | runtime | emote control |
 | `;H,OVERRIDE,0\|1` | runtime | personality-chip override |
 | `;H,MUSE[,0\|1\|TOGGLE\|GAP,min,max]` | runtime | idle sounds |
 | `;H,PLAY,A\|B,file[,FADEIN,sec]` | runtime | play a WAV |
 | `;H,STOPWAV,A\|B` | runtime | stop a WAV |
 | `;H,VOL\|VOLUP\|VOLDN,V\|A\|B[,n]` | runtime | volume |
 | `;H,FADEIN\|FADEOUT,A\|B,sec` | runtime | fades |
-| `;H,STOP` | runtime | stop all audio + emotes |
+| `;H,STOP[,NOW\|GRACEFUL]` | runtime | stop all audio + emotes |
 | `;H,FN,fn,chan,track` | runtime | numeric dispatch |
 | `;H,RAW,string` | runtime | literal HCR string |
 
