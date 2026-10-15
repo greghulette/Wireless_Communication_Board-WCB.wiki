@@ -208,11 +208,20 @@ A device wired to a WCB serial port can announce itself too — **one line of te
 @WDP1 {"type":"Flthy HP Controller","fw":"2.3.0"}
 ```
 
-The WCB stores a per-port record (90 s TTL) and folds the detected type into its own adverts — so a device plugged into WCB 4 shows up **mesh-wide, by name, with its firmware version**, with nobody typing anything.
+The WCB folds the detected type into its own adverts — so a device plugged into WCB 4 shows up **mesh-wide, by name, with its firmware version**, with nobody typing anything.
+
+**Saved until you forget it (firmware 7.0+).** A device is saved on its **second** announce (so one garbled line can't create a record), remembered across reboots, and kept even after it goes quiet — `?WDP,DA` then shows when it was last heard, or `not heard since boot`. Each port keeps up to **4** devices, one per type, so boards chained on one port (a front and a rear PSI, say) each get their own record. Every board shares its saved list with the rest of the mesh: a device shows under `?WDP,<n>` for the board it's wired to, on any board, and in the Config Tool's WDP Mesh panel.
+
+> **📝 Earlier firmware** kept one record per port and dropped it 90 seconds after the device's last announce.
 
 ```
-?WDP,DA        // show what each serial port has announced
+?WDP,DA                              // show what each serial port has announced
+?WDP,DA,FORGET,S3                    // forget every saved device on S3
+?WDP,DA,FORGET,S3,Flthy HP Controller  // forget one device (type as listed, any case)
+?WDP,DA,CLEAR                        // forget every saved device on this board
 ```
+
+Forget a device when you remove or replace it — a device that is still announcing comes back within about 30 seconds.
 
 **Fields:** `type` and `fw` are required; `hw` (hardware revision) and `caps` (capability tags) are optional. Keep the whole line ≤200 characters. Anything the WCB doesn't recognise as a `@WDP` line is ignored, so announcing is always safe.
 
@@ -245,6 +254,8 @@ See **[Third-Party Integration](Third-Party-Integration)** for the client-side A
 | `?WDP,STATUS` | One-line status: enabled, auto-join, neighbors, peers |
 | `?WDP,DUMP` | Machine-readable dump (used by the Config Tool) |
 | `?WDP,DA` | Serial-attached (`@WDP1`) devices per port |
+| `?WDP,DA,FORGET,S<n>[,<type>]` | Forget the saved devices on port `S<n>`, or just the one of that type |
+| `?WDP,DA,CLEAR` | Forget every saved serial-attached device on this board |
 | `?WDP,POLL` | Advertise now + ask everyone else to — fast convergence |
 | `?WDP,ON` / `?WDP,OFF` | Enable/disable WDP (persisted; default **ON**) |
 | `?WDP,AUTOJOIN` | Show auto-join state |
@@ -266,6 +277,7 @@ It also gives you:
 - An **auto-join** toggle
 - Per-row **Forget** for learned peers
 - **Clear learned**
+- **Forget** for a saved serial-attached device, on whichever board it's wired to (firmware 7.0+)
 - A read-only **mesh: N live peers** badge next to WCB Quantity in General Settings
 
 Click **↻ Refresh** to re-read it from a connected board.

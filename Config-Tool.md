@@ -544,6 +544,7 @@ It also gives you:
 - An **auto-join** toggle
 - Per-row **Forget** for learned peers
 - **Clear learned**
+- **Forget** for a saved serial-attached device, on whichever board it's wired to (firmware 7.0+ keeps these devices until they're forgotten)
 
 > **💡 This is the fastest way to answer "what's actually in this droid?"** — including devices that announce themselves over a serial port, which appear by name with no configuration.
 
