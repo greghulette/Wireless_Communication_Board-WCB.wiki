@@ -50,6 +50,8 @@ Direct Maestro control allows WCB to trigger servo sequences on Pololu Maestro c
 
 Maestros can be connected to **any serial port (S1-S5)** on any WCB. The port assignment is defined in the `?MAESTRO` configuration command.
 
+> **📝 From 7.0, `?MAESTRO` refuses a port something else already uses** — the Kyber port, or an HCR, MP3 Trigger, DFPlayer, WLED or PWM port — and names the owner: `❌ Maestro 1: S2 is the Kyber port - use another port, or move the Kyber first.` (As before, it also refuses rates above 57600 on S3–S5.)
+
 **Example — Two Maestros on WCB2:**
 
 ```
