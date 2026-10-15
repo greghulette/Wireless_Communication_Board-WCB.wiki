@@ -2,6 +2,65 @@
 
 Version history and release notes for WCB firmware.
 ---
+# Version 7.0
+
+The first release since 6.2.1. WCBs can now host or join WiFi, stored sequences get a store of their own, and a long list of reliability fixes lands across serial, PWM, HCR, Kyber/Maestro and ETM. The first published build of the line is **7.0.1**.
+
+### Upgrading from 6.2.1
+
+- **Your settings and stored sequences come through.** Update the usual way — the Config Tool's **Update FW**, Intellex, or [OTA](OTA-Updates) through a relay — and the board keeps every setting. Its stored sequences move into the new sequence store on their own at the first boot. A factory reset — the Config Tool's **Factory Reset**, or Intellex's **Full Wipe & Flash** — erases everything, as before.
+- **Use the 7.0 Config Tool with 7.0 boards.** Intellex users: press **Update tools**, or use Intellex 0.2.1 or later. An older Config Tool still works, except that a managed board's remote terminal goes quiet 30 seconds after it was armed.
+- **Going back to 6.2.1:** 6.2.1 can't read the new sequence store, so a downgraded board shows no stored sequences. Take a `?BACKUP` before downgrading. Other settings are unaffected.
+- **The partition layout is unchanged** (`min_spiffs`), so no full reflash is needed.
+
+### New Features
+
+- **WiFi** — a WCB can host an access point (`?WIFI,AP,<ssid>,<password>`) or join an existing network (`?WIFI,JOIN,<ssid>,<password>`), always on the mesh's own channel so ESP-NOW keeps working. **Off by default** (`?WIFI,OFF`); `?WIFI` shows the status. Changes apply at the next reboot, and an access point always needs a password of 8 or more characters. See **[WiFi](WiFi)**.
+  - **A command console over WiFi** at `ws://<board>/ws` — the same console as USB, for two clients at once. A slow or vanished client loses output lines or is closed; it can no longer stall the board or exhaust its memory.
+  - **WiFi settings on the Config Tool's board card** (Advanced mode).
+- **A sequence store of its own** — stored sequences leave the shared settings storage for a store of their own: **32 KB** of sequences, each up to **3,999 characters** (6.2.1 fitted about 50 typical sequences, and a long one could fail to save with "NVS write rejected"). `?NVS` shows how full it is. See **[Stored Commands](Stored-Commands)**.
+- **Sequence pager in the Config Tool** — the Stored Sequences table shows 5/10/25/50/All at a time, with a filter on name or contents and how much of the 32 KB store is used.
+- **Large configs pull in parts** — a board whose config is over 2,912 characters can now be pulled through a relay (`?MGMT,PULL,<n>,P`). The relay must be current: a WCB on 7.0, or a MgmtRelay built with WCB_Client 1.17.1 or later. See **[Management Relay](Management-Relay)**.
+- **Serial-attached devices (WDP-DA) are saved** on their second announce, shared with every board, and kept until forgotten — `?WDP,DA,FORGET,S<n>[,<type>]`, `?WDP,DA,CLEAR`, or **Forget** in the WDP Mesh panel. Up to four devices per port. See **[WDP — Wireless Discovery](WDP-Discovery)**.
+- **Loop watch** — a board whose main loop stops for 15 seconds says where, on its USB console: `[HANG] loop() stuck …`. See **[Debug Mode](Debug-Mode)**.
+- **Test-only fault switches** (`?DEBUG,FAULT,…`) that force failure paths a working board never reaches. Not for use on a droid.
+
+### Changed
+
+- **`?DEBUG,MGMT` carries the management chatter** — other boards' statistics reports and remote-terminal renewals — so `?DEBUG,ON` shows only the commands you're debugging.
+- **Remote terminals end on their own** 30 seconds after the last `?RTERM,START`. The Config Tool renews them every 12 seconds while a board is managed, so a closed page no longer leaves boards mirroring their consoles over the mesh.
+- **A stored sequence can't call itself**, directly or through others, even across a `;T` delay — the recall is refused. Sequences nest up to 8 levels deep and may call the same sub-sequence repeatedly. A sequence that re-triggered itself to loop no longer does.
+- **Timer chains are stricter.** A chain is timed only when one of its parts is a real `;T<number>` token; a delay over 30 minutes is capped with a message; a negative delay refuses the whole chain.
+- **`?LED,PIN` refuses pins that would lock a board out** — flash and PSRAM pins, the USB console's UART, the ESP32-S3's USB pins, and pins a serial port or PWM output uses.
+- **One port, one owner.** Devices, PWM, the Kyber and serial mappings refuse a port another of them already uses. **Kyber LOCAL takes only its own port, which must be S1 or S2**; the other hardware port is free for a Maestro, a device or PWM. Moving or clearing the Kyber gives its old port back (9600 baud, broadcasts on).
+- **More speed on S3–S5 for devices.** The HCR and WLED accept up to 57600 on S3–S5 (was 9600), and the MP3 Trigger takes 9600 or 38400 on any port. `?BAUD` refuses 128000 and 256000 on S3–S5, and warns at 115200.
+- **Maestro subroutines are 0–127** in every `;M` form; a higher number is never sent.
+- **A line too long** for its port (4,096 characters on S1–S5, 32,768 on USB) or for the free memory is **dropped whole**, with a message, instead of being cut short and half-run.
+- **ESP-NOW sends are paced**, and a board says when frames are given up, when its transmit stalls and when it recovers (`[MESH] …`). `?STATS` counts the frames not sent.
+- **ETM** no longer acknowledges a command its queue can't take — the sender retries instead — and a rebooted board's first commands are no longer dropped as duplicates.
+- **Config Tool:** the ETM **Missed Heartbeats** default is now 5, matching the firmware.
+
+### Bug Fixes
+
+- **PWM output pulses are clocked by hardware**, so other work can no longer stretch them.
+- **Soft serial S3–S5:** a level-triggered receiver, transmit clocked by hardware, a first line after boot that arrives whole, and baud changes that can't crash a board short of memory.
+- **HCR:** a status readback that works on S3–S5, and a graceful stop (`;H,STOP,GRACEFUL`, `;H,STOPEMOTE,GRACEFUL`, fn 20/21) that really is graceful.
+- **Kyber and Maestro:** ports a device has taken are respected by mappings and by each other, and the `?KYBER,LIST` setup line uses each Maestro's own baud.
+- **ETM:** boot announces, duplicate filtering and ACK accounting; `?ETM,CHAR` counts only ACKs from the boards each phase sent to.
+- Many more fixes across the firmware and the Config Tool.
+
+### Known Issues
+
+- **A computer joining a WCB's access point can wait up to 47 seconds for an address.** The cause is still being looked for.
+- **A board's ESP-NOW transmit can stall after heavy load, until it is rebooted.** It's rare. The board says so on its console (`[MESH] ESP-NOW transmit stalled …`); NaviCore now detects and recovers from it on its own, but a WCB doesn't yet.
+- **A WCB going silent mid-run** was seen twice on the bench in long test runs and couldn't be reproduced on demand. The new loop watch will show where it stopped if it happens again.
+
+### Compatibility
+
+- **NaviCore:** works with the current NaviCore firmware, built with WCB_Client 1.18.1 and WcbCmd 0.9.2.
+- **Config Tool and Intellex:** use the 7.0 Config Tool. Intellex users: **Update tools**, or Intellex 0.2.1 or later.
+
+---
 # Version 6.2.0
 
 ### New Features
