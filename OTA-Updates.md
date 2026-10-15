@@ -43,8 +43,11 @@ Two transports, one button:
 | otadata | `0xE000` | 8 KB | **boot selector** — which app slot boots |
 | ota_0 (app0) | `0x10000` | ~1.9 MB | app slot A |
 | ota_1 (app1) | `0x1F0000` | ~1.9 MB | app slot B |
+| spiffs | `0x3D0000` | 128 KB | the stored-sequence store (firmware 7.0+) |
 
 The `nvs` and `otadata` offsets match the stock Arduino `default` scheme, so **your config survives** switching schemes — as long as NVS isn't erased.
+
+> **📝 Stored sequences (7.0+) live in the `spiffs` partition**, not in NVS, and an OTA update never touches it — your sequences survive every update. Other schemes put `spiffs` somewhere else, so take a `?BACKUP` before switching schemes.
 
 ---
 
@@ -112,6 +115,10 @@ The browser drives the whole transfer end to end; the relay board is a **statele
 **Speed:** firmware moves 192 bytes per packet, so wireless is meaningfully slower than a 921600 USB transfer. It's the trade for not having to reach the board.
 
 > **💡 Combined with a [management relay](Management-Relay), this means one USB cable can update every board in the droid.**
+
+### Over WiFi
+
+From 7.0 the same `?OTALOCAL,*` lines also work over a board's [WiFi](WiFi) console (`ws://<board>/ws`), for host tools that connect that way.
 
 ---
 
@@ -196,7 +203,7 @@ All of these leave the board running its current firmware.
 
 ### "No inactive OTA slot" / `BEGIN` rejected
 
-The board isn't on a two-slot partition table. Re-flash it over USB with the [Setup Wizard](Setup-Wizard) (which uses `min_spiffs`), then OTA works from there on. Your NVS config survives.
+The board isn't on a two-slot partition table. Re-flash it over USB with the [Setup Wizard](Setup-Wizard) (which uses `min_spiffs`), then OTA works from there on. Your NVS config survives; on 7.0, `?BACKUP` first so you can restore your stored sequences.
 
 ### Update completes but the board runs the old firmware
 
