@@ -19,6 +19,7 @@ The WCB Config Tool is a browser-based interface for configuring one or more WCB
 - [Board Sections](#board-sections)
   - [Board Identity](#board-identity)
   - [Serial Ports](#serial-ports)
+  - [WiFi](#wifi-advanced)
   - [Kyber](#kyber)
   - [Maestro](#maestro)
   - [Mappings](#mappings)
@@ -73,14 +74,15 @@ Both are the **same page**. The Setup Wizard runs as a guided modal over the Con
 
 ## Simple vs Advanced Mode
 
-The **Simple | Advanced** toggle in the header controls how much of the General Settings section is visible.
+The **Simple | Advanced** toggle in the header controls how much of the General Settings section is visible, and whether each board card shows its WiFi settings.
 
 | Setting | Simple | Advanced |
 |---------|--------|----------|
 | Network Identity (Quantity, Password, MAC) | ✅ | ✅ |
 | Command Characters | ❌ | ✅ |
 | ETM Settings | ❌ | ✅ |
-| All Board Settings | ✅ | ✅ |
+| Board Settings (except WiFi) | ✅ | ✅ |
+| Board WiFi (firmware 7.0+) | ❌ | ✅ |
 
 **Simple mode** (default) is right for most builds — it hides the command character and ETM fields that rarely need changing.
 
@@ -156,12 +158,12 @@ ETM adds acknowledgment, retry, and heartbeat monitoring to ESP-NOW messages. It
 | **ETM Enabled** | ✅ On | Enable Ensured Transmission Mode system-wide |
 | **Timeout (ms)** | 500 | How long to wait for an ACK before retrying a message |
 | **Heartbeat Interval (sec)** | 10 | How often each board sends a heartbeat ping |
-| **Missed Heartbeats** | 3 | Consecutive missed heartbeats before a board is marked offline |
+| **Missed Heartbeats** | 5 | Consecutive missed heartbeats before a board is marked offline |
 | **Boot Heartbeat (sec)** | 2 | Random window after boot in which a board announces itself, so co-booting boards don't collide |
 | **Message Delay (ms)** | 100 | Delay between messages during a network characterization run |
 | **Packet Checksum Verification** | ✅ On | Validates incoming packet integrity |
 
-> **📝 A board is declared offline by heartbeats, not by Timeout** — heartbeat interval × missed count (10 s × 3 = 30 s by default). Timeout only governs ACK retries.
+> **📝 A board is declared offline by heartbeats, not by Timeout** — (heartbeat interval + 1 s) × missed count, so (10 + 1) s × 5 = 55 s by default. Timeout only governs ACK retries.
 
 > **📝 Note:** ETM must be uniformly ON or OFF across all boards. Disable only if you have a specific compatibility reason.
 
@@ -250,6 +252,26 @@ Each board has five serial ports (S1–S5). Ports claimed by Kyber or Maestro ar
 
 ---
 
+### WiFi *(Advanced)*
+
+Lets this board host a WiFi access point, or join an existing network, so the mesh can be managed without a USB cable (firmware 7.0+). Shown in **Advanced** mode. See [WiFi](WiFi) for the full picture.
+
+| Setting | Description |
+|---------|-------------|
+| **Mode** | **Off** (default) — ESP-NOW only. **Host AP** — the board runs its own access point. **Join** — the board joins an existing network, e.g. a NaviCore's access point |
+| **Network Name (SSID)** *(Host AP)* | Up to 32 characters. Leave blank and the board uses `WCB-<alias>`, or `WCB-<number>` with no alias |
+| **Password** *(Host AP)* | Required, at least 8 characters — the firmware refuses to start an open access point |
+| **Network to Join** / **Password** *(Join)* | The network the board joins |
+
+A note under the fields names the **mesh channel** the WiFi will use. There's no channel setting: the radio is shared with ESP-NOW, so WiFi always runs on the mesh channel, and a network you join must already be on it.
+
+**Commands generated on push** (only when the WiFi settings changed):
+- `?WIFI,AP,<ssid>,<password>`, `?WIFI,JOIN,<ssid>,<password>` or `?WIFI,OFF`
+
+WiFi changes take effect after a reboot, so a push that changes them reboots the board. **Pull Config** reads them back.
+
+---
+
 ### Kyber
 
 Configure how this board interacts with a Kyber Control System.
@@ -266,7 +288,7 @@ Configure how this board interacts with a Kyber Control System.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| **Kyber Maestro Port** | Serial 2 | Serial port the Kyber receiver is wired to |
+| **Kyber Maestro Port** | Serial 2 | Serial port the Kyber receiver is wired to — **Serial 1 or Serial 2 only**: S3–S5 are software serial and can't receive the Kyber at 115,200, and a port with a local Maestro can't also be the Kyber port |
 | **Kyber Maestro Baud** | 115,200 | Baud rate for that Maestro connection |
 | **Kyber Marcuino Port** | None | Optional port connected to a Marcuino board. Baud is automatically set to 9,600. |
 
@@ -325,10 +347,17 @@ Sequences are named command strings stored in the board's flash memory and trigg
 
 Click **+ Add** to create a new sequence.
 
+**Finding your way around a long list:**
+- **Show 5 / 10 / 25 / 50 / All** — how many sequences one page shows; page buttons appear below the table. The choice is remembered in this browser.
+- **Filter** — shows only the sequences whose name or commands contain what you type (not case-sensitive).
+- **Bytes used** — beside the count, e.g. *1–10 of 42 sequences · 6,120 of 32,768 bytes*: how much of the board's 32 KB sequence store these sequences take (firmware 7.0+). It turns amber near the limit and red past it, when the board would refuse the sequences that don't fit.
+
+Sequences on other pages, or hidden by the filter, are still pushed with the rest.
+
 | Column | Description |
 |--------|-------------|
 | **Key** | Short name used to trigger this sequence (up to 15 characters). Example: `Periscope` → triggered with `;SEQPeriscope`. A character counter (e.g., `9/15`) shows remaining space. |
-| **Value** | The command string. Enter **one command per line** — lines are joined with the Command Delimiter (`^`) when pushed to the board. Add inline comments with `***` at the end of a line (e.g., `;w2;s2:PP100 ***Raise periscope Up`). A total character counter is shown below the field. |
+| **Value** | The command string. Enter **one command per line** — lines are joined with the Command Delimiter (`^`) when pushed to the board. Add inline comments with `***` at the end of a line (e.g., `;w2;s2:PP100 ***Raise periscope Up`). A total character counter is shown below the field. Up to 3,999 characters (firmware 7.0+). |
 
 **Action buttons per sequence:**
 
@@ -336,7 +365,7 @@ Click **+ Add** to create a new sequence.
 |--------|-------------|----------|
 | **TEST** | Connected | Executes the sequence on the board immediately without saving |
 | **UPDATE** | Connected | Saves the sequence to board flash (persistent) |
-| **REMOVE** | Always | Deletes the sequence from the UI and immediately sends `;SEQ,CLEAR,key` to the board if connected |
+| **REMOVE** | Always | Deletes the sequence from the UI and immediately sends `?SEQ,CLEAR,key` to the board if connected |
 
 Both TEST and UPDATE work for remotely-connected boards via the ESP-NOW relay.
 
@@ -406,7 +435,7 @@ Configure a Human-Cyborg Relations Vocalizer connected to this board.
 |---------|-------------|
 | **HCR Vocalizer** | `None` — not configured. `Enabled` — an HCR is wired to this board. |
 | **HCR Port** | Serial port the HCR is connected to (only unclaimed ports shown). The port is reserved exclusively — it does not broadcast or participate in normal serial processing. |
-| **Baud Rate** | Must match the HCR's serial baud. Software-serial ports (S3–S5) are 9,600 only. |
+| **Baud Rate** | Must match the HCR's serial baud. Software-serial ports (S3–S5) allow up to 57,600 (firmware 7.0+); 115,200 needs S1 or S2. |
 | **Poll Interval** | How often (seconds) the board polls the HCR for status; the cached status feeds `?HCR,STATUS`. Default 10; set to off to stop polling. |
 
 When **Enabled**, the selected port shows as managed by the HCR in the Serial
@@ -448,7 +477,7 @@ Press **+ Add** to add a row.
 | **Port** | Serial port the node's RX is wired to on this board. Reserved exclusively (broadcast disabled). |
 | **Baud** | WLED serial baud — default 115200. |
 
-> **⚠ Use a hardware port (S1/S2).** WLED wants 115200, and S3–S5 are software serial capped at 9,600.
+> **⚠ Use a hardware port (S1/S2).** WLED wants 115200, and S3–S5 are software serial capped at 57,600 (9,600 before firmware 7.0).
 
 A board can host **several** WLED nodes — one per serial port.
 
@@ -488,6 +517,8 @@ The card shows:
 Once a board is managed through the relay, push, pull, identify, network test, terminal, and OTA all route through it — **one USB cable manages the whole droid.**
 
 > **📝 Configs are pulled one at a time.** The relay reassembles a single config reply at a time, so overlapping pulls would cross-assign settings to the wrong boards. A toast reports how many succeeded; pressing the button again only fills gaps.
+
+> **📝 Large configs come in parts (7.0).** A board whose config is over 2,912 characters — usually one with many stored sequences — is pulled in parts and reassembled, as long as the relay is current. See [Management Relay](Management-Relay#large-configs-come-in-parts).
 
 > **📝 Directly-connected boards are never overridden.** A board on its own USB cable is left alone.
 
@@ -606,7 +637,7 @@ Click **🖥 Terminal** in the header to open the terminal drawer. It shows real
 ![Terminal drawer showing two board panes with live output](Images/Config_Tool/20-terminal-window.png)
 
 Each board gets its own pane with:
-- **Filter tabs** — switch between `DEBUG`, `COMMANDS`, `KYBER`, `PWM`, `ETM`, and `MGMT` output streams
+- **Debug buttons** — `COMMANDS`, `MAESTRO`, `PWM`, `HCR`, `ETM` and `MGMT` turn that board's debug output on and off (`?DEBUG,ON`, `?DEBUG,MAESTRO,ON`, …). Since 7.0, statistics reports and remote-terminal renewals show only under **MGMT** — see [Debug Mode](Debug-Mode#management-debug-mgmt)
 - **Live output** — shows commands sent and responses received
 - **Send bar** — type a command at the bottom and press **Send ↵** to send it directly to that board
 
@@ -619,6 +650,8 @@ Use **× Clear All** to wipe the output, or **▼ Close** to hide the terminal d
 **Boards managed through a [relay](#management-relays) get panes too.** Their serial output is mirrored over the mesh to the relay and routed to the right pane, so you can read a board you can't physically reach. Routine mesh chatter — discovery dumps and RC telemetry — is filtered out so the pane stays readable.
 
 > **💡 If a relayed pane goes quiet** after the relay reconnected, press **Manage all via relay** to re-arm the mirror sessions.
+
+> **📝 Mirror sessions are renewed every 12 seconds** while a board is managed. A board stops mirroring 30 seconds after the last renewal (firmware 7.0+), so closing the tool doesn't leave boards streaming their consoles over the mesh.
 
 ---
 
@@ -697,7 +730,7 @@ The **🏭 Factory Reset** button in the action bar opens the Factory Reset moda
 
 ![Factory Reset modal showing two reset options](Images/Config_Tool/23-wcb-factory-reset-modal.png)
 
-The modal explains what will be erased: baud rates, MAC octets, ESP-NOW password, WCB number, hardware version, sequences, and Kyber config. Two options are available:
+The modal explains what will be erased: baud rates, MAC octets, ESP-NOW password, WCB number, hardware version, sequences, and Kyber config — and, on firmware 7.0+, the WiFi settings. (Stored sequences live in a store of their own from 7.0; a board clears them at its next boot once its settings have been erased.) Two options are available:
 
 | Option | What it does |
 |--------|-------------|

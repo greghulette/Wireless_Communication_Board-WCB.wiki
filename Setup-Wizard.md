@@ -42,7 +42,7 @@ The wizard collects all your configuration choices upfront — board count, hard
 - ✅ Firmware flashing (or skip if already installed)
 - ✅ Configuration export for backup
 
-**What it doesn't cover** — configure these in the [Config Tool](Config-Tool) afterwards: MP3 Trigger, HCR Vocalizer, [WLED](WLED-Control), serial/PWM mappings, stored sequences, and variables.
+**What it doesn't cover** — configure these in the [Config Tool](Config-Tool) afterwards: MP3 Trigger, HCR Vocalizer, [WLED](WLED-Control), serial/PWM mappings, stored sequences, variables, and [WiFi](WiFi) (Advanced mode, on each board card).
 
 ---
 
@@ -151,7 +151,7 @@ Choose which boards NaviCore drives. A board with an attached Maestro is set to 
 | Setting | Description |
 |---------|-------------|
 | **Local Kyber Board** | Which WCB the Kyber is physically connected to |
-| **Kyber's Maestro Port** | Serial port and baud rate used for Kyber's Maestro output |
+| **Kyber's Maestro Port** | Serial port and baud rate used for Kyber's Maestro output — **Serial 1 or Serial 2 only**, since S3–S5 are software serial and can't receive the Kyber at 115,200 |
 | **Kyber's Marcduino Port** | Serial port used for Kyber's Marcduino output (baud rate is always 9600) |
 
 The wizard automatically locks these ports so they can't be reassigned in later steps.
@@ -242,7 +242,7 @@ ETM is **enabled by default** and is required for remote management of WCBs over
 | **Enable ETM on all boards** | ✅ On | Turn ETM on or off for the whole system |
 | **Timeout (MS)** | 500 | How long to wait for an ACK before retrying (milliseconds) |
 | **Heartbeat (SEC)** | 10 | How often to send heartbeat pings between boards (seconds) |
-| **Missed Before Action** | 3 | How many missed heartbeats before a board is marked offline |
+| **Missed Before Action** | 5 | How many missed heartbeats before a board is marked offline |
 | **Boot Heartbeat (SEC)** | 2 | Random window after boot in which a board announces itself, so co-booting boards don't collide |
 | **Packet Checksum Verification** | ✅ On | Verifies data integrity on received packets |
 
