@@ -61,7 +61,7 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?REBOOT` | Reboot the WCB | `?REBOOT` |
 | `?ERASE,NVS` | Factory reset - erase all settings | `?ERASE,NVS` |
 | `?BACKUP` | Display backup/restore command string | `?BACKUP` |
-| `?NVS` | Show how full the settings storage (NVS) is, by namespace, and the sequence store's use (read-only) | `?NVS` |
+| `?NVS` | Show how full the settings storage (NVS) is, by namespace, and the sequence store's use (read-only, 7.0) | `?NVS` |
 | `??` | Show help menu | `??` |
 | `?COMMAND?` | Show detailed help for a specific command | `?BAUD?` |
 
