@@ -15,6 +15,9 @@ Using debug mode to diagnose WCB issues and monitor system activity.
 - [Debug Best Practices](#debug-best-practices)
 - [Capturing Debug Output](#capturing-debug-output)
 - [Advanced Debug Techniques](#advanced-debug-techniques)
+- [Management Debug (MGMT)](#management-debug-mgmt)
+- [Messages You'll See Without Debug](#messages-youll-see-without-debug)
+- [Test Switches](#test-switches)
 
 ### Kyber Debug
 - [Kyber Debug Mode](#kyber-debug-mode)
@@ -36,6 +39,10 @@ Using debug mode to diagnose WCB issues and monitor system activity.
 | `?DEBUG,ETM,OFF` | Disable ETM packet debug |
 | `?DEBUG,PWM,ON` | Enable PWM passthrough debug |
 | `?DEBUG,PWM,OFF` | Disable PWM passthrough debug |
+| `?DEBUG,MAESTRO,ON` / `OFF` | Maestro and Kyber frame debug (the same switch as `KYBER`) |
+| `?DEBUG,HCR,ON` / `OFF` | HCR status polls and every frame the HCR answers |
+| `?DEBUG,MGMT,ON` / `OFF` | Mesh management: config pulls and pushes, relays, statistics reports, remote-terminal renewals |
+| `?DEBUG,RAW,ON` / `OFF` | Raw serial forwarding |
 
 ---
 
@@ -56,6 +63,7 @@ Using debug mode to diagnose WCB issues and monitor system activity.
 ?DEBUG,KYBER,ON     // Kyber serial forwarding detail
 ?DEBUG,ETM,ON       // ETM ACK/retry/heartbeat detail
 ?DEBUG,PWM,ON       // PWM channel values and routing
+?DEBUG,MGMT,ON      // Mesh management traffic (relays, pulls, terminal renewals)
 ```
 
 > **📝 Note:** Per-subsystem debug is independent from main debug. You can enable `?DEBUG,KYBER,ON` without turning on all debug output, and vice versa.
@@ -315,6 +323,89 @@ Track a command through the system:
 
 ---
 
+## Management Debug (MGMT)
+
+`?DEBUG,MGMT,ON` shows the mesh management traffic that keeps the [Config Tool](Config-Tool) and [management relays](Management-Relay) working: config pulls and pushes, relayed requests, and the replies.
+
+**Firmware 7.0 moved the routine background chatter here.** Two things used to show under `?DEBUG,ON` and now only show under `?DEBUG,MGMT,ON`:
+
+- **Statistics reports** other nodes send (`?STATS,RPT,…`)
+- **Remote-terminal renewals** — the Config Tool re-sends `?RTERM,START` to every managed board every 12 seconds
+
+So `?DEBUG,ON` now shows only the commands you're debugging. Turn MGMT on as well when you're chasing a pull, push or relay problem:
+
+```
+?DEBUG,MGMT,ON
+```
+
+```
+Processing ETM input from WCB20: ?RTERM,START,20
+[MGMT] Config request from WCB20
+[MGMT] Config pull to WCB20 sent (2140 chars)
+```
+
+---
+
+## Messages You'll See Without Debug
+
+These print whatever the debug settings are, because each one means something went wrong.
+
+### `[HANG]` — the main loop stopped
+
+If a board's main loop stops for **15 seconds**, a line on its **USB console** says where it is stuck:
+
+```
+[HANG] loop() stuck 15 s in handleSingleCommand running ?BACKUP (loop task blocked); WS lock held by no WS; heap free 41236, min 30112
+```
+
+It repeats every 30 seconds while the loop stays stuck, and one more line says when it moves again:
+
+```
+[HANG] loop() running again after 47 s
+```
+
+The line names the step the loop is in and the command it is running — never the command's arguments. It only reports — it doesn't reset anything. It goes to the USB console only (the remote terminal and the [WiFi](WiFi) console need the loop to run), so if you ever see one, copy the whole line into your report, then reboot the board.
+
+### `[MESH]` — ESP-NOW transmit problems
+
+ESP-NOW sends are paced so the radio's queue can't overflow. When frames have to be given up, the board says so, at most once a second:
+
+```
+[MESH] 3 ESP-NOW frame(s) not sent: the radio's queue stayed full (3 since the stats were reset)
+```
+
+`?STATS` shows the running total (`ESP-NOW: N frame(s) not sent`).
+
+If the radio accepts nothing at all for 5 seconds while frames are waiting, that's a **transmit stall**. The board reports it with its memory figures, again every 30 seconds while it lasts, and once more when it clears:
+
+```
+[MESH] ESP-NOW transmit stalled 5s: no frame accepted or completed while frames are given up (in flight 12, internal heap free 18432, largest block 9204, min since boot 6120)
+[MESH] ESP-NOW transmit recovered after 9s
+```
+
+> **⚠️ Known issue in 7.0:** rarely, after heavy load, a board's transmit stalls and doesn't recover until it is rebooted. If the "recovered" line never comes, reboot that board.
+
+### `[SERIAL]` — a line too long
+
+A line longer than a port accepts (32,768 characters on USB, 4,096 on S1–S5), or too long for the free memory, is **dropped whole** — never cut short and half-run:
+
+```
+[SERIAL] S3: line longer than 4096 characters - dropped
+[SERIAL] S0: line too long for the free heap (18211 characters) - dropped
+```
+
+### `[WS]` — the WiFi console
+
+See [WiFi → The WebSocket Console](WiFi#the-websocket-console).
+
+---
+
+## Test Switches
+
+`?DEBUG,FAULT,…` (and `?DEBUG,PULLFAULT`, `?DEBUG,PULLPART`, `?DEBUG,SEQNVS`) are **test-only switches**: each forces one failure path so the firmware's handling of it can be tested. They are never in `?BACKUP`. Most live in memory only and clear on reboot, but a few deliberately write saved settings. **Don't use them on a droid.** `?DEBUG?` lists them.
+
+---
+
 # Kyber Debug Mode
 
 ## Overview
@@ -327,6 +418,8 @@ The WCB includes a specialized debug mode for troubleshooting Kyber RC expansion
 |---------|-------------|
 | `?DEBUG,KYBER,ON` | Enable Kyber debug mode (shows hex values) |
 | `?DEBUG,KYBER,OFF` | Disable Kyber debug mode |
+
+`?DEBUG,MAESTRO,ON` / `OFF` is the same switch.
 
 ## Understanding the Output
 
@@ -463,8 +556,8 @@ These commands from earlier firmware versions still work but the new format abov
 |--------|-----------|
 | `?DON` | `?DEBUG,ON` |
 | `?DOFF` | `?DEBUG,OFF` |
-| `?DKON` | `?DEBUG,KYBER,ON` |
-| `?DKOFF` | `?DEBUG,KYBER,OFF` |
+| `?DKON` / `?DMON` | `?DEBUG,KYBER,ON` |
+| `?DKOFF` / `?DMOFF` | `?DEBUG,KYBER,OFF` |
 | `?DPWMON` | `?DEBUG,PWM,ON` |
 | `?DPWMOFF` | `?DEBUG,PWM,OFF` |
 | `?DETMON` | `?DEBUG,ETM,ON` |
