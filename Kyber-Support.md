@@ -48,6 +48,8 @@ The WCB acts as a communication hub for Kyber-based systems:
 
 > **📝 Port Reservation:** The Kyber port and all configured Maestro ports are reserved automatically and cannot be used for PWM or normal serial communication.
 
+> **⚠️ The Kyber port must be Serial1 or Serial2 (7.0).** S3–S5 are software serial and can't receive the Kyber's 115200, so `?KYBER,LOCAL` refuses them.
+
 ---
 
 ## Kyber Modes
@@ -64,7 +66,7 @@ The WCB handles Kyber serial strings by default — no configuration is required
 ```
 
 **Parameters:**
-- `Sx` = Serial port the Kyber Maestro output is connected to on this WCB
+- `Sx` = Serial port the Kyber Maestro output is connected to on this WCB — `S1` or `S2`
 - `Mx` = Maestro ID (1-9)
 - `WxSy` = Target WCB number and serial port for that Maestro
 - `baud` = Baud rate for that Maestro's serial port
@@ -79,6 +81,11 @@ The WCB handles Kyber serial strings by default — no configuration is required
 - Sets each Maestro's serial port to the specified baud and disables broadcast input/output
 - Generates copy-paste setup commands for all other WCBs in the system
 - Reboots to apply
+
+**Port rules (7.0):**
+- Kyber LOCAL takes **only its own port**. The other hardware port is an ordinary port — use it for a Maestro, another device or PWM.
+- `?KYBER,LOCAL` refuses a port that a device (HCR, MP3 Trigger, DFPlayer, WLED), PWM or a local Maestro already uses — and `?MAESTRO` refuses the Kyber port — so the Kyber and a Maestro can never share one port.
+- `?KYBER,LOCAL` with no port keeps a local Kyber where it is (S2 for a board that isn't Kyber local yet).
 
 **Boot message:**
 ```
@@ -158,9 +165,11 @@ WCB3:
 
 **Result:**
 - Removes Kyber mode and target settings from NVS
-- Re-enables broadcast input/output on the Kyber port and all Maestro ports
-- Restores affected serial ports to 9600 baud
+- Gives the Kyber port back — 9600 baud, broadcast input and output on — unless a Maestro or another device is configured there, in which case it keeps its settings
+- Leaves Maestro configurations in place; clear those with `?MAESTRO,CLEAR,ALL`
 - Requires reboot to take effect
+
+Moving the Kyber to the other port, or switching the board to `?MAESTRO,REMOTE`, gives the old Kyber port back the same way.
 
 ---
 
@@ -304,7 +313,7 @@ If you prefer to configure each board manually:
 
 | Port | Device | Recommended Baud |
 |------|--------|-----------------|
-| Kyber port (e.g. S2) | Kyber Maestro output | 115200 |
+| Kyber port (S1 or S2) | Kyber Maestro output | 115200 |
 | Maestro port (e.g. S1) | Pololu Maestro | 115200 (newer) or 57600 (older) |
 | MarcDuino port (S3-5) | Kyber MarcDuino output | 9600 |
 
@@ -452,6 +461,8 @@ Serial1: Reserved for Maestro (broadcast disabled)
 2. PWM passthrough
 3. Normal serial communication
 
+> **📝 From 7.0, conflicts are refused when you configure them**, rather than settled by priority at boot: the Kyber, Maestros, other devices and PWM each refuse a port another one already holds, and the message names the owner. PWM is refused only on the Kyber's own port (Kyber LOCAL) or S1 (Maestro REMOTE).
+
 ### NVS Storage
 
 Kyber settings are stored in the `kyber_settings` NVS namespace:
@@ -513,7 +524,7 @@ Kyber settings are stored in the `kyber_settings` NVS namespace:
 **Symptom:** PWM or other features interfere with Kyber
 
 **Solutions:**
-- ✅ Kyber ports take priority — don't configure PWM on Kyber or Maestro ports
+- ✅ Kyber ports take priority — don't configure PWM on Kyber or Maestro ports (7.0 refuses it with a message naming the owner)
 - ✅ Clear PWM mappings if conflict: `?MAP,PWM,CLEAR,ALL`
 - ✅ Check boot message shows ports reserved correctly
 

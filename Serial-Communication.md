@@ -53,6 +53,8 @@ When multiple features compete for ports, priority is:
 4. **Serial Mapping** (replaces broadcast)
 5. **Normal Serial Communication**
 
+> **📝 One port, one owner (7.0).** Features no longer quietly share a port. A device (Maestro, MP3 Trigger, DFPlayer, HCR, WLED), PWM or the Kyber is refused a port another of them already uses, and a serial mapping and an HCR, MP3 Trigger, DFPlayer or PWM refuse each other's ports — the refusal names the owner. Kyber LOCAL takes only its own port (S1 or S2); the other hardware port stays free.
+
 ---
 
 ## Serial Port Configuration
@@ -83,6 +85,7 @@ Where:
 - Baud rates persist across reboots (stored in NVS)
 - Must match connected device's baud rate exactly
 - Baud rates higher than 57600 require hardware serial (Serial1-2) for reliability
+- On Serial3-5, `?BAUD` refuses 128000 and 256000, and accepts 115200 with a warning — output is fine, but input isn't received reliably (7.0)
 
 ---
 
@@ -895,9 +898,10 @@ WCB2: ?MAP,SERIAL,S4,W1S3     // Forward Serial4 → WCB1 Serial3
 - ✅ Recommended for raw mode and high-speed devices
 
 **Software Serial (Serial3, Serial4, Serial5):**
-- ⚠️ More CPU intensive
-- ⚠️ Recommended max: 57600 baud
-- ⚠️ May be unreliable above 57600
+- ⚠️ More CPU intensive (receive is done in software)
+- ⚠️ Recommended max: 57600 baud — 7.0 receives exactly up to 57600
+- ⚠️ Input unreliable above 57600; 128000 and 256000 are refused (7.0)
+- ✅ Transmit is clocked by hardware since 7.0, so other work can't stretch a byte
 - ✅ Good for standard devices (9600-19200)
 - ✅ Works fine for raw mode at moderate speeds
 
@@ -927,6 +931,7 @@ Bytes sent exactly as received, no terminator added.
 **Receive buffers (normal mode):**
 - Separate buffer per serial port
 - Commands accumulated until `\r` or `\n`
+- Up to 4,096 characters per line on Serial1-5 (32,768 on USB); a longer line is dropped whole, with a message, rather than cut short (7.0)
 - Trimmed of whitespace before processing
 - ESP-NOW transmitted commands limited to 200 characters per transmission
 
@@ -1194,7 +1199,7 @@ TestBroadcast       // No prefix = broadcast
 **Symptom:** Port doesn't work after enabling feature
 
 **Solutions:**
-- ✅ Check if Kyber enabled (blocks Serial1 & Serial2)
+- ✅ Check if Kyber enabled (blocks its own port — S1 or S2 — on a Kyber LOCAL board, and S1 on a Maestro REMOTE board)
 - ✅ Check if PWM configured on port (blocks that port)
 - ✅ View boot message for port assignments
 - ✅ Check serial mapping conflicts: `?MAP,SERIAL,LIST`

@@ -104,7 +104,7 @@ There are two things you can do with `;M`: **trigger a subroutine** you wrote in
 
 **Parameters:**
 - `x` = Maestro ID (0-9)
-- `yy` = Subroutine number (0-255)
+- `yy` = Subroutine number (0-127)
 
 ### Maestro ID Options
 
@@ -116,9 +116,9 @@ There are two things you can do with `;M`: **trigger a subroutine** you wrote in
 
 ### Subroutine Numbers
 
-- **Range:** 0-255
+- **Range:** 0-127 (the Maestro's own limit; from 7.0 a higher number is never sent)
 - **0:** Typically used as "neutral" or "home" position
-- **1-255:** Your custom sequences
+- **1-127:** Your custom sequences
 
 ### The comma spelling
 
@@ -173,7 +173,7 @@ Beyond triggering scripts, the WCB speaks the Pololu servo protocol directly —
 | `setAccel,<ch>,<val>` | Acceleration limit for that channel | 0–255 (0 = unlimited) |
 | `goHome` | Send all channels to their home positions | — |
 | `stopScript` | Stop the Maestro script that's running | — |
-| `sub,<n>[,<param>]` | Run subroutine `<n>`, optional parameter | `<n>` 0–255, `<param>` 0–16383 |
+| `sub,<n>[,<param>]` | Run subroutine `<n>`, optional parameter | `<n>` 0–127, `<param>` 0–16383 |
 
 ```
 ;M2,setTarget,0,6000      // Maestro 2, channel 0 → 6000 (≈1500 µs, centre)
@@ -495,8 +495,8 @@ When a Maestro command targets a remote WCB:
 
 ### Script Number Limitations
 
-- **Range:** 0-99 (Maestro supports 0-127, WCB parsing limited to 2 digits)
-- **Workaround for scripts >99:** Use Maestro Control Center directly
+- **Range:** 0-127 in every form — `;M1127`, `;M1,127` and `;M1,sub,127`
+- A subroutine above 127 is not sent: in a Maestro frame it would read as a different command (7.0)
 
 ---
 

@@ -30,7 +30,7 @@ PWM (Pulse Width Modulation) passthrough reads PWM signals on one board and outp
 ### Key Features
 
 - ✅ **Interrupt-based reading** - Microsecond-accurate PWM capture
-- ✅ **Local output** - Direct GPIO bit-banging with μs precision
+- ✅ **Local output** - Each pulse clocked by hardware (RMT) with μs precision — other work can't stretch it (7.0)
 - ✅ **Remote output** - ESP-NOW wireless distribution to other WCBs
 - ✅ **Multiple outputs** - One input drives many outputs (local + remote)
 - ✅ **Persistent config** - Settings saved to NVS, restored on boot
@@ -209,7 +209,7 @@ After reboot, serial ports show their configuration:
 
 ```
 -------------------------------------------------------
-Serial1: Used by Kyber (Local)
+Serial1 Baud Rate: 9600, Broadcast: Enabled
 Serial2: Used by Kyber (Local)
 Serial3: Configured for PWM Output
 Serial4 Baud Rate: 9600, Broadcast: Enabled
@@ -218,7 +218,7 @@ Serial5: Configured for PWM Input
 ```
 
 **Priority order:**
-1. **Kyber** (if configured) - Serial 1 & 2
+1. **Kyber** (if configured) - the Kyber's own port (S1 or S2) on Kyber LOCAL, or S1 on Maestro REMOTE
 2. **PWM Input** - Reading PWM on RX pin
 3. **PWM Output** - Outputting PWM on TX pin
 4. **Normal Serial** - Standard UART communication
@@ -351,12 +351,9 @@ attachInterrupt(rxPin, ISR_function, CHANGE);
 
 ### Output Methods
 
-**Local output (GPIO bit-banging):**
-```cpp
-digitalWrite(txPin, HIGH);
-delayMicroseconds(pulseWidth);
-digitalWrite(txPin, LOW);
-```
+**Local output (hardware-timed):**
+
+Since 7.0 each output pulse is clocked by one of the ESP32's RMT channels: the firmware hands over the pulse width and the peripheral times the pulse itself, so an interrupt or a busy moment elsewhere can no longer stretch it. If no RMT channel is free, that output falls back to timing the pulse in software.
 
 - Direct hardware control
 - Microsecond timing
@@ -428,7 +425,7 @@ pwm_outputs:
 - Max 10 mappings (10 inputs total)
 - Max 5 outputs per input
 - Serial ports 1-5 only
-- Kyber takes priority over PWM
+- Kyber takes priority over PWM (only on the Kyber's own port — see below)
 
 ---
 
@@ -447,7 +444,7 @@ Outputs:
 **2. Use consistent port numbering:**
 - Serial5 for PWM inputs
 - Serial3/4 for PWM outputs
-- Avoid Serial1/2 if using Kyber
+- Avoid the Kyber's port (S1 or S2) if using Kyber LOCAL, and S1 on a Maestro REMOTE board
 
 **3. Test locally first:**
 ```
@@ -471,17 +468,18 @@ Outputs:
 3. PWM output
 4. Normal serial
 
-**Don't mix PWM and Kyber:**
+**Don't put PWM on the Kyber's port:**
 ```
-❌ ?KYBER_LOCAL + ?PMS1,S3  // Conflict!
-✅ ?KYBER_LOCAL alone       // OK
+❌ ?KYBER,LOCAL + ?PMS2,S3  // Conflict! A new Kyber LOCAL board uses S2
+✅ ?KYBER,LOCAL + ?PMS1,S3  // OK from 7.0 — the other hardware port is free
 ✅ ?PMS5,S3 alone           // OK
 ```
 
+> **📝 7.0 refuses the conflict when you configure it:** `❌ Cannot use PWM on Serial2 - reserved for Kyber`. PWM is also refused on a port a device (Maestro, HCR, MP3 Trigger, DFPlayer, WLED) or a serial mapping is using.
+
 **Check boot messages:**
 ```
-Serial1: Used by Kyber (Local)        ← Kyber priority
-Serial2: Used by Kyber (Local)
+Serial2: Used by Kyber (Local)        ← Kyber priority
 Serial3: Configured for PWM Output    ← PWM OK
 Serial5: Configured for PWM Input     ← PWM OK
 ```
@@ -611,7 +609,7 @@ Serial5: Configured for PWM Input     ← PWM OK
 
 **Solutions:**
 - ✅ Check port priority - Kyber always wins
-- ✅ Don't map PWM to Serial1/2 if Kyber configured
+- ✅ Don't map PWM to the Kyber's port (or S1 on a Maestro REMOTE board)
 - ✅ Review boot message for actual assignments
 - ✅ Use `?CONFIG` to verify Kyber settings
 - ✅ Clear conflicting PWM: `?PMRSx` or `?PCLEAR`

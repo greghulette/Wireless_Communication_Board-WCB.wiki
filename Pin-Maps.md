@@ -39,7 +39,7 @@ Complete GPIO pin assignments for all WCB hardware versions. Pin assignments var
 ### Pin Assignment Priority
 
 When features compete for pins:
-1. **Kyber Communication** (Serial1 & Serial2)
+1. **Kyber Communication** (the Kyber's own port — Serial1 or Serial2)
 2. **PWM Input/Output**
 3. **Normal Serial Communication**
 4. **LED indicators**
@@ -251,16 +251,15 @@ Version 3.2 uses more commonly available GPIO pins suitable for DIY builds with 
 The firmware automatically manages pin conflicts based on feature priority:
 
 **Priority Order:**
-1. Kyber (Serial1 & Serial2) - Highest
+1. Kyber (its own port, Serial1 or Serial2) - Highest
 2. PWM Input/Output
 3. Normal Serial Communication
 
 ### Kyber Configuration Impact
 
 **Kyber Local (`?KYBER_LOCAL`):**
-- Reserves Serial1 TX/RX
-- Reserves Serial2 TX/RX
-- Serial3-5 available for normal use or PWM
+- Reserves the Kyber port's TX/RX — Serial1 or Serial2 (Serial2 unless you choose otherwise)
+- The other hardware port and Serial3-5 are available for normal use, a Maestro or another device, or PWM (firmware 7.0+; earlier firmware reserved both Serial1 and Serial2)
 
 **Kyber Remote (`?KYBER_REMOTE`):**
 - Reserves Serial1 TX/RX
@@ -276,15 +275,15 @@ When PWM is configured on a port, that port's serial functionality is disabled. 
 
 **Example conflict:**
 ```
-?KYBER_LOCAL          // Reserves Serial1 & Serial2
-?POUT1,8,5,1500      // ERROR: GPIO 8 & 5 reserved for Kyber
+?KYBER_LOCAL          // Reserves the Kyber port (Serial2 by default)
+?MAP,PWM,OUT,S2       // ERROR: ❌ Cannot use PWM on Serial2 - reserved for Kyber
 ```
 
 **Resolution:**
 ```
-?KYBER_CLEAR         // Clear Kyber reservation
-?POUT1,8,5,1500      // Now allowed
+?MAP,PWM,OUT,S1       // Use another port — Serial1 is free on a Kyber LOCAL board (7.0)
 ```
+…or `?KYBER_CLEAR` to release the Kyber port.
 
 ### Checking for Conflicts
 
