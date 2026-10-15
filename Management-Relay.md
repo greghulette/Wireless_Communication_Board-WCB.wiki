@@ -99,6 +99,12 @@ Press **Manage all via relay**. Every heard board is armed at once, then their c
 
 Pressing it again only fills in the gaps: boards already pulled are skipped.
 
+### Large configs come in parts
+
+A board with a lot of stored sequences can have a config longer than one relayed reply can carry (2,912 characters). **From 7.0 such a config is pulled in parts** and reassembled by the tool, so it arrives whole.
+
+This needs the relay to understand parts: a **MgmtRelay built with a current WCB_Client** (1.17.1 or later), or a **WCB relay on 7.0**. Through an older relay, the pull of a large config fails with `NOPARTS` — update the relay and pull again. A config too large even in parts (`TOOBIG`) can still be read with `?BACKUP` over USB.
+
 > **📝 Directly-connected boards are never overridden.** If a board is on its own USB cable, the relay leaves it alone.
 
 ### The mesh view
@@ -124,6 +130,20 @@ On the target board, everything normally printed to USB is *also* buffered and s
 
 Serial ports S1–S5 are unaffected; only the USB/debug output is mirrored.
 
+**Sessions end on their own (7.0).** A board stops mirroring **30 seconds after the last `?RTERM,START`** it received, and says so on its console:
+
+```
+[RTERM] (not re-armed for 30 s - the page that opened it is gone)
+```
+
+While a board is managed, the Config Tool re-sends `?RTERM,START` every 12 seconds to keep its session alive, so you won't notice this in normal use — but closing the page no longer leaves boards mirroring their consoles over the mesh until they reboot. **If you start a session by hand, re-send `?RTERM,START,<relayWCB>` at least every 30 seconds.** Re-sending it to the same relay just keeps the session going; it doesn't interrupt a line being mirrored.
+
+If a relay receives mirrored lines faster than it can print them, it drops the excess and says how many:
+
+```
+[RTERM] 4 line(s) from WCB3 lost at this relay: its queue was full
+```
+
 > **💡 Re-arming after a reconnect.** If the relay drops and comes back, a board can still *accept* commands while its mirror session is stale — it just won't talk back. Pressing **Manage all via relay** re-arms every session (it's safe to repeat).
 
 ---
@@ -143,6 +163,8 @@ Anything a board sends back — replies, telemetry, broadcasts — is printed to
 > **⚠️ Two-digit IDs need the comma.** `;w20,{"type":"PING"}` — not `;w20{...}`.
 
 > **📝 A bare JSON line (starting with `{`) is ignored.** This is deliberate: relaying raw JSON would let host tools mistake the relay for a directly-connected device and send large configs unfragmented, overflowing it.
+
+The relay — and any USB-connected WCB — also takes the `?MGMT,…` management commands the Config Tool uses, such as `?MGMT,PULL,<n>,P` to pull WCB `<n>`'s config. See [Command Reference → Mesh Management](Command-Reference#mesh-management-mgmt).
 
 ### Addressing by alias
 
@@ -180,12 +202,16 @@ Its `DEVICE_ID` collides with a real board that's currently connected. Give the 
 
 ### A board is managed but its terminal is silent
 
-Its remote-terminal session went stale — usually after the relay reconnected. Press **Manage all via relay** to re-arm, or send `?RTERM,START,<relayWCB>` to that board directly.
+Its remote-terminal session went stale — usually after the relay reconnected, or after the page was closed for more than 30 seconds (sessions end on their own when nothing renews them). Press **Manage all via relay** to re-arm, or send `?RTERM,START,<relayWCB>` to that board directly.
+
+> **📝 Using an older Config Tool with 7.0 boards?** It doesn't renew sessions, so each terminal goes quiet 30 seconds after it was armed. Use the 7.0 Config Tool (Intellex users: **Update tools**).
 
 ### Config pulls fail or land on the wrong board
 
 - ✅ Don't run manual pulls while **Manage all via relay** is working — the relay reassembles one config at a time
 - ✅ Retry; the button skips boards already pulled and only fills gaps
+- ✅ `NOPARTS`: the board's config is over 2,912 characters and the relay is too old to pass it in parts — see [Large configs come in parts](#large-configs-come-in-parts)
+- ✅ `NOMEM` or `CHANGED`: the board was short of memory, or its config changed mid-pull — pull again
 
 ### High-numbered boards aren't reachable
 
@@ -196,6 +222,7 @@ The relay pre-registers `1..WCB_QUANTITY` and auto-joins the rest from adverts. 
 ## Related Topics
 
 - **[Config Tool](Config-Tool)** — the relay card and remote management UI
+- **[WiFi](WiFi)** — the other way to reach the whole mesh without a cable
 - **[OTA Updates](OTA-Updates)** — updating firmware through the relay
 - **[WDP — Wireless Discovery](WDP-Discovery)** — how the relay learns what's out there, and temporary peers
 - **[Third-Party Integration](Third-Party-Integration)** — the WCB_Client library the relay is built on
