@@ -25,6 +25,8 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [WDP — Wireless Discovery (?WDP)](#wdp--wireless-discovery-wdp)
   - [OTA Firmware Updates](#ota-firmware-updates)
   - [Remote Terminal (?RTERM)](#remote-terminal-rterm)
+  - [Mesh Management (?MGMT)](#mesh-management-mgmt)
+  - [WiFi (?WIFI)](#wifi-wifi)
   - [System Characters](#system-characters)
   - [Checksum Verification](#chk--checksum-verification)
 - [Command Character Commands (;COMMANDS)](#command-character-commands)
@@ -59,6 +61,7 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?REBOOT` | Reboot the WCB | `?REBOOT` |
 | `?ERASE,NVS` | Factory reset - erase all settings | `?ERASE,NVS` |
 | `?BACKUP` | Display backup/restore command string | `?BACKUP` |
+| `?NVS` | Show how full the settings storage (NVS) is, by namespace, and the sequence store's use (read-only) | `?NVS` |
 | `??` | Show help menu | `??` |
 | `?COMMAND?` | Show detailed help for a specific command | `?BAUD?` |
 
@@ -74,8 +77,12 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?DEBUG,PWM,OFF` | Disable PWM passthrough debug | `?DEBUG,PWM,OFF` |
 | `?DEBUG,KYBER,ON` | Enable Kyber serial debug | `?DEBUG,KYBER,ON` |
 | `?DEBUG,KYBER,OFF` | Disable Kyber serial debug | `?DEBUG,KYBER,OFF` |
-| `?DEBUG,MAESTRO,ON` | Enable Maestro/Pololu serial debug | `?DEBUG,MAESTRO,ON` |
+| `?DEBUG,MAESTRO,ON` | Enable Maestro/Pololu serial debug (the same switch as `KYBER`) | `?DEBUG,MAESTRO,ON` |
 | `?DEBUG,MAESTRO,OFF` | Disable Maestro serial debug | `?DEBUG,MAESTRO,OFF` |
+| `?DEBUG,HCR,ON` | Enable HCR debug: status polls sent and every frame the HCR answers | `?DEBUG,HCR,ON` |
+| `?DEBUG,HCR,OFF` | Disable HCR debug | `?DEBUG,HCR,OFF` |
+| `?DEBUG,MGMT,ON` | Enable mesh management debug: config pulls/pushes, relays, statistics reports, remote-terminal renewals | `?DEBUG,MGMT,ON` |
+| `?DEBUG,MGMT,OFF` | Disable mesh management debug | `?DEBUG,MGMT,OFF` |
 | `?DEBUG,RAW,ON` | Enable raw serial byte debug | `?DEBUG,RAW,ON` |
 | `?DEBUG,RAW,OFF` | Disable raw serial byte debug | `?DEBUG,RAW,OFF` |
 | `?STATS` | Show ESP-NOW transmission statistics when ETM enabled, plus any rows other nodes have reported | `?STATS` |
@@ -83,6 +90,10 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?STATS,RPT,…` | Store a report of **another node's own** counters — sent by that node, not usually typed. Fields: `<from>,<sent>,<ackd>,<retries>,<failed>,<unguaranteed>,<bcast>,<recv>`. RAM-only; see [ETM](ETM.md#collecting-statistics-from-other-nodes) | `?STATS,RPT,20,412,408,11,3,0,96,530` |
 
 > **📝 Debug settings are not saved to NVS** — they reset on reboot.
+
+> **📝 Management chatter lives under `MGMT` (7.0).** Other boards' `?STATS,RPT` reports and the Config Tool's remote-terminal renewals print under `?DEBUG,MGMT,ON`, so `?DEBUG,ON` shows only the commands you're debugging. See [Debug Mode](Debug-Mode).
+
+> **⚠️ `?DEBUG,FAULT,…`, `?DEBUG,PULLFAULT,…`, `?DEBUG,PULLPART,…` and `?DEBUG,SEQNVS` are test switches** that force failure paths for firmware testing. Leave them alone on a droid; `?DEBUG?` lists them.
 
 
 
@@ -100,6 +111,8 @@ These commands configure the WCB itself. They start with `?` (configurable).
 
 > **💡 `?LED,PIN`** is mainly for DIY ESP32-S3 boards (HW 3.1/3.2) whose onboard LED isn't on the default pin. The NeoPixel reinitializes immediately and the pin persists in NVS; the default otherwise follows `?HW,x`.
 
+> **⚠️ `?LED,PIN` refuses a pin that would lock the board out (7.0)** — one wired to the flash or PSRAM, the USB console's UART, the ESP32-S3's USB pins (19/20), a pin the chip can't drive, or one a serial port or PWM output is using — with `GPIO<n> cannot carry the LED on this board: <why>. Nothing changed.` Bare `?LED,PIN` lists the pins it refuses on that board. A refused pin saved by older firmware is ignored at boot.
+
 > **📝 `?WCBQ` is a floor, not a ceiling.** With [WDP](WDP-Discovery) auto-join enabled (the default), boards heard on the mesh join beyond this number automatically.
 
 ### Network Configuration
@@ -109,8 +122,9 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?EPASS,password` | Set ESP-NOW password | `?EPASS,secure123` |
 | `?MAC,2,xx` | Set 2nd MAC octet (hex) | `?MAC,2,22` |
 | `?MAC,3,xx` | Set 3rd MAC octet (hex) | `?MAC,3,33` |
+| `?WCBCH,x` | Set the ESP-NOW mesh channel (1–11, default 1). Applies at the next reboot; every board must match | `?WCBCH,6` |
 
-> **⚠️ Important:** All WCBs in the same network must have matching EPASS, MAC,2, and MAC,3 values!
+> **⚠️ Important:** All WCBs in the same network must have matching EPASS, MAC,2, and MAC,3 values — and the same mesh channel (`?WCBCH`)!
 
 > 💡 Not sure what a MAC address or octet is? See [ESP-NOW Communication → MAC Address System](ESP-NOW-Communication#mac-address-system) for a full explanation.
 
@@ -143,6 +157,8 @@ come back. It's **off by default** (it would otherwise clutter normal console ou
 persists in NVS, and is included in `?backup`.
 
 **Valid Baud Rates:** 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
+
+> **📝 S3–S5 are software serial.** They receive exactly up to 57600. `?BAUD` accepts 115200 on them with a warning (output is fine, input isn't reliable) and refuses 128000 and 256000 (7.0).
 
 **Example label from boot message:**
 ```
@@ -180,6 +196,7 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 - Input blocking is automatically enabled for mapped ports
 - Data from mapped port ONLY goes to specified destinations
 - Other ports continue normal broadcast operation
+- A mapping can't read a port an HCR, MP3 Trigger, DFPlayer or PWM is using, and those refuse a port a mapping reads — each refuses the other's port (7.0)
 
 **Examples:**
 ```
@@ -221,6 +238,8 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 | `?MAP,PWM,CLEAR,Sx` | Remove PWM mapping for port x | `?MAP,PWM,CLEAR,S5` |
 | `?MAP,PWM,CLEAR,ALL` | Remove all PWM mappings | `?MAP,PWM,CLEAR,ALL` |
 
+> **📝 PWM can't use the Kyber's own port** (Kyber LOCAL) **or S1 on a Maestro REMOTE board**, nor a port a device or a serial mapping is using. The other hardware port of a Kyber LOCAL board is free for PWM (7.0).
+
 **Examples:**
 ```
 ?MAP,PWM,S5,S3               // Map PWM Serial5 → Serial3
@@ -249,6 +268,8 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 ?SEQ,CLEAR,ALL                             // Delete everything
 ```
 
+**Limits (7.0):** keys up to 15 characters, each sequence up to 3,999 characters, and 32 KB of sequences in all — `?NVS` shows how full the store is. Sequences nest up to 8 deep and may call the same sub-sequence repeatedly, but a sequence that calls itself (directly or through others) is refused. See [Stored Commands](Stored-Commands).
+
 ### Variables (?VAR)
 
 Persistent named integer variables (firmware 6.1.0+). See
@@ -276,7 +297,7 @@ Variables persist in NVS and are included in `?backup`.
 | `?KYBER,CLEAR` | Clear all Kyber settings and restore affected ports | `?KYBER,CLEAR` |
 
 **KYBER,LOCAL Parameters:**
-- `Sx` = Serial port Kyber's Maestro output is connected to
+- `Sx` = Serial port Kyber's Maestro output is connected to — **S1 or S2 only** (S3–S5 are software serial and can't receive the Kyber's 115200, so 7.0 refuses them)
 - `Mx:WxSy:baud` = Maestro ID, target WCB, target serial port, baud rate
 - Multiple Maestros defined with commas: `M1:W2S1:115200,M2:W2S2:115200`
 
@@ -284,6 +305,11 @@ Variables persist in NVS and are included in `?backup`.
 - Sets Kyber port to 115200 baud, disables broadcast
 - Sets each Maestro port, if configured localy, to specified baud, disables broadcast
 - Prints copy-paste setup commands for all other WCBs
+
+**Port rules (7.0):**
+- Kyber LOCAL takes **only its own port**. The other hardware port stays an ordinary port — usable for a Maestro, a device or PWM.
+- `?KYBER,LOCAL` refuses a port a device, PWM or a local Maestro already uses, and the Kyber port can't also host a local Maestro.
+- Moving the Kyber to the other port, `?MAESTRO,REMOTE` and `?KYBER,CLEAR` each give the old Kyber port back (9600 baud, broadcasts in and out on) — unless a Maestro or another device is configured there.
 
 
 **KYBER,REMOTE notes:**
@@ -339,7 +365,7 @@ Variables persist in NVS and are included in `?backup`.
 | `?ETM,OFF` | Disable ETM | `?ETM,OFF` |
 | `?ETM,TIMEOUT,ms` | ACK wait time before retry (default: 500ms) | `?ETM,TIMEOUT,300` |
 | `?ETM,HB,sec` | Heartbeat interval in seconds (default: 10) | `?ETM,HB,10` |
-| `?ETM,MISS,count` | Missed heartbeats before board marked offline (default: 3) | `?ETM,MISS,3` |
+| `?ETM,MISS,count` | Missed heartbeats before board marked offline (default: 5) | `?ETM,MISS,5` |
 | `?ETM,BOOT,sec` | Random boot heartbeat window in seconds (default: 2) | `?ETM,BOOT,2` |
 | `?ETM,COUNT,n` | Characterization message count per phase (10-200, default: 20) | `?ETM,COUNT,50` |
 | `?ETM,DELAY,ms` | Characterization inter-message delay (default: 100ms) | `?ETM,DELAY,50` |
@@ -349,7 +375,7 @@ Variables persist in NVS and are included in `?backup`.
 
 > **⚠️ Note:** ETM must be enabled (`?ETM,ON`) before running `?ETM,CHAR`. All boards in the network must have matching ETM on/off settings.
 
-> **⚠️ Note:** `?ETM,CHKSM` must match across all boards — a board with CHKSM ON will reject all packets from a board with CHKSM OFF. Enabling checksum reduces maximum command length from 200 to 188 characters.
+> **⚠️ Note:** `?ETM,CHKSM` must match across all boards — a board with CHKSM ON will reject all packets from a board with CHKSM OFF. Enabling checksum reduces maximum command length from 199 to 187 characters.
 
 > **ℹ️ Note:** ETM debug is automatically disabled during `?ETM,CHAR` for accurate timing measurements and restored when the test completes.
 
@@ -379,6 +405,9 @@ Full guide: **[WDP — Wireless Discovery](WDP-Discovery)**.
 | `?WDP,STATUS` | One-line status: enabled, auto-join, neighbors, peers | `?WDP,STATUS` |
 | `?WDP,DUMP` | Machine-readable dump (used by the Config Tool) | `?WDP,DUMP` |
 | `?WDP,DA` | Serial-attached (`@WDP1`) devices per port | `?WDP,DA` |
+| `?WDP,DA,FORGET,S<n>` | Forget every saved device on port `S<n>` | `?WDP,DA,FORGET,S3` |
+| `?WDP,DA,FORGET,S<n>,<type>` | Forget one saved device (type as listed, any case) | `?WDP,DA,FORGET,S3,Flthy HP Controller` |
+| `?WDP,DA,CLEAR` | Forget every saved device | `?WDP,DA,CLEAR` |
 | `?WDP,POLL` | Advertise now + ask every board to re-advertise | `?WDP,POLL` |
 | `?WDP,ON` / `?WDP,OFF` | Enable/disable WDP (persisted; default ON) | `?WDP,OFF` |
 | `?WDP,AUTOJOIN` | Show auto-join state | `?WDP,AUTOJOIN` |
@@ -436,6 +465,47 @@ Full guide: **[Management Relay](Management-Relay)**.
 USB output on the target is **unchanged** — this mirrors, it doesn't redirect. Serial
 ports S1–S5 are unaffected. The relay prints each line tagged with its source board.
 
+> **📝 A session ends on its own 30 seconds after its last `?RTERM,START` (7.0).** Send
+> `?RTERM,START` to the same relay again to keep it going — the Config Tool does this every
+> 12 seconds while a board is managed, so a closed page no longer leaves boards mirroring
+> their consoles for ever.
+
+### Mesh Management (?MGMT)
+
+Relay a management request to another board over ESP-NOW. **This** board is the relay: the
+target answers over the mesh and the reply prints here as one `[MGMT:<tag>,<n>]` line. The
+[Config Tool](Config-Tool) drives these; they're listed for troubleshooting.
+Full guide: **[Management Relay](Management-Relay)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?MGMT,PULL,<n>` | WCB n's config, as `[MGMT:CONFIG,n]<config>` | `?MGMT,PULL,3` |
+| `?MGMT,PULL,<n>,P` | The same, and a config over 2,912 characters comes back in parts (7.0) | `?MGMT,PULL,3,P` |
+| `?MGMT,STATS,<n>` | WCB n's `?STATS` | `?MGMT,STATS,3` |
+| `?MGMT,SEQ,<n>` | WCB n's sequence names | `?MGMT,SEQ,3` |
+| `?MGMT,SEQGET,<n>,<key>` | One sequence from WCB n | `?MGMT,SEQGET,3,wave` |
+| `?MGMT,ETM,CHAR,<n>` | ETM characterization on WCB n | `?MGMT,ETM,CHAR,3` |
+
+A pull that fails answers `[MGMT:CFGERR,n]<CODE>,…`: `NOMEM` (out of memory — try again),
+`CHANGED` (the config changed while it was sent — try again), `NOPARTS` (over 2,912
+characters and asked without `,P`) or `TOOBIG` (too large even in parts — use `?BACKUP`
+over USB).
+
+### WiFi (?WIFI)
+
+Host an access point or join a network, for a command console at `ws://<board>/ws`.
+**Off by default; settings apply at the next reboot.** Full guide: **[WiFi](WiFi)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?WIFI` | Show status: mode, address, channel, clients | `?WIFI` |
+| `?WIFI,OFF` | ESP-NOW only (the default) | `?WIFI,OFF` |
+| `?WIFI,AP,<ssid>,<password>` | Host an access point (password 8+ characters; empty SSID = `WCB-<alias>`) | `?WIFI,AP,MyDroidAP,mypassword` |
+| `?WIFI,JOIN,<ssid>,<password>` | Join an existing network | `?WIFI,JOIN,NaviCore-20,mypassword` |
+
+> **⚠️ WiFi always runs on the mesh channel (`?WCBCH`)** — the radio is shared with ESP-NOW,
+> so there is no separate WiFi channel. A network to join must already be on it.
+
 ### System Characters
 
 | Command | Description | Example |
@@ -455,7 +525,7 @@ ports S1–S5 are unaffected. The relay prints each line tagged with its source 
 
 **Parameters:**
 - `<port>` = Serial port (1-5) the MP3 Trigger is connected to
-- `<baud>` = 9600 or 38400 (38400 requires hardware serial — S1 or S2)
+- `<baud>` = 9600 or 38400 (either works on any port, S3–S5 included, since 7.0)
 - `<vol>` = Default volume: 0 = loudest, 64 = inaudible ceiling
 
 > **⚠️ Note:** The MP3 port is reserved exclusively — it will not participate in broadcast or normal serial processing.
@@ -524,7 +594,7 @@ Runtime actions use `;H` (below). Full guide:
 | `?HCR,REFRESH` | Poll the HCR immediately | `?HCR,REFRESH` |
 | `?HCR,GET,field` | Query one cached value | `?HCR,GET,EMOTION,H` |
 
-`baud`: 9600 / 19200 / 38400 / 57600 / 115200 (S3–S5: 9600 only). The HCR port is
+`baud`: 9600 / 19200 / 38400 / 57600 / 115200 (S3–S5: up to 57600 since 7.0). The HCR port is
 reserved — broadcast I/O is disabled on it. Status is poll-based. `GET` fields:
 `EMOTION,H\|S\|M\|C`, `DURATION`, `OVERRIDE`, `MUSE`, `WAVCOUNT`,
 `PLAYING,V\|A\|B`, `VOL,V\|A\|B`.
@@ -553,7 +623,7 @@ forwards to that host over ESP‑NOW. Proxies are normally learned automatically
 it's wired to.
 
 `baud`: 9600 / 19200 / 38400 / 57600 / 115200 — **WLED default is 115200**. Software
-serial (S3–S5) is blocked above 9600, so use a **hardware port (S1/S2)**. A local WLED
+serial (S3–S5) is blocked above 57600, so use a **hardware port (S1/S2)** or set the WLED to 57600. A local WLED
 port is reserved — broadcast I/O is disabled on it, it's labeled `WLED <id>`, and it
 can't collide with HCR/MP3/Maestro/Kyber/PWM. Up to **9 slots per board** (locals and
 proxies share the pool), exactly one slot per ID. Config persists in NVS and is
@@ -662,6 +732,8 @@ IF,domeanims=1^;t500^;M1,23            // if flag: wait 500 ms, then run
 ;S1,:PS1^;T1000^;S1,:PS2      → Send :PS1, wait 1 sec, send :PS2
 ```
 
+> **📝 7.0 is stricter about timers.** The delay is a number straight after `;T` (`;T2000`, not `;T,2000`); a delay over 30 minutes is capped with a message; and a negative delay refuses the whole chain.
+
 See **[Timer Commands](Timer-Commands)** for detailed information.
 
 ### Maestro Control
@@ -687,7 +759,7 @@ guide: **[Maestro Control](Maestro-Control)**.
 | `;M<dev>,setAccel,<ch>,<val>` | Channel acceleration (0–255) | `;M2,setAccel,3,20` |
 | `;M<dev>,goHome` | Send all channels to home | `;M2,goHome` |
 | `;M<dev>,stopScript` | Stop the running Maestro script | `;M2,stopScript` |
-| `;M<dev>,sub,<n>[,<param>]` | Run subroutine `<n>` (0–255), optional parameter | `;M2,sub,4,2000` |
+| `;M<dev>,sub,<n>[,<param>]` | Run subroutine `<n>` (0–127), optional parameter | `;M2,sub,4,2000` |
 | `;M<dev>,getPosition,<ch>` | Query position → RAM variable `m<dev>pos<ch>` | `;M2,getPosition,0` |
 | `;M<dev>,getMovingState` | Query motion → RAM variable `m<dev>moving` (0/1) | `;M2,getMovingState` |
 | `;M<dev>,getErrors` | Query errors → RAM variable `m<dev>err` (clears on read) | `;M2,getErrors` |
@@ -699,6 +771,8 @@ guide: **[Maestro Control](Maestro-Control)**.
 
 > **📝 After the comma, a number is a subroutine and a name is a verb.** A bad verb or
 > argument is rejected outright — nothing is sent to the Maestro.
+
+> **📝 Subroutines are 0–127 in every form (7.0)** — `;M1127`, `;M1,127` and `;M1,sub,127`. A higher number is never sent: in a Maestro frame it would read as a different command.
 
 **Query results land in RAM variables** (not saved to NVS) that `IF` can read. Queries are
 **asynchronous**, so the query and the `IF` must be **separate triggers** — `IF` evaluates
@@ -838,7 +912,7 @@ configuration first. Full guide: **[HCR Vocalizer](HCR-Vocalizer)**.
 | `;H,TRIGGER,e,lvl` | Trigger (same payload as STIM) | `;H,TRIGGER,M,MOD` |
 | `;H,SETEMOTION,e,0-100` | Set an emotion level directly | `;H,SETEMOTION,S,40` |
 | `;H,OVERLOAD` | Overload vocalization | `;H,OVERLOAD` |
-| `;H,STOPEMOTE` | Stop the current emote | `;H,STOPEMOTE` |
+| `;H,STOPEMOTE[,NOW\|GRACEFUL]` | Stop the current emote — `NOW` (default) cuts it off, `GRACEFUL` lets the sound finish | `;H,STOPEMOTE,GRACEFUL` |
 | `;H,RESETEMOTIONS` | Reset all emotions to 0 | `;H,RESETEMOTIONS` |
 | `;H,OVERRIDE,0\|1` | Personality-chip emotion override | `;H,OVERRIDE,1` |
 | `;H,MUSE` | Trigger one muse | `;H,MUSE` |
@@ -850,7 +924,7 @@ configuration first. Full guide: **[HCR Vocalizer](HCR-Vocalizer)**.
 | `;H,VOL,V\|A\|B,0-100` | Set channel volume | `;H,VOL,V,80` |
 | `;H,VOLUP\|VOLDN,V\|A\|B[,step]` | Step volume (default 5) | `;H,VOLUP,A` |
 | `;H,FADEIN\|FADEOUT,A\|B,sec` | Fade a channel in / out | `;H,FADEOUT,A,2` |
-| `;H,STOP` | Stop all audio and emotes | `;H,STOP` |
+| `;H,STOP[,NOW\|GRACEFUL]` | Stop all audio and emotes (`GRACEFUL` applies to the vocalizer only) | `;H,STOP` |
 | `;H,FN,fn,chan,track` | Numeric dispatch (RC fn/chan/track) | `;H,FN,2,1,5` |
 | `;H,RAW,string` | Send a literal HCR string verbatim | `;H,RAW,<MM,QM>` |
 
@@ -970,7 +1044,7 @@ See **[WLED Control](WLED-Control)** for the full guide.
 ```
 ;S1:PS1^;S2:PS2^;S3:PS3                    // Multiple serial ports
 ;W1;S1,:PH^;W2;S1:PH^;W3;S1:PH          // Multiple boards
-;M11^;T,2000^;M12^;T,3000^;M13            // Timed sequence
+;M11^;T2000^;M12^;T3000^;M13              // Timed sequence
 ```
 
 ---
@@ -1010,7 +1084,7 @@ See **[WLED Control](WLED-Control)** for the full guide.
 
 ### Complex Animation
 ```
-?SEQ,SAVE,animation,;S1:PS1^;T1000^;S1,:PS2^;T,1000^;S1,:PS3
+?SEQ,SAVE,animation,;S1:PS1^;T1000^;S1,:PS2^;T1000^;S1,:PS3
 ;Canimation
 ```
 
@@ -1045,9 +1119,15 @@ See **[WLED Control](WLED-Control)** for the full guide.
 | Item | Limit | Notes |
 |------|-------|-------|
 | Single command | 200 chars | Including all syntax |
-| Stored command value | 2000 chars | Per stored command |
-| Key name | 15 chars | NVS limitation |
-| ESP-NOW message | 200 chars | Wireless transmission |
+| Stored command value | 3,999 chars | Per stored command (7.0) |
+| All stored commands | 32 KB | The whole sequence store (7.0) |
+| Key name | 15 chars | |
+| ESP-NOW message | 199 chars | Wireless transmission — 187 with the ETM checksum, which is on by default |
+| One line on USB | 32,768 chars | A longer line is dropped whole (7.0) |
+| One line on S1–S5 | 4,096 chars | A longer line is dropped whole (7.0) |
+| One line on the WiFi console | 1,535 chars | A longer line is dropped whole |
+
+> **📝 A line is never cut short (7.0).** A line over the limit — or too long for the free memory — is dropped whole with a message such as `[SERIAL] S3: line longer than 4096 characters - dropped`, rather than running its first part.
 
 ### Valid Characters
 
@@ -1068,7 +1148,7 @@ These commands still work but the new comma-separated format above is preferred 
 | Legacy | New Format | Notes |
 |--------|-----------|-------|
 | `?DON` / `?DOFF` | `?DEBUG,ON` / `?DEBUG,OFF` | |
-| `?DKON` / `?DKOFF` | `?DEBUG,KYBER,ON` / `?DEBUG,KYBER,OFF` | |
+| `?DKON` / `?DKOFF` | `?DEBUG,KYBER,ON` / `?DEBUG,KYBER,OFF` | Also `?DMON` / `?DMOFF` |
 | `?DPWMON` / `?DPWMOFF` | `?DEBUG,PWM,ON` / `?DEBUG,PWM,OFF` | |
 | `?DETMON` / `?DETMOFF` | `?DEBUG,ETM,ON` / `?DEBUG,ETM,OFF` | |
 | `?HWx` | `?HW,x` | e.g. `?HW31` |
@@ -1090,7 +1170,7 @@ These commands still work but the new comma-separated format above is preferred 
 | `?SMRSx` | `?MAP,SERIAL,CLEAR,Sx` | |
 | `?SMLIST` | `?MAP,SERIAL,LIST` | |
 | `?SMCLEAR` | `?MAP,SERIAL,CLEAR,ALL` | |
-| `?PMSSx,dest` | `?MAP,PWM,Sx,dest` | |
+| `?PMSx,dest` | `?MAP,PWM,Sx,dest` | e.g. `?PMS5,S3` |
 | `?POSx` | `?MAP,PWM,OUT,Sx` | |
 | `?PRSx` | `?MAP,PWM,CLEAR,Sx` | |
 | `?PLIST` | `?MAP,PWM,LIST` | |
@@ -1131,6 +1211,7 @@ These commands still work but the new comma-separated format above is preferred 
 - **[MP3 Trigger](MP3-Trigger)** — Native MP3 Trigger control
 - **[Broadcast](Broadcast)** — Managing broadcast behavior
 - **[ETM — Ensured Transmission Mode](ETM)** — Reliable delivery with ACK and heartbeat
+- **[WiFi](WiFi)** — Access point, network join, and the WebSocket console
 
 ---
 
