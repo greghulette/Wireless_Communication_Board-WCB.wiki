@@ -19,8 +19,9 @@ Complete guide to resetting WCB to factory defaults.
 - ESP-NOW password
 - Baud rates
 - Broadcast settings
-- Stored commands
+- Stored commands (from 7.0 they live in a store of their own, and are cleared with the settings)
 - Kyber settings
+- WiFi settings, passwords included (7.0+)
 - All other NVS data
 
 **Automatically reboots** after 2 seconds.
@@ -111,6 +112,13 @@ Change values for your setup, then reboot.
 
 ```
 ?KYBER_CLEAR
+```
+
+### Turn Off WiFi Only (7.0+)
+
+```
+?WIFI,OFF
+?REBOOT
 ```
 
 ### Reset Single Setting

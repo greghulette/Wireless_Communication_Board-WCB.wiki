@@ -56,6 +56,7 @@ Check your board physically or refer to the [Hardware Versions](Hardware-Version
 - WCB Quantity (`?WCBQ,x`)
 - MAC Octets (`?MAC,2,xx` and `?MAC,3,xx`)
 - ESP-NOW Password (`?EPASS,password`)
+- Mesh channel (`?WCBCH,x`, default 1)
 
 **Must be unique:**
 - WCB Number (`?WCB,1`, `?WCB,2`, etc.)
@@ -103,8 +104,9 @@ Watch serial monitor for confirmation messages. See [Debug Mode](Debug-Mode) for
 ### What's the maximum command length?
 
 - Individual command: ~200 characters
-- Stored command value: 2000 characters
-- ESP-NOW packet: ~250 bytes (188 characters when checksum enabled)
+- Stored command value: 3,999 characters, and 32 KB of stored commands in all (firmware 7.0; 6.2.1 and earlier: about 2,000)
+- ESP-NOW packet: ~250 bytes (187 characters of command when checksum enabled)
+- One line typed or sent to a board: 32,768 characters on USB, 4,096 on S1–S5 — from 7.0 a longer line is dropped whole rather than cut short
 
 ---
 
@@ -128,6 +130,10 @@ No. ESP-NOW uses 2.4GHz WiFi frequencies but:
 - Doesn't require a router
 - Low interference even at conventions
 - More reliable than standard WiFi in crowds
+
+### Can a WCB use WiFi?
+
+Yes, from firmware 7.0 — and only if you turn it on. A WCB can host its own access point or join an existing network, then offers a command console at `ws://<board>/ws`, so a phone or laptop can reach the whole mesh without a USB cable. WiFi shares the radio with ESP-NOW and always runs on the mesh channel. See [WiFi](WiFi).
 
 ### How fast is ESP-NOW?
 
@@ -287,7 +293,7 @@ Yes:
 ?BACKUP
 ```
 
-This generates a complete restore string with ALL current settings — baud rates, Maestro config, MP3 config, ETM settings, stored commands, and a CRC32 checksum. Copy the output and save it with the date and WCB number. To restore, just paste it back into the serial monitor.
+This generates a complete restore string with ALL current settings — baud rates, Maestro config, MP3 config, ETM settings, stored commands, WiFi settings (7.0+, passwords included), and a CRC32 checksum. Copy the output and save it with the date and WCB number. To restore, just paste it back into the serial monitor.
 
 ### Can WCBs work in multiple separate networks?
 

@@ -129,6 +129,8 @@ Go to **Tools → Manage Libraries** (Ctrl+Shift+I) and install:
 
 If prompted to install dependencies for NeoPixel, click **Install All**.
 
+> **📝 Firmware 7.0 carries its own patched copy of EspSoftwareSerial** (in `Code/WCB/src`), so you only need to install that library to build older versions.
+
 ### Download WCB Firmware
 
 ```bash
@@ -162,7 +164,8 @@ Or download ZIP from [GitHub](https://github.com/greghulette/Wireless_Communicat
 
 > ⚠️ **Partition Scheme must be "Minimal SPIFFS"** — this matches the partition
 > layout of the official builds and deployed boards. Building with the default
-> scheme produces a different layout that can corrupt NVS-stored config.
+> scheme produces a different layout that can corrupt NVS-stored config — and firmware
+> 7.0 keeps its stored sequences in that layout's SPIFFS partition.
 
 ### Upload Firmware
 

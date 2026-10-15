@@ -17,7 +17,7 @@ Complete technical specifications for all WCB hardware versions.
 **Connectivity:**
 - 5 serial ports (2 hardware, 3 software)
 - ESP-NOW wireless (2.4GHz)
-- WiFi 802.11 b/g/n (not actively used)
+- WiFi 802.11 b/g/n (optional, off by default: an access point or a network join from firmware 7.0 — see [WiFi](WiFi))
 
 **Power:**
 - Input: 5V (USB or terminal block)
@@ -40,7 +40,7 @@ Complete technical specifications for all WCB hardware versions.
 **Connectivity:**
 - 5 serial ports (2 hardware, 3 software)
 - ESP-NOW wireless (2.4GHz)
-- WiFi 802.11 b/g/n (not actively used)
+- WiFi 802.11 b/g/n (optional, off by default: an access point or a network join from firmware 7.0 — see [WiFi](WiFi))
 
 **Power:**
 - Input: 5V (USB or terminal block)
@@ -64,7 +64,7 @@ Complete technical specifications for all WCB hardware versions.
 **Connectivity:**
 - 5 serial ports (2 hardware, 3 software)
 - ESP-NOW wireless (2.4GHz)
-- WiFi 802.11 b/g/n (not actively used)
+- WiFi 802.11 b/g/n (optional, off by default: an access point or a network join from firmware 7.0 — see [WiFi](WiFi))
 
 **Power:**
 - Input: 5V (USB or external)
@@ -89,7 +89,7 @@ Complete technical specifications for all WCB hardware versions.
 - Most reliable
 
 **Best for:**
-- Kyber/Maestro (115200)
+- Kyber/Maestro (115200) — the Kyber port must be Serial1 or Serial2 (7.0)
 - High-speed devices
 - Critical communications
 
@@ -174,7 +174,8 @@ Complete technical specifications for all WCB hardware versions.
 
 **Total:** 4MB (v1.0, v2.x) or 8MB (v3.1)
 **Firmware:** ~800KB
-**NVS (settings):** ~12KB partition
+**NVS (settings):** 20KB partition
+**Sequence store:** 128KB `spiffs` partition, holding up to 32KB of stored sequences (firmware 7.0+)
 **OTA (updates):** Partition available
 
 ### NVS Storage Limits
@@ -184,7 +185,7 @@ Complete technical specifications for all WCB hardware versions.
 - Key: 15 characters max
 - String value: Variable (practical: 1800 bytes)
 
-**Total entries:** Limited by 12KB partition
+**Total entries:** Limited by the 20KB partition — `?NVS` shows how full it is
 
 **Stored in NVS:**
 - Hardware version
@@ -193,7 +194,7 @@ Complete technical specifications for all WCB hardware versions.
 - ESP-NOW password
 - Baud rates (5 ports)
 - Broadcast settings (5 ports)
-- Stored commands (up to 200 chars each)
+- Stored commands (firmware 6.2.1 and earlier — 7.0 keeps them in the sequence store, up to 3,999 characters each)
 - Kyber configuration
 - Command delimiter
 - Function identifiers

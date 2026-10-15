@@ -87,10 +87,13 @@ Common issues and solutions for WCB systems.
   - `M2` (2nd MAC octet)
   - `M3` (3rd MAC octet)
   - `EPASS` (password)
+  - `WCBCH` (mesh channel)
 - ✅ Each WCB has unique number (`WCB1`, `WCB2`, etc.)
 - ✅ Reboot all WCBs after configuration
 - ✅ Check boot messages for errors
 - ✅ Reduce distance between boards
+- ✅ A board with [WiFi](WiFi) on: check `?WIFI` — its radio channel must match the mesh channel
+- ✅ Firmware 7.0: look for `[MESH] ESP-NOW transmit stalled` on the board's console — if it never says `recovered`, reboot that board (see [Debug Mode](Debug-Mode#mesh--esp-now-transmit-problems))
 
 ### Intermittent ESP-NOW
 
@@ -184,6 +187,8 @@ Use `?stats` to monitor ESP-NOW communication reliability. This is helpful for:
 - ✅ Verify key exists
 - ✅ Check key name matches exactly (case sensitive)
 - ✅ Re-store command: `?CSkey,command`
+- ✅ Firmware 7.0: a sequence that calls itself (directly or through others) is refused — look for `recalls itself` on the console. See [Stored Commands](Stored-Commands#nested-stored-commands)
+- ✅ Firmware 7.0: a board downgraded to 6.2.1 can't see sequences saved in 7.0's sequence store — restore them from a `?BACKUP`
 
 ### Broadcasts Not Received
 
@@ -242,7 +247,7 @@ Use `?stats` to monitor ESP-NOW communication reliability. This is helpful for:
 
 **Solutions:**
 - ✅ Enable Kyber mode: `?KYBER_LOCAL` or `?KYBER_REMOTE`
-- ✅ Maestro on Serial1, Kyber on Serial2
+- ✅ Maestro on Serial1, Kyber on Serial2 (from 7.0 the Kyber must be on Serial1 or Serial2, and not on a Maestro's port)
 - ✅ Both at 115200 baud
 - ✅ TX→RX, RX→TX wiring correct
 - ✅ Reboot after enabling Kyber mode
