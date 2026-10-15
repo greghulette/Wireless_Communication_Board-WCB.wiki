@@ -53,5 +53,7 @@ The WCBs can also Broadcast messages.  The thought is that you send a command ev
 
 The Wireless Communication Board (WCB) is a versatile communication system designed to facilitate **ESP-NOW** wireless communication between multiple ESP32-based devices. The system also provides **serial bridging**, command processing, and dynamic configuration for a variety of use cases.
 
+From firmware 7.0 a WCB can also host or join a **WiFi** network, so a phone or laptop can reach the whole mesh without a USB cable. WiFi is off unless you turn it on — see [WiFi](WiFi).
+
 
 **Navigation:**  [Home](Home) |[ Hardware Versions →](Hardware-Versions) | 

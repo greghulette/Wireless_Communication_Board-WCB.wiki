@@ -60,6 +60,7 @@ New to WCB? Start here:
 
 - **[OTA Firmware Updates](OTA-Updates)** - Update a board's firmware without touching it — over USB or wirelessly
 - **[Management Relay](Management-Relay)** - One USB cable to configure, monitor, and update the whole droid
+- **[WiFi](WiFi)** - Host or join a WiFi network and reach a board's console without a cable (7.0+)
 
 ---
 

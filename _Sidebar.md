@@ -32,6 +32,7 @@
 ### Remote Management
 - [OTA Firmware Updates](OTA-Updates)
 - [Management Relay](Management-Relay)
+- [WiFi](WiFi)
 
 ---
 
