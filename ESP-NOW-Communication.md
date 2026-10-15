@@ -33,9 +33,11 @@ ESP-NOW is a connectionless communication protocol developed by Espressif that e
 - ✅ **Unicast & broadcast** - Send to one or all boards
 - ✅ **200-character messages** - Per transmission
 - ✅ **~100m range** - Line of sight typical
-- ✅ **2.4GHz WiFi** - Standard WiFi frequencies
+- ✅ **2.4GHz WiFi** - Standard WiFi frequencies, on one mesh channel (`?WCBCH`, 1–11, default 1) that every board must share
 - ✅ **Password protected** - Prevent unauthorized access
 - ✅ **Group isolation** - Multiple WCB networks can coexist
+
+> **📝 WiFi shares the radio (7.0).** A WCB can also host or join a [WiFi](WiFi) network. It always runs on the mesh channel, so ESP-NOW keeps working alongside it.
 
 ### Benefits for Droid Builders
 
