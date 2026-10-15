@@ -87,6 +87,8 @@ Each ETM message includes a sequence number. The receiver:
 - Tracks the last sequence number from each sender
 - Sends ACK with the sequence number it received
 - Ignores duplicate packets (in case retry arrives after original)
+- Forgets a sender's history when that board announces it has rebooted, so a rebooted board's first commands aren't mistaken for duplicates (7.0)
+- **Doesn't acknowledge a command it can't queue (7.0).** If its command queue is full, the receiver leaves the command unacknowledged so the sender retries it, rather than acknowledging it and dropping it. If every retry meets a full queue, the sender reports the failure. `?STATS` on the receiver counts these: `ETM: N command(s) refused unacknowledged - the command queue was full`
 
 ### Latency Impact
 
@@ -141,12 +143,12 @@ ETM boards periodically broadcast heartbeat packets to announce they're alive. T
 | Command | Description | Default |
 |---------|-------------|---------|
 | `?ETM,HB,sec` | Heartbeat interval in seconds | 10 |
-| `?ETM,MISS,count` | Missed heartbeats before board marked offline | 3 |
+| `?ETM,MISS,count` | Missed heartbeats before board marked offline | 5 |
 | `?ETM,BOOT,sec` | Random window at boot to stagger first heartbeats | 2 |
 
 ```
 ?ETM,HB,10          // Send heartbeat every 10 seconds
-?ETM,MISS,3         // Mark offline after 3 missed heartbeats (30 seconds)
+?ETM,MISS,5         // Mark offline after 5 missed heartbeats (55 seconds)
 ?ETM,BOOT,2         // Random boot window up to 2 seconds
 ```
 
@@ -154,7 +156,7 @@ ETM boards periodically broadcast heartbeat packets to announce they're alive. T
 
 1. Each board sends a heartbeat at the configured interval
 2. All other boards reset that board's "missed" counter
-3. If a board misses `?ETM,MISS,count` consecutive heartbeats, it's marked offline
+3. If a board misses `?ETM,MISS,count` consecutive heartbeats, it's marked offline — after (heartbeat interval + 1 s) × count, so (10 + 1) × 5 = 55 seconds by default
 4. When a board comes back online, it's automatically marked online again
 5. The `?STATS` command shows last-seen time and online status for each board
 
@@ -268,6 +270,14 @@ WCB3: Sent: 27, ACKd: 27, Retries: 0, Failed: 0, Online (last seen 6s ago)
 --------------------------------------------------------
 --- End of ESP-NOW Statistics ---
 ```
+
+Three more lines appear only when their count isn't zero (7.0):
+
+| Line | Meaning |
+|---|---|
+| `ESP-NOW: N frame(s) not sent - the radio's queue stayed full` | Frames given up because the radio stayed busy — see [Debug Mode → `[MESH]`](Debug-Mode#mesh--esp-now-transmit-problems) |
+| `ETM: N command(s) refused unacknowledged - the command queue was full` | Commands this board left unacknowledged so their senders would retry |
+| `USB/S0 input: N RX overflow(s) - bytes were lost` | Bytes lost on the USB console's input |
 
 ### Collecting Statistics From Other Nodes
 
