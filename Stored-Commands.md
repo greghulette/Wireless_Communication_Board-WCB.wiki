@@ -1,6 +1,6 @@
 # Stored Commands
 
-Stored commands allow you to save complex command sequences in the WCB's non-volatile storage (NVS) and recall them instantly with a simple key. This is perfect for animations, routines, and frequently-used command sequences.
+Stored commands allow you to save complex command sequences in the WCB's flash memory and recall them instantly with a simple key. This is perfect for animations, routines, and frequently-used command sequences.
 
 ---
 
@@ -21,7 +21,7 @@ Stored commands allow you to save complex command sequences in the WCB's non-vol
 
 ### What Are Stored Commands?
 
-Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a unique key name. They persist across reboots and sketch uploads, making them perfect for:
+Stored commands are command sequences saved in the board's flash with a unique key name. They persist across reboots and firmware updates, making them perfect for:
 - Complex animations
 - Multi-step routines
 - Frequently-used sequences
@@ -31,8 +31,8 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 - ✅ **Persistent storage** - Survives reboots and firmware updates
 - ✅ **Simple recall** - Execute with `;SEQkey` command
-- ✅ **2000 character limit** - Per stored command
-- ✅ **Unlimited storage** - Limited only by NVS space
+- ✅ **Up to 3,999 characters** - Per stored command
+- ✅ **32 KB sequence store** - Room for hundreds of sequences, kept apart from the board's settings (firmware 7.0+)
 - ✅ **Comment support** - Document your sequences with `***`
 - ✅ **Chainable** - Stored commands can call other stored commands
 
@@ -66,7 +66,7 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 
 **Parameters:**
 - `key` = Identifier (A-Z, a-z, 0-9, max 15 characters)
-- `value` = Command sequence (any valid WCB commands, max 2000 characters)
+- `value` = Command sequence (any valid WCB commands, max 3,999 characters)
 
 **Examples:**
 ```
@@ -100,6 +100,8 @@ Stored commands are command sequences saved to NVS (Non-Volatile Storage) with a
 | `?SEQ,CLEAR,ALL` | Clear all stored commands |
 
 > 💡 `?CONFIG` also shows all stored commands as part of the full configuration listing.
+
+> 💡 `?NVS` includes a `Sequences:` line showing how many sequences the board holds and how much of the 32 KB store they use.
 
 ---
 
@@ -199,8 +201,8 @@ Key: 'show' -> Value: ';M11^***Wave start^;T2000^;S4:SH1^***Sound^;M10^***Home'
 
 **Store parent:**
 ```
-?SEQ,SAVE,part1,;M11^;T1000^;M12
-?SEQ,SAVE,part2,;S1:PS1^;T1000^;S1:PS2
+?SEQ,SAVE,part1,;M11^;M21
+?SEQ,SAVE,part2,;S1:PS1^;S2:PS1
 ?SEQ,SAVE,full,;SEQpart1^;T2000^;SEQpart2
 ```
 
@@ -210,6 +212,15 @@ Key: 'show' -> Value: ';M11^***Wave start^;T2000^;S4:SH1^***Sound^;M10^***Home'
 ```
 
 **Result:** Executes part1, waits 2 seconds, executes part2
+
+**Rules for nesting:**
+- **Up to 8 levels deep.** A deeper call is refused: `Sequence nesting deeper than 8 — refusing to expand '<key>'.`
+- **A sequence may call the same sub-sequence as often as it likes** — `;SEQblink^;T500^;SEQblink^;T500^;SEQblink` runs `blink` three times.
+- **A sequence can never call itself**, directly or through others (`A` → `B` → `A`), even across a `;T` delay. The sequence runs once; the call to itself is refused:
+  ```
+  Sequence 'loop' recalls itself (directly or in a loop) — refusing to expand it again. Break the cycle in the stored sequence.
+  ```
+- **Keep the timing in the outer sequence.** Only one timed chain runs at a time, so a called sequence that contains its own `;T` replaces the caller's remaining timed steps, and the console says so: `⚠️ Timer sequence replaced mid-run — N remaining group(s) of the previous sequence dropped (nested timer sequences aren't supported).` In the example above, `part1` and `part2` have no `;T` of their own.
 
 ### Conditional Sequences (IF)
 
@@ -247,6 +258,8 @@ Key: 'test' -> Value: ';S1Hello^;S2World'
 Key: 'show' -> Value: ';M11^;T2000^;M10'
 --- End of Stored Commands ---
 ```
+
+> 💡 **In the [Config Tool](Config-Tool#stored-sequences)** the Stored Sequences table shows a page at a time (5/10/25/50/All), with a filter on name or contents and how much of the 32 KB store the board's sequences use.
 
 ---
 
@@ -514,7 +527,7 @@ Run `?BACKUP` and save the output — it includes all stored commands in a singl
 
 ### Character Limit Management
 
-**If command approaches 2000 characters:**
+**If a command approaches 3,999 characters:**
 
 **Option 1: Split into nested commands:**
 ```
@@ -541,45 +554,53 @@ After:  ?SEQ,SAVE,test,;T3000
 
 ### Storage Architecture
 
-**NVS namespace:** `stored_cmds`
+**Firmware 7.0 and later keep sequences in a store of their own** — a small file system in the board's flash (the `spiffs` partition of the `min_spiffs` layout), separate from the settings storage (NVS). Each sequence is one `key,value` line, in the order it was first saved; saving an existing key replaces it in place.
 
-**Key-value pairs:**
-- Key: Your command name (max 15 chars)
-- Value: Your command sequence (max 2000 chars)
+| Limit | Value |
+|-------|-------|
+| Key name | 15 characters |
+| Value | 3,999 characters |
+| Whole store | 32 KB (32,768 bytes) — each sequence takes its key, its value and 2 bytes |
 
-**Key list:**
-- Stored in `key_list` entry
-- Comma-separated list of all keys
-- Used for listing and iteration
-
-### Storage Example
-
+A save that would pass a limit is refused, and nothing changes:
 ```
-Namespace: stored_cmds
-Keys:
-  wave → ";M11"
-  test → ";S1Hello^;S2World"
-  show → ";M11^;T2000^;M10"
-  key_list → "wave,test,show,"
+Sequence key 'super_long_name1' is 16 characters — the limit is 15. Not stored.
+Failed to store sequence 'show' (it is 4120 characters - the limit is 3999). Not stored.
+Failed to store sequence 'show' (the sequence store is full - see ?NVS). Not stored.
 ```
 
-### Memory Considerations
+The board reports the store at every boot:
+```
+[SEQ] 26 stored sequence(s) in the sequence store (3412 of 32768 bytes)
+```
 
-**NVS limits:**
-- Total NVS: ~4KB available for user data
-- Per-key overhead: ~24 bytes
-- Practical limit: ~50-100 stored commands
+> **📝 Firmware 6.2.1 and earlier** kept sequences in the settings storage (NVS namespace `stored_cmds`), shared with every other setting — about 50 typical sequences fitted, and a long one could fail to save.
 
-**Character limits:**
-- Key name: 15 characters (NVS limitation)
-- Value: 2000 characters
-- Total stored: Limited by NVS space
+### Upgrading from 6.2.1
+
+**Your sequences move into the new store on their own** the first time a board boots 7.0. Each one is read back from the new store before it is removed from the old one:
+```
+[SEQ] Moved 26 sequence(s) from the settings store into the sequence store.
+```
+
+> **⚠️ Going back to 6.2.1:** 6.2.1 can't read the sequence store, and the sequences have left the settings storage, so a board downgraded to 6.2.1 shows **no stored sequences**. Take a `?BACKUP` before downgrading and paste it back afterwards.
+
+### What Keeps and What Clears Them
+
+| Action | Sequences |
+|--------|-----------|
+| Reboot, firmware update (USB **Update FW** or [OTA](OTA-Updates)) | Kept |
+| `?SEQ,CLEAR,ALL` | Cleared |
+| `?ERASE,NVS`, or the Config Tool's **Factory Reset** | Cleared — a factory reset takes the sequences with the settings |
+| A full flash erase | Cleared |
+
+If the sequence store can't be opened at boot, the board keeps its sequences in the settings storage for that boot and says so (`[SEQ] Stored sequences are kept in the settings store this boot: …`); they move back into the store at the next boot that can open it.
 
 ### Execution Process
 
 **When `;SEQkey` is received:**
 
-1. **Lookup:** Search NVS for key
+1. **Lookup:** Search the sequence store for key
 2. **Load:** Retrieve command string
 3. **Parse:** Check if timer command
 4. **Execute:**
@@ -592,8 +613,8 @@ Keys:
 
 **Lookup time:** <10ms typical
 **Execution:** Same as direct command
-**Storage write:** ~50ms
-**Storage read:** ~10ms
+
+> **📝 A sequence runs whole or not at all.** If the command queue has no room for every command in a sequence, none of it runs: `Sequence 'show' has 60 commands and the command queue has room for 40 — not run. Split it with ;T, or into smaller sequences.`
 
 ---
 
@@ -623,13 +644,13 @@ Keys:
 
 ### Storage Failed
 
-**Symptom:** "Failed to store command" or no confirmation
+**Symptom:** "Failed to store sequence" or no confirmation
 
 **Solutions:**
 - ✅ Check key name is ≤15 characters
-- ✅ Verify value is ≤2000 characters
-- ✅ NVS may be full: clear old commands with `?SEQ,CLEAR,ALL`
-- ✅ Try `?ERASE,NVS` if NVS corrupted
+- ✅ Verify value is ≤3,999 characters
+- ✅ The sequence store may be full: check the `Sequences:` line of `?NVS`, and clear sequences you no longer use with `?SEQ,CLEAR,key`
+- ✅ Try `?ERASE,NVS` if storage is corrupted (this erases everything — `?BACKUP` first)
 - ✅ Check for special characters in key
 
 ### Commands Lost After Reboot
@@ -637,9 +658,10 @@ Keys:
 **Symptom:** Stored commands disappear
 
 **Solutions:**
-- ✅ Commands should persist — check NVS health
+- ✅ Commands should persist — check the `Sequences:` line of `?NVS`
 - ✅ Verify "Stored:" confirmation appeared
 - ✅ Don't power off during "Storing..." message
+- ✅ Downgraded to 6.2.1? It can't read the 7.0 sequence store — see [Upgrading from 6.2.1](#upgrading-from-621)
 - ✅ Check for flash corruption
 - ✅ Try storing again with different key
 
@@ -678,39 +700,28 @@ Keys:
 
 Controller decides which to call based on state.
 
-### Recursive Commands (Use Carefully)
+### Repeating a Sequence
 
-**Looping animation:**
-```
-?SEQ,SAVE,loop,;M11^;T1000,;M12^;T1000,;SEQloop
-```
+**Firmware 7.0 refuses a sequence that calls itself**, directly or through a ring of others, even across a `;T` delay (see [Nested Stored Commands](#nested-stored-commands)). Earlier firmware let a sequence re-trigger itself endlessly; that pattern no longer runs.
 
-**Stop with:**
+**To repeat an animation,** call it several times from one sequence:
 ```
-?STOP
+?SEQ,SAVE,wave,;M11
+?SEQ,SAVE,wave3,;SEQwave^;T1000^;SEQwave^;T1000^;SEQwave
 ```
 
-> **⚠️ Warning:** Infinite loops! Always have a stop mechanism.
+…or have your controller trigger it again each time you want it.
 
 ### Progressive Sequences
 
 **Build up complexity:**
 ```
 ?SEQ,SAVE,start,;M11
-?SEQ,SAVE,mid,;SEQstart^;T1000,;M12
-?SEQ,SAVE,full,;SEQmid^;T1000,;M13
+?SEQ,SAVE,mid,;SEQstart^;M12
+?SEQ,SAVE,full,;SEQmid^;T1000^;M13
 ```
 
-### State Machines
-
-**Use keys as states:**
-```
-?SEQ,SAVE,state1,;M11^;T2000,;SEQstate2
-?SEQ,SAVE,state2,;M12^;T2000,;SEQstate3
-?SEQ,SAVE,state3,;M13^;T2000,;SEQstate1
-```
-
-Trigger: `;SEQstate1` starts the cycle
+Keep the `;T` delays in the outermost sequence — see the timing rule under [Nested Stored Commands](#nested-stored-commands).
 
 ---
 
