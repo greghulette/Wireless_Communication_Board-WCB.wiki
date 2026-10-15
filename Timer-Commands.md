@@ -44,8 +44,18 @@ The WCB timer system allows you to schedule command execution with millisecond p
 ```
 
 ### Parameters
-- **delay** - Time in milliseconds (1 to 1,800,000 = 30 minutes max)
+- **delay** - Time in milliseconds (1 to 1,800,000 = 30 minutes max), written straight after the `;T` — `;T2000`, not `;T,2000`
 - **command** - Any valid WCB command (optional)
+
+**Out-of-range delays:**
+- A delay over 30 minutes is capped, and the console always says so:
+  ```
+  ⏱️ Delay capped to 1800000 ms : originally requested 3600000 ms
+  ```
+- A **negative** delay refuses the whole chain — nothing in it runs, so a typo can't fire the steps it was meant to delay:
+  ```
+  ⚠️ Timer refused: ';T-500' is a negative delay. Nothing in this chain was run.
+  ```
 
 ### Key Behavior
 The delay applies **AFTER** the current group of commands executes:
@@ -134,7 +144,7 @@ Execution:
 
 ### Parsing and Grouping
 
-When a command contains `;T`, the WCB enters timer mode:
+When a chain contains a timer token, the WCB enters timer mode. A timer token is a whole `^`-separated part that starts with `;T` or `;t` followed by a number — so a `;t` inside other text, like `;S1set;temp`, is just text and doesn't start the timer engine.
 
 1. Commands are split by delimiter (`^`)
 2. Commands group together until `;T` is encountered
@@ -163,7 +173,8 @@ Groups:
 **Timing:**
 - Uses FreeRTOS `millis()` for millisecond precision
 - Non-blocking - runs in main loop via `processCommandGroups()`
-- Maximum delay: 1,800,000ms (30 minutes) - automatically capped
+- Maximum delay: 1,800,000ms (30 minutes) - automatically capped, with a message
+- **One timed chain at a time.** Starting another — typing one, or a sequence recalling a sequence that has its own `;T` — replaces the one that's running, and the console says so: `⚠️ Timer sequence replaced mid-run — N remaining group(s) of the previous sequence dropped (nested timer sequences aren't supported).`
 
 **Command Queue:**
 - Each group's commands enqueue when delay expires
@@ -261,11 +272,14 @@ Sequences complete automatically after all groups execute.
 ```
 Play sound, wait 200ms, start servo, wait 3s, stop servo
 
-### Looping Animation (via Stored Command)
+### Repeating an Animation (via Stored Command)
 ```
-?CSloop,;S1:PS1^;T1000^;S1:PS2^;T1000^;Cloop
+?CSblink,;S1:PS1
+?CSblink3,;Cblink^;T1000^;Cblink^;T1000^;Cblink
 ```
-Creates infinite loop - use `?STOP` to exit
+Runs `blink` three times, a second apart.
+
+> **📝 A stored sequence can't call itself (firmware 7.0+).** Older firmware let `?CSloop,…^;Cloop` loop until `?STOP`. 7.0 refuses a sequence that recalls itself — directly, through others, or across a `;T` delay — so repeat it explicitly as above, or re-trigger it from your controller. See [Stored Commands](Stored-Commands#nested-stored-commands).
 
 ### Complex Choreography
 ```
@@ -279,7 +293,9 @@ Three boards execute coordinated animations
 
 | Issue | Solution |
 |-------|----------|
-| Sequence not executing | Verify `;T` syntax, check delays are numbers |
+| Sequence not executing | Verify `;T` syntax, check delays are numbers written straight after `;T` (`;T2000`) |
+| "Timer refused: … negative delay" | A `;T` has a minus sign — fix it; nothing in that chain ran |
+| Rest of a sequence never runs | A sequence it called has its own `;T` and replaced it — keep the delays in the outer sequence |
 | Stops early | Enable `?DON`, check for syntax errors |
 | Wrong timing | Verify milliseconds (not seconds) |
 | Commands execute immediately | First group before `;T` is intentional |
