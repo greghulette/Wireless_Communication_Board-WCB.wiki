@@ -30,7 +30,7 @@ The first release since 6.2.1. WCBs can now host or join WiFi, stored sequences 
 
 - **`?DEBUG,MGMT` carries the management chatter** — other boards' statistics reports and remote-terminal renewals — so `?DEBUG,ON` shows only the commands you're debugging.
 - **Remote terminals end on their own** 30 seconds after the last `?RTERM,START`. The Config Tool renews them every 12 seconds while a board is managed, so a closed page no longer leaves boards mirroring their consoles over the mesh.
-- **A stored sequence can't call itself**, directly or through others, even across a `;T` delay — the recall is refused. Sequences nest up to 8 levels deep and may call the same sub-sequence repeatedly. A sequence that re-triggered itself to loop no longer does.
+- **A sub-sequence can be called more than once.** A sequence that calls the same sub-sequence twice runs it both times; 6.2.1 refused the second call as a loop. Sequences nest up to 8 levels deep. A sequence that calls itself, directly or through others, is still refused, as it has been since 6.2.1.
 - **Timer chains are stricter.** A chain is timed only when one of its parts is a real `;T<number>` token; a delay over 30 minutes is capped with a message; a negative delay refuses the whole chain.
 - **`?LED,PIN` refuses pins that would lock a board out** — flash and PSRAM pins, the USB console's UART, the ESP32-S3's USB pins, and pins a serial port or PWM output uses.
 - **One port, one owner.** Devices, PWM, the Kyber and serial mappings refuse a port another of them already uses. **Kyber LOCAL takes only its own port, which must be S1 or S2**; the other hardware port is free for a Maestro, a device or PWM. Moving or clearing the Kyber gives its old port back (9600 baud, broadcasts on).

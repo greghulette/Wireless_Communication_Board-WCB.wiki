@@ -702,7 +702,7 @@ Controller decides which to call based on state.
 
 ### Repeating a Sequence
 
-**Firmware 7.0 refuses a sequence that calls itself**, directly or through a ring of others, even across a `;T` delay (see [Nested Stored Commands](#nested-stored-commands)). Earlier firmware let a sequence re-trigger itself endlessly; that pattern no longer runs.
+**A sequence that calls itself is refused** (firmware 6.2.1 and later), directly or through a ring of others, even across a `;T` delay (see [Nested Stored Commands](#nested-stored-commands)). Firmware before 6.2.1 let a sequence re-trigger itself endlessly; that pattern no longer runs.
 
 **To repeat an animation,** call it several times from one sequence:
 ```

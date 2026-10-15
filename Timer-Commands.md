@@ -279,7 +279,7 @@ Play sound, wait 200ms, start servo, wait 3s, stop servo
 ```
 Runs `blink` three times, a second apart.
 
-> **📝 A stored sequence can't call itself (firmware 7.0+).** Older firmware let `?CSloop,…^;Cloop` loop until `?STOP`. 7.0 refuses a sequence that recalls itself — directly, through others, or across a `;T` delay — so repeat it explicitly as above, or re-trigger it from your controller. See [Stored Commands](Stored-Commands#nested-stored-commands).
+> **📝 A stored sequence can't call itself (firmware 6.2.1+).** Older firmware let `?CSloop,…^;Cloop` loop until `?STOP`. Since 6.2.1 the firmware refuses a sequence that recalls itself — directly, through others, or across a `;T` delay — so repeat it explicitly as above, or re-trigger it from your controller. See [Stored Commands](Stored-Commands#nested-stored-commands).
 
 ### Complex Choreography
 ```

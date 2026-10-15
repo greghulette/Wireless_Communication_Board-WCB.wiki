@@ -187,8 +187,8 @@ Use `?stats` to monitor ESP-NOW communication reliability. This is helpful for:
 - ✅ Verify key exists
 - ✅ Check key name matches exactly (case sensitive)
 - ✅ Re-store command: `?CSkey,command`
-- ✅ Firmware 7.0: a sequence that calls itself (directly or through others) is refused — look for `recalls itself` on the console. See [Stored Commands](Stored-Commands#nested-stored-commands)
-- ✅ Firmware 7.0: a board downgraded to 6.2.1 can't see sequences saved in 7.0's sequence store — restore them from a `?BACKUP`
+- ✅ Since firmware 6.2.1 a sequence that calls itself (directly or through others) is refused — look for `recalls itself` on the console. See [Stored Commands](Stored-Commands#nested-stored-commands)
+- ✅ Downgraded to 6.2.1? It shows no stored sequences at all: 7.0 moved them into its own sequence store, which 6.2.1 can't read — restore them from a `?BACKUP` taken on 7.0
 
 ### Broadcasts Not Received
 
