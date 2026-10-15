@@ -40,7 +40,7 @@ A WCB with WiFi on is a **doorway**: every board on the mesh is reachable throug
 |---|---|---|
 | **OFF** | ESP-NOW only — no WiFi at all | The default. Most droids never need anything else |
 | **AP** | The board hosts its own access point | A droid in the field: self-contained, no router needed |
-| **JOIN** | The board joins an existing network — a NaviCore's access point, typically | One network reaches everything, and your phone keeps its internet |
+| **JOIN** | The board joins an existing network — a NaviCore's access point, typically | One network reaches everything — and on a network with internet access, your phone keeps it |
 
 > **📝 JOIN never falls back to hosting.** If the network can't be found, the board keeps looking (every 5 seconds, for ever) and says so. It will not quietly turn itself into an access point.
 
@@ -99,7 +99,7 @@ Free heap     : 17840 bytes (min since boot 11204)
 | **Association** *(JOIN)* | `connected` or `not connected`, with the number of attempts so far |
 | **IP address** | An access point is always at `192.168.4.1`. A joined board shows the address its network gave it |
 | **Radio channel** | Must equal the mesh channel. A mismatch reads `*** MISMATCH — OFF-MESH ***` — see [The Channel Rule](#the-channel-rule) |
-| **WS endpoint** | The console's address and how many clients are on it. `NOT RUNNING` means WiFi never came up |
+| **WS endpoint** | The console's address and how many clients are on it. `NOT RUNNING` means WiFi isn't up yet — or the console failed to start, which the boot log explains |
 
 ---
 
@@ -117,7 +117,7 @@ Free heap     : 17840 bytes (min since boot 11204)
 
 The mesh channel is set with `?WCBCH,<1-11>` (default **1**), and like WiFi it applies at the next reboot. **Every WCB and every client device on the mesh must use the same channel** — change them all, then reboot them together.
 
-While WiFi is up the board also checks every 30 seconds that its radio is still on the mesh channel, and prints a warning if it ever isn't:
+In AP mode the board also checks every 30 seconds that its radio is still on the mesh channel (a joined board checks its network's channel all the time), and prints a warning if it ever isn't:
 ```
 [WIFI] WARNING: radio is on channel 6 but the mesh is on 1 — this board cannot reach the mesh.
 ```
