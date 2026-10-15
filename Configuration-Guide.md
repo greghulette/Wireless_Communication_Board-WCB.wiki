@@ -40,14 +40,15 @@ Complete guide to configuring your Wireless Communication Board system. This pag
 - ETM settings
 - Stored command sequences
 - Command delimiters
+- [WiFi](WiFi) (firmware 7.0+, off by default)
 
 ### Configuration Persistence
 
-All settings are stored in NVS (Non-Volatile Storage):
+All settings are stored in NVS (Non-Volatile Storage) — except stored sequences, which firmware 7.0 keeps in a sequence store of their own (see [Stored Commands](Stored-Commands#storage-architecture)):
 - ✅ Survives reboots
 - ✅ Survives firmware updates (if not erasing flash)
 - ✅ Can be backed up via `?backup`
-- ✅ Can be reset with `?ERASE,NVS`
+- ✅ Can be reset with `?ERASE,NVS` (stored sequences included)
 
 ### When to Configure
 
@@ -256,7 +257,7 @@ If you enable debugging (`?DEBUG,ON`) you will see this being received on WCB2 a
 **Valid baud rates:**
 - 110, 300, 600, 1200, 2400, 9600, 14400, 19200, 38400, 57600, 115200, 128000, 256000
 
-> **⚠️ Note:** Serial ports 3, 4, and 5 are software serial. Do not exceed 57600 baud on these ports.
+> **⚠️ Note:** Serial ports 3, 4, and 5 are software serial. Do not exceed 57600 baud on these ports — from 7.0, `?BAUD` refuses 128000 and 256000 there and warns at 115200.
 
 ---
 
@@ -444,7 +445,7 @@ Connect a SparkFun MP3 Trigger to any available serial port and configure it wit
 
 Where:
 - `S<port>` = Serial port the MP3 Trigger is connected to (S1-S5)
-- `<baud>` = 9600 or 38400 (38400 requires hardware serial S1 or S2)
+- `<baud>` = 9600 or 38400 (either works on any port, S3-S5 included, from firmware 7.0)
 - `V<vol>` = Default volume (0 = loudest, 64 = inaudible ceiling)
 
 **Examples:**
@@ -467,7 +468,7 @@ Where:
 **Notes:**
 - The MP3 port is reserved exclusively — it will not participate in broadcast
 - Volume is sent before every play command (handles MP3 Trigger boot timing)
-- Software serial (S3-S5) limited to 9600 baud
+- Software serial (S3-S5) takes either rate from firmware 7.0 (earlier firmware limited it to 9600)
 
 See [MP3 Trigger](MP3-Trigger) for full hardware setup, commands, and callback details.
 
@@ -729,6 +730,7 @@ This generates a complete restore string with ALL current settings including:
 - Maestro configurations with actual saved baud rates
 - ETM settings
 - Stored command sequences
+- WiFi settings, passwords included (firmware 7.0+) — keep backups private
 - CRC32 checksum for integrity verification
 
 Two versions are output:
@@ -747,7 +749,7 @@ Paste the backup string directly into the serial monitor. The board processes al
 ?ERASE,NVS
 ```
 
-Erases ALL NVS settings and reboots. Always run `?backup` before doing this.
+Erases ALL NVS settings — and, from firmware 7.0, the stored sequences and WiFi settings — and reboots. Always run `?backup` before doing this.
 
 ---
 

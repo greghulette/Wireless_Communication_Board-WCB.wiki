@@ -10,7 +10,7 @@ A WCB can host a DFPlayer **and** an MP3 Trigger at the same time, on different 
 
 Both of these bite people who assume the two boards behave alike.
 
-1. **Baud is fixed at 9600.** The module offers nothing else, so `?DFP` rejects any other value. Because 9600 is slow, *any* port works — including the SoftwareSerial ones (S3–S5), which the MP3 Trigger can't use above 9600.
+1. **Baud is fixed at 9600.** The module offers nothing else, so `?DFP` rejects any other value. Because 9600 is slow, *any* port works — including the SoftwareSerial ones (S3–S5).
 2. **Volume runs the other way.** A DFPlayer is **`0` = silent … `30` = loudest**. An MP3 Trigger is `0` = loudest … `64` = inaudible. Copying a volume number from one config to the other gives you the opposite of what you wanted.
 
 ---

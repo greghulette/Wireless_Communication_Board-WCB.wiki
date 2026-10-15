@@ -65,7 +65,7 @@ Connect the HCR to one of the WCB's serial ports (TX → HCR RX, RX → HCR TX, 
 common ground). Then reserve that port for the HCR in firmware.
 
 - Hardware UART ports (S1, S2) support the full baud range.
-- Software-serial ports (S3–S5) are **9600 baud only**.
+- Software-serial ports (S3–S5) take up to **57600 baud** (firmware 7.0+; earlier firmware allowed 9600 only). 115200 needs S1 or S2.
 - The HCR's serial baud must match what you configure here.
 
 ---
@@ -79,7 +79,7 @@ common ground). Then reserve that port for the HCR in firmware.
 | `?HCR,CLEAR` | Release the HCR port | `?HCR,CLEAR` |
 | `?HCR,LIST` | Show HCR configuration and link status | `?HCR,LIST` |
 
-`baud`: 9600 / 19200 / 38400 / 57600 / 115200 (S3–S5: 9600 only).
+`baud`: 9600 / 19200 / 38400 / 57600 / 115200 (S3–S5: up to 57600 from firmware 7.0).
 
 ```
 ?HCR,PORT,S1:9600     // HCR on Serial1 at 9600

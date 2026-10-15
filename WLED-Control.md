@@ -54,7 +54,7 @@ We are **not** modifying WLED. The WCB simply *talks to* a stock WLED board over
 
 > **📝 Fire‑and‑forget.** The WCB sends commands but does **not** read WLED back. There is no state shadowing — `?WLED,STATUS` reports the WCB's config, not WLED's live state.
 
-> **⚠️ Effectively hardware serial only.** WLED's serial default is 115200, and software serial ports (S3–S5) are unreliable above 9600 — so the firmware **blocks** WLED above 9600 on those ports. Use a **hardware UART (S1 or S2)**.
+> **⚠️ Use a hardware port for WLED's default speed.** WLED's serial default is 115200, and software serial ports (S3–S5) only receive reliably up to 57600 — so the firmware **blocks** WLED above 57600 on those ports (above 9600 before firmware 7.0). Use a **hardware UART (S1 or S2)**, or set the WLED's serial speed to 57600 to use S3–S5.
 
 ---
 
@@ -166,7 +166,7 @@ Runtime `;L` commands only work after the WLED has been registered.
 ?WLED,3:W2S1:115200      // WLED 3 lives on WCB2 S1
 ```
 
-> **⚠️ Software serial blocked at high baud:** S3–S5 are software serial. The firmware refuses WLED above 9600 on those ports and tells you to use S1/S2. Since WLED wants 115200, **WLED is a hardware‑serial feature in practice.**
+> **⚠️ Software serial blocked at high baud:** S3–S5 are software serial. The firmware refuses WLED above 57600 on those ports (9600 before firmware 7.0) and tells you to use S1/S2 or 57600. Since WLED defaults to 115200, **use a hardware port unless you change the WLED's serial speed.**
 
 **What registering a *local* WLED does automatically:**
 - Sets the port to the requested baud rate (applied live)
@@ -497,7 +497,7 @@ The pre‑6.2 singular keys (`port` / `baud` / `en`) are migrated into slot 0 as
 - ✅ Check **TX → RX** wiring and a **common ground**
 - ✅ Verify the WLED board's **LED data pin is not on GPIO1/GPIO3** (the #1 cause)
 - ✅ Confirm WLED's serial is at **115200** (its default)
-- ✅ Make sure you used a **hardware port (S1/S2)** — S3–S5 are blocked above 9600
+- ✅ Make sure you used a **hardware port (S1/S2)** — S3–S5 are blocked above 57600 (9600 before firmware 7.0)
 - ✅ Enable `?DEBUG,ON` to see `[WLED-DBG] TX -> {…}` lines confirming what's sent
 
 ### "WLED n not configured"

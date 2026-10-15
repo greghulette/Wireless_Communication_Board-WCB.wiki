@@ -42,7 +42,7 @@ The [SparkFun MP3 Trigger v2.x](https://www.sparkfun.com/products/13720) is a st
 
 > **📝 Note:** The MP3 port is reserved exclusively — it does not participate in broadcast or normal serial processing.
 
-> **⚠️ Software serial limit:** 38400 baud requires a hardware serial port (Serial1 or Serial2). Serial3-5 are software serial and limited to 9600 baud.
+> **📝 Any port, either rate (firmware 7.0+):** 9600 and 38400 both work on every port, Serial3-5 included. Earlier firmware limited the software-serial ports (Serial3-5) to 9600, so 38400 needed Serial1 or Serial2.
 
 ---
 
@@ -516,7 +516,7 @@ Use a numeric prefix to control order precisely.
 - More than fast enough for 1-2 byte commands
 
 **38400 baud:**
-- Use only on hardware serial (Serial1 or Serial2)
+- Works on any port from firmware 7.0 (earlier firmware: Serial1 or Serial2 only)
 - Required if set in `MP3TRIGR.INI` on the SD card
 - Slightly faster response for high-frequency play commands
 
