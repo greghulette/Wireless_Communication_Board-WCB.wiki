@@ -49,6 +49,8 @@ Without ETM, WCB sends ESP-NOW messages in a fire-and-forget fashion — fast, b
 
 > **⚠️ All WCBs must have matching CHKSM settings.** A board with CHKSM ON will reject all packets from a board with CHKSM OFF.
 
+> **⚠️ [WDP discovery](WDP-Discovery) and [channel sync](Channel-Sync) ride ETM.** With ETM off there are no adverts, and a board neither follows the mesh to another channel nor searches for a missing board.
+
 ---
 
 ## How ETM Works

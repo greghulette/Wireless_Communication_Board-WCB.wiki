@@ -112,7 +112,7 @@ The browser drives the whole transfer end to end; the relay board is a **statele
 - **Lost acknowledgement** → re-sent with the next fragment.
 - A silently corrupted byte can't ship, because the whole image is verified before the boot switch.
 
-**Speed:** firmware moves 192 bytes per packet, so wireless is meaningfully slower than a 921600 USB transfer. It's the trade for not having to reach the board.
+**Speed:** firmware moves 192 bytes per packet, but the Config Tool keeps several packets in flight and lets the target's acknowledged position pull them along, so a full image takes **about 3 minutes a board** on a quiet mesh — whether the relay is plugged in over USB or reached over WiFi through [Intellex](https://github.com/greghulette/Intellex/wiki/Connecting). That's still slower than a 921600 USB transfer to the board itself; it's the trade for not having to reach the board. The speed comes from the Config Tool alone, so it works with the firmware already on your relay and target boards.
 
 > **💡 Combined with a [management relay](Management-Relay), this means one USB cable can update every board in the droid.**
 

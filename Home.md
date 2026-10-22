@@ -31,6 +31,7 @@ New to WCB? Start here:
 - **[ESP-NOW Communication](ESP-NOW-Communication)** - Wireless mesh networking between WCB boards
 - **[Ensured Transmission Mode (ETM)](ETM)** - Guaranteed delivery with ACK, retry, and heartbeat monitoring
 - **[WDP — Wireless Discovery](WDP-Discovery)** - Boards find each other and configure themselves automatically
+- **[Channel Sync](Channel-Sync)** - The whole mesh on one radio channel, and stray boards brought home
 - **[Stored Commands](Stored-Commands)** - Save and recall command sequences
 
 ### Advanced Features

@@ -25,6 +25,7 @@
 - [ESP-NOW Wireless](ESP-NOW-Communication)
 - [ETM — Ensured Transmission](ETM)
 - [WDP — Discovery](WDP-Discovery)
+- [Channel Sync](Channel-Sync)
 - [Broadcasts](Broadcast)
 
 ---

@@ -6,12 +6,15 @@ WiFi is **off by default**. While it is off, a board behaves exactly as it alway
 
 > **📌 New in 7.0.**
 
+> **⚠️ Updating a board that is in JOIN mode from 7.0.1?** It keeps WiFi **off** until it has an access token. Set one and reboot — `?WIFI,TOKEN,<token>`, then `?REBOOT`. See [The Access Token](#the-access-token).
+
 ---
 
 ## Table of Contents
 - [Why Use It](#why-use-it)
 - [The Three Modes](#the-three-modes)
 - [Commands](#commands)
+- [The Access Token](#the-access-token)
 - [The Channel Rule](#the-channel-rule)
 - [The WebSocket Console](#the-websocket-console)
 - [In the Config Tool](#in-the-config-tool)
@@ -40,7 +43,7 @@ A WCB with WiFi on is a **doorway**: every board on the mesh is reachable throug
 |---|---|---|
 | **OFF** | ESP-NOW only — no WiFi at all | The default. Most droids never need anything else |
 | **AP** | The board hosts its own access point | A droid in the field: self-contained, no router needed |
-| **JOIN** | The board joins an existing network — a NaviCore's access point, typically | One network reaches everything — and on a network with internet access, your phone keeps it |
+| **JOIN** | The board joins an existing network — a NaviCore's access point, typically | One network reaches everything — and on a network with internet access, your phone keeps it. **Needs an [access token](#the-access-token)** |
 
 > **📝 JOIN never falls back to hosting.** If the network can't be found, the board keeps looking (every 5 seconds, for ever) and says so. It will not quietly turn itself into an access point.
 
@@ -50,12 +53,14 @@ A WCB with WiFi on is a **doorway**: every board on the mesh is reachable throug
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?WIFI` | Show the WiFi status: mode, address, channel, clients | `?WIFI` |
+| `?WIFI` | Show the WiFi status: mode, address, channel, clients, whether a token is set | `?WIFI` |
 | `?WIFI,OFF` | ESP-NOW only (the default) | `?WIFI,OFF` |
 | `?WIFI,AP,<ssid>,<password>` | Host an access point | `?WIFI,AP,MyDroidAP,mypassword` |
-| `?WIFI,JOIN,<ssid>,<password>` | Join an existing network | `?WIFI,JOIN,MyNetwork,mypassword` |
+| `?WIFI,JOIN,<ssid>,<password>` | Join an existing network (needs an [access token](#the-access-token)) | `?WIFI,JOIN,MyNetwork,mypassword` |
+| `?WIFI,TOKEN,<token>` | Set the [access token](#the-access-token): 8–32 characters, no spaces, none of `,` `^` `;` `?` `"` `\` | `?WIFI,TOKEN,dome-lock-77` |
+| `?WIFI,TOKEN,CLEAR` | Remove the access token | `?WIFI,TOKEN,CLEAR` |
 
-> **⚠️ Settings apply at the next reboot.** `?WIFI,…` saves the setting and prints `Reboot to apply.` — send `?REBOOT` when you're ready. This is deliberate: switching the radio while a config push is still arriving would cut the push off halfway.
+> **⚠️ Settings apply at the next reboot.** `?WIFI,…` saves the setting and prints `Reboot to apply.` — send `?REBOOT` when you're ready. This is deliberate: switching the radio while a config push is still arriving would cut the push off halfway. **The access token is the exception:** it applies at once, to connections opened after it.
 
 **Rules the firmware enforces** (a refused command saves nothing):
 
@@ -73,6 +78,7 @@ A WCB with WiFi on is a **doorway**: every board on the mesh is reachable throug
 
 **Example — join a NaviCore's access point:**
 ```
+?WIFI,TOKEN,dome-lock-77       // JOIN needs an access token
 ?WIFI,JOIN,NaviCore-20,mypassword
 ?REBOOT
 ```
@@ -89,6 +95,7 @@ Interface     : up
 IP address    : 192.168.4.1
 Radio channel : 1  (mesh channel 1)
 WS endpoint   : ws://192.168.4.1/ws  (1 client(s) connected)
+Token         : set
 Free heap     : 17840 bytes (min since boot 11204)
 ------------------------------------------------------
 ```
@@ -100,6 +107,58 @@ Free heap     : 17840 bytes (min since boot 11204)
 | **IP address** | An access point is always at `192.168.4.1`. A joined board shows the address its network gave it |
 | **Radio channel** | Must equal the mesh channel. A mismatch reads `*** MISMATCH — OFF-MESH ***` — see [The Channel Rule](#the-channel-rule) |
 | **WS endpoint** | The console's address and how many clients are on it. `NOT RUNNING` means WiFi isn't up yet — or the console failed to start, which the boot log explains |
+| **Token** | `set` or `none` — the token itself is never printed. In JOIN mode, `none - JOIN will not start` means the board is waiting for one |
+
+---
+
+## The Access Token
+
+**The access token is the WiFi console's login.** With one set, a client that connects to `ws://<board>/ws` is sent nothing, and nothing it sends runs, until it signs in with the token. **[Intellex](https://github.com/greghulette/Intellex/wiki/Connecting)** asks you for it once and signs in for you from then on.
+
+| Mode | Access token |
+|---|---|
+| **AP** | Optional. The access point's password already decides who can reach the console; a token, when set, is required as well |
+| **JOIN** | **Required.** On someone else's network — a NaviCore's, a home router, a convention's WiFi — every device on that network can reach the console. **A JOIN board with no token keeps WiFi off** |
+
+```
+?WIFI,TOKEN,dome-lock-77
+```
+
+- **8–32 characters:** letters, digits and punctuation, with **no spaces** and **none of** `,` `^` `;` `?` `"` `\`. A token that breaks the rule is refused and nothing changes.
+- **Applies at once,** to connections opened after it. A client already signed in stays signed in — including the one that sent the command.
+- **Never printed.** `?WIFI` shows only `set` or `none`.
+- **Travels with the config.** `?BACKUP` and a config pull carry it, like the ESP-NOW password, so a restore puts it back. A backup from a board with no token leaves the target's token as it is.
+- **`?WIFI,TOKEN,CLEAR`** removes it. A factory reset (`?ERASE,NVS`) erases it with the other WiFi settings.
+- **USB never needs it.** The token guards WiFi connections only.
+
+> **⚠️ A board updated from 7.0.1 in JOIN mode does not start WiFi until it has a token.** 7.0.1 joined without one; current firmware refuses, and says so at every boot:
+> ```
+> [WIFI] JOIN REFUSED: no WebSocket token is set, so WiFi stays OFF.
+> [WIFI] Fix:  ?WIFI,TOKEN,<token>   then reboot
+> ```
+> **The fix** — over USB, or through another board from the [Config Tool](#in-the-config-tool):
+> ```
+> ?WIFI,TOKEN,<token>
+> ?REBOOT
+> ```
+> ESP-NOW keeps working the whole time, so the board stays reachable through the mesh.
+
+### Signing in
+
+What a client does. **Intellex does all of this for you.**
+
+| The board sends | When |
+|---|---|
+| `[AUTH:REQUIRED]` | As a client connects, and for each line it sends before signing in — that line is dropped, never run |
+| `[AUTH:OK]` | `?AUTH,<token>` matched: signed in until the client disconnects |
+| `[AUTH:FAIL]` | Wrong token. The board then closes the connection |
+
+- **For 1 second after any failed `?AUTH`, every `?AUTH` fails**, on every connection — wait a moment before trying again.
+- **A client that hasn't signed in within 15 seconds is disconnected.**
+- **With no token set, nothing changes.** Nothing is sent on connect, and `?AUTH,<anything>` answers `[AUTH:OK]`, so a client can always send it.
+- **`?AUTH` typed on USB or sent over the mesh does nothing.**
+
+NaviCore's WiFi console and a management relay's use the same sign-in.
 
 ---
 
@@ -108,14 +167,20 @@ Free heap     : 17840 bytes (min since boot 11204)
 **WiFi always runs on the mesh channel, and you can't set it separately.** The ESP32 has one radio, so WiFi and ESP-NOW share a channel. A WiFi channel that disagreed with the mesh would be a silent blackout — every ESP-NOW packet dropped, and nothing on the other boards saying why — so it isn't offered as a choice.
 
 - **AP mode:** the access point is hosted on the mesh channel. Nothing to do.
-- **JOIN mode:** the network you join **must already be on the mesh channel**. A NaviCore hosts its access point on its own mesh channel, so joining one always matches. If the board finds the network on another channel, it hangs up rather than go deaf:
+- **JOIN mode, with [channel sync](Channel-Sync) on** (the default): if the network is on another channel, the board **moves the whole mesh there**, then joins:
+  ```
+  [WIFI] "MyNetwork" is not on channel 1 - looking on every channel
+  [WIFI] found "MyNetwork" on channel 6 - the mesh moves there, then this board joins it
+  ```
+  It looks on every channel at once, then 1, 2, 4, 8, 16 and 30 minutes after the network went missing, then every 30 minutes — about 1.5 seconds off the mesh each time. When the router changes channel, the board finds it again and the mesh follows. Boards on older firmware don't follow, and are left behind.
+- **JOIN mode, with channel sync off:** the network **must already be on the mesh channel**. A NaviCore hosts its access point on its own mesh channel, so joining one always matches. If the board lands on another channel, it hangs up rather than go deaf:
   ```
   [WIFI] joined "MyNetwork" but its AP is on channel 6, not 1 — that is OFF-MESH. Disconnecting.
   [WIFI] Move that AP to the mesh channel, or change ?WCBCH to match it.
   ```
   It stops trying until the next reboot, so fix one end, then reboot.
 
-The mesh channel is set with `?WCBCH,<1-11>` (default **1**), and like WiFi it applies at the next reboot. **Every WCB and every client device on the mesh must use the same channel** — change them all, then reboot them together.
+The mesh channel is set with `?WCBCH,<1-11>` (default **1**; 12 and 13 need a [region](Channel-Sync#region-channels-12-and-13) that allows them), and like WiFi it applies at the next reboot. **Every WCB and every client device on the mesh must use the same channel** — change them all, then reboot them together, or move the running mesh with `?CHSYNC,MOVE,<ch>`.
 
 In AP mode the board also checks every 30 seconds that its radio is still on the mesh channel (a joined board checks its network's channel all the time), and prints a warning if it ever isn't:
 ```
@@ -134,7 +199,7 @@ ws://<board>/ws
 
 `<board>` is the address `?WIFI` shows — `192.168.4.1` for a board hosting its own access point.
 
-**It's the same console as USB.** Send one command per line (a line ends at a carriage return or a newline); each runs exactly as if you had typed it on the USB console, and the client sees everything the board prints. Use any WebSocket client, or **[Intellex](https://github.com/greghulette/Intellex/wiki/Connecting)**, which hosts the Config Tool on your computer and connects it over WiFi.
+**It's the same console as USB.** Send one command per line (a line ends at a carriage return or a newline); each runs exactly as if you had typed it on the USB console, and the client sees everything the board prints. Use any WebSocket client, or **[Intellex](https://github.com/greghulette/Intellex/wiki/Connecting)**, which hosts the Config Tool on your computer and connects it over WiFi. With an [access token](#the-access-token) set, a client signs in first.
 
 > **📝 The online Config Tool talks to boards over USB only.** Browsers don't let an `https://` page open a plain `ws://` connection, so the page on github.io can't reach a board's WebSocket. Intellex runs the same tool locally, where it can.
 
@@ -144,6 +209,7 @@ ws://<board>/ws
 | Line length | 1,535 characters | The whole line is dropped — neither its start nor its end runs |
 | Commands waiting to run | 6 | Further commands are dropped and counted |
 | Devices on the access point | 4 | The access point refuses the next one |
+| Time to sign in (token set) | 15 seconds | The connection is closed |
 
 **A slow or vanished client can't stall the board.** The board never waits for a client to take its output:
 
@@ -174,22 +240,28 @@ Each board card has a **WiFi** section, shown in **Advanced** mode (see [Config 
 | **Network Name (SSID)** *(Host AP)* | Up to 32 characters. Leave blank for `WCB-<alias>` (or `WCB-<number>`) |
 | **Password** *(Host AP)* | Required, 8 characters minimum |
 | **Network to Join** / **Password** *(Join)* | The network the board joins |
+| **Access Token** | The console's login — see [The Access Token](#the-access-token). **Required for Join.** Masked; **Show** reveals it. Blank = no token |
 
-A note under the fields names the mesh channel the WiFi will run on. There is no channel field — see [The Channel Rule](#the-channel-rule).
+A note under the fields names the mesh channel the WiFi will run on, and in Join mode says whether the board still needs an access token. There is no channel field — see [The Channel Rule](#the-channel-rule). An access token the firmware would refuse turns the field red and says why, and is not pushed.
 
-**Push Config** sends the setting as one `?WIFI,…` command, only when it has changed, and the board **reboots to apply it**. **Pull Config** reads it back.
+**Push Config** sends the mode as one `?WIFI,…` command, only when it has changed, and the board **reboots to apply it**. A changed token goes as `?WIFI,TOKEN,<token>` (or `?WIFI,TOKEN,CLEAR` when you blank the field); it applies at once, so on its own it doesn't reboot the board. **Pull Config** reads both back.
+
+**Fixing a 7.0.1 JOIN board in the Config Tool:** connect to it (over USB, or through another board), **Pull Config**, type an **Access Token**, **Push Config**, then reboot it — `?REBOOT` in its terminal.
 
 ---
 
 ## Security
 
-**The WiFi console has no login of its own.** Anyone connected to it can send any command to any board on the mesh. That is why:
+**Without an access token, the WiFi console has no login of its own.** Anyone connected to it can send any command to any board on the mesh. That is why:
 
 - **The access point always has a password.** Pick a good one; anyone who knows it can drive the droid.
-- **`?BACKUP` and a config pull include the WiFi password** (and the ESP-NOW password), so a restore brings the access point back up. Treat a saved backup file like a password.
+- **JOIN needs an [access token](#the-access-token).** Everyone on the network you join can reach the console, so the token is its lock.
+- **`?BACKUP` and a config pull include the WiFi password and the access token** (and the ESP-NOW password), so a restore brings the access point back up. Treat a saved backup file like a password.
 - **The access point doesn't offer itself as a router.** A computer joined to it gets an address but no default route through the droid, so a laptop with a second connection keeps its internet on that one.
 
-A factory reset (`?ERASE,NVS`) erases the WiFi settings, passwords included, and turns WiFi off.
+> **📝 A token stops commands and output, not connections.** The console takes two clients at once, so anyone who can reach the board can still bump a signed-in client off by connecting. They get nothing once connected.
+
+A factory reset (`?ERASE,NVS`) erases the WiFi settings, passwords and token included, and turns WiFi off.
 
 ---
 
@@ -215,6 +287,18 @@ If the network goes away, the board says so and rejoins on its own when it comes
 [WIFI] lost "NaviCore-20" — retrying every 5 s
 ```
 
+**JOIN mode with no access token** keeps WiFi off, and says so at every boot:
+```
+[WIFI] ****************************************************************
+[WIFI] JOIN REFUSED: no WebSocket token is set, so WiFi stays OFF.
+[WIFI] Joining a network opens this board's command channel to every
+[WIFI] device on it. 7.0.1 joined without a token; this firmware will not.
+[WIFI] Fix:  ?WIFI,TOKEN,<token>   then reboot
+[WIFI]       (8-32 characters, none of: space , ^ ; ? " \)
+[WIFI] Clients then sign in with ?AUTH,<token> (Intellex asks for it).
+[WIFI] ****************************************************************
+```
+
 **An access point whose saved password is under 8 characters** refuses to start rather than come up open:
 ```
 [WIFI] REFUSED: AP password is 0 character(s); WPA2 needs 8.
@@ -230,12 +314,25 @@ If the network goes away, the board says so and rejoins on its own when it comes
 
 ### `?WIFI` says `WS endpoint : NOT RUNNING`
 
-WiFi didn't come up. In AP mode, check `AP password` reads `set`. In JOIN mode, check `Association` — the board may still be looking for the network.
+WiFi didn't come up. In AP mode, check `AP password` reads `set`. In JOIN mode, check `Token` reads `set`, then `Association` — the board may still be looking for the network.
+
+### WiFi stopped working after updating a JOIN board
+
+The board came from 7.0.1, which joined without an access token. It now keeps WiFi off until it has one — the boot log says `JOIN REFUSED`. Set a token and reboot:
+```
+?WIFI,TOKEN,<token>
+?REBOOT
+```
+Then enter the same token in Intellex when it asks. See [The Access Token](#the-access-token).
+
+### A client gets `[AUTH:REQUIRED]` and nothing else
+
+The board has an access token. Sign in with `?AUTH,<token>` first — Intellex asks for the token and does this for you. `[AUTH:FAIL]` followed by a closed connection means the token was wrong, or came within a second of a failed one. Forgotten the token? Set a new one over USB: `?WIFI,TOKEN,<token>`.
 
 ### JOIN keeps saying "still looking"
 
 - ✅ Check the network name — it's case-sensitive
-- ✅ Check the network is on the mesh channel: `?WIFI` shows the mesh channel
+- ✅ With [channel sync](Channel-Sync) off, check the network is on the mesh channel: `?WIFI` shows the mesh channel. With it on, the board looks on every channel by itself
 - ✅ The network may simply be off — the board keeps trying, and the mesh keeps working meanwhile
 
 ### The mesh went quiet after turning WiFi on
@@ -244,12 +341,13 @@ Check `Radio channel` in `?WIFI`. If it doesn't match the mesh channel, the boar
 
 ### I changed a setting and nothing happened
 
-WiFi settings apply at the next reboot: `?REBOOT`.
+WiFi settings apply at the next reboot: `?REBOOT`. (The access token applies at once.)
 
 ---
 
 ## Related Topics
 
+- **[Channel Sync](Channel-Sync)** — keeping the mesh on the channel of the network a board joins
 - **[Management Relay](Management-Relay)** — the other way to reach the whole mesh from one connection
 - **[ESP-NOW Communication](ESP-NOW-Communication)** — the mesh WiFi shares its radio with
 - **[Config Tool](Config-Tool)** — WiFi settings on the board card

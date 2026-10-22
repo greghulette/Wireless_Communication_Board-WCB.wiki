@@ -17,6 +17,7 @@ The WCBClient library lets any ESP32-based device join a WCB ESP-NOW network as 
 - [Discovery — Announcing Yourself (WDP)](#discovery--announcing-yourself-wdp)
 - [Discovery — Learning the Mesh](#discovery--learning-the-mesh)
 - [Auto-Join — Peers Without Planning](#auto-join--peers-without-planning)
+- [Channel Sync — Following the Mesh](#channel-sync--following-the-mesh)
 - [Raw Packets — Custom Protocols on the Mesh](#raw-packets--custom-protocols-on-the-mesh)
 - [Maestro Servo Control (WCBStream)](#maestro-servo-control-wcbstream)
 - [Checksum Setting](#checksum-setting)
@@ -334,6 +335,36 @@ bool learned = wcb.isLearnedPeer(14);
 
 ---
 
+## Channel Sync — Following the Mesh
+
+From **1.19.0** the library takes part in [channel sync](Channel-Sync): when the mesh moves to another channel your device moves with it, and if it leads its group it searches for a board it misses. That's on by default. Your sketch has three jobs:
+
+```cpp
+// setup(), before begin()
+wcb.setRegion("01");                 // the region every WCB uses (?REGION); "01" = channels 1-11
+wcb.setMeshChannel(savedChannel);    // start where the mesh last was
+wcb.onChannelMove([](uint8_t ch) {   // runs from update(), once per move
+    saveChannel(ch);                 // persist it, so the next boot starts there
+    return false;                    // false: the library switches the radio live
+});
+```
+
+1. **Start where the mesh last was.** The library doesn't remember a move across a reboot — save it in `onChannelMove()` and hand it back with `setMeshChannel()` before `begin()`.
+2. **Save a move when it happens.** Return `false` and the library switches the radio itself. A sketch that hosts a SoftAP must instead save, return `true`, and restart from its own `loop()` — never from inside the callback — so the access point comes up on the new channel.
+3. **Set the region** if the mesh uses channel 12 or 13 — the same one every WCB has.
+
+| Call | Does |
+|---|---|
+| `setChanSyncRank(rank)` | Who leads: lower leads. Default `100 + device id`, so every WCB and NaviCore (rank 0) lead before your device. `255` never leads, but still follows |
+| `setChanSyncEnabled(false)` | Don't take part: never move, search or answer a search |
+| `chanSyncMove(ch, &why)` | Move the whole mesh, like `?CHSYNC,MOVE` |
+| `chanSyncSearchNow()` | Search now, if this device leads its group, like `?CHSYNC,SEARCH` |
+| `printChanSyncStatus(Serial)` | The same status as `?CHSYNC` |
+
+Give the device an identity with `setIdentity()` — its channel facts travel in its WDP advert. Channel sync needs ETM on the WCBs, as WDP does.
+
+---
+
 ## Raw Packets — Custom Protocols on the Mesh
 
 If you need to move something that isn't a WCB command — an OTA image, a binary telemetry struct, your own control protocol — you can ride the same ESP-NOW mesh without forking the receive path.
@@ -597,6 +628,10 @@ Communicating with an out-of-band special peer (e.g. NaviCore) via `enableSpecia
 
 A management-relay device: joins as a **temporary** peer (`setTemporary(true)`) so it never becomes a permanent fixture on every board's peer list. The pattern behind managing a whole mesh from one connection.
 
+### ChannelSync.ino
+
+[Channel sync](#channel-sync--following-the-mesh) on a client device: the channel saved on every move and restored at boot, the region, and serial keys for the status, a search and a move.
+
 ### AllFeatures.ino
 
 Everything the library exposes, in one sketch — useful as a reference when you're not sure which call you need.
@@ -657,6 +692,15 @@ wcb.setAutoJoin(false);                 // pin peers to 1..wcb_quantity (+ speci
 wcb.forgetPeer(id);                     // drop one learned peer
 wcb.clearLearnedPeers();                // drop all learned peers
 wcb.isLearnedPeer(id);
+
+// Channel sync (1.19.0+, default ON)
+wcb.setRegion("01");                    // before begin(); the region every WCB uses
+wcb.setMeshChannel(savedChannel);       // before begin(); where the mesh last was
+wcb.onChannelMove(callback);            // bool fn(uint8_t ch): save it; false = switch live
+wcb.setChanSyncRank(rank);              // default 100 + id; 255 = never lead
+wcb.setChanSyncEnabled(false);          // opt out
+wcb.chanSyncMove(ch, &why);             // operator move of the whole mesh
+wcb.printChanSyncStatus(Serial);
 
 // Custom protocols on the mesh
 wcb.onRawPacket(callback);              // non-252-byte packets; runs in the WiFi task

@@ -34,6 +34,7 @@ It's the same idea as network switches discovering their neighbours — **CDP/LL
 | Configure a remote PWM output on the receiving board | The receiving board self-configures when it hears the mapping |
 | Plug in a controller, then configure it | A NaviCore/Sabé is adopted on first sight |
 | No way to see the droid as a whole | `?WDP,LIST` and the **WDP Mesh** panel show everything |
+| No way to tell who would follow a channel change | Every board advertises its channel, region and [channel sync](Channel-Sync) rank, so the mesh knows who leads |
 
 - ✅ **Zero-config awareness** — boards learn the mesh without hand-entered cross-board maps
 - ✅ **Cheap** — a couple of 252-byte broadcasts per minute per board
@@ -279,6 +280,7 @@ It also gives you:
 - **Clear learned**
 - **Forget** for a saved serial-attached device, on whichever board it's wired to (firmware 7.0+)
 - A read-only **mesh: N live peers** badge next to WCB Quantity in General Settings
+- A **Channel** column — each device's channel, region and [channel sync](Channel-Sync) rank, who leads, and which devices are on firmware too old to follow a channel move
 
 Click **↻ Refresh** to re-read it from a connected board.
 
@@ -362,6 +364,7 @@ Then confirm every ID is unique across the network.
 - **[Maestro Control](Maestro-Control)** / **[WLED Control](WLED-Control)** — the auto-added remote proxies
 - **[PWM Passthrough](PWM-Passthrough)** — remote PWM outputs and receiver-side self-config
 - **[Config Tool](Config-Tool)** — the WDP Mesh panel
+- **[Channel Sync](Channel-Sync)** — keeping the whole mesh on one radio channel, which needs WDP on
 
 **Protocol detail:** [`docs/WDP_DESIGN.md`](https://github.com/greghulette/Wireless_Communication_Board-WCB/blob/main/docs/WDP_DESIGN.md) documents the wire format, TLV registry, and dump syntax as built.
 

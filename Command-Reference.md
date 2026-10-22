@@ -23,6 +23,7 @@ Complete reference for all WCB commands. Commands are organized into two categor
   - [WLED Lighting (?WLED)](#wled-lighting-wled)
   - [ETM — Ensured Transmission Mode](#etm--ensured-transmission-mode)
   - [WDP — Wireless Discovery (?WDP)](#wdp--wireless-discovery-wdp)
+  - [Channel Sync (?CHSYNC / ?REGION)](#channel-sync-chsync--region)
   - [OTA Firmware Updates](#ota-firmware-updates)
   - [Remote Terminal (?RTERM)](#remote-terminal-rterm)
   - [Mesh Management (?MGMT)](#mesh-management-mgmt)
@@ -122,9 +123,11 @@ These commands configure the WCB itself. They start with `?` (configurable).
 | `?EPASS,password` | Set ESP-NOW password | `?EPASS,secure123` |
 | `?MAC,2,xx` | Set 2nd MAC octet (hex) | `?MAC,2,22` |
 | `?MAC,3,xx` | Set 3rd MAC octet (hex) | `?MAC,3,33` |
-| `?WCBCH,x` | Set the ESP-NOW mesh channel (1–11, default 1). Applies at the next reboot; every board must match | `?WCBCH,6` |
+| `?WCBCH,x` | Set the ESP-NOW mesh channel (1–11, default 1; 12–13 under a `?REGION` that allows them). Applies at the next reboot; every board must match | `?WCBCH,6` |
 
-> **⚠️ Important:** All WCBs in the same network must have matching EPASS, MAC,2, and MAC,3 values — and the same mesh channel (`?WCBCH`)!
+> **⚠️ Important:** All WCBs in the same network must have matching EPASS, MAC,2, and MAC,3 values — and the same mesh channel (`?WCBCH`) and region (`?REGION`)!
+
+> **💡 Moving a running mesh?** `?CHSYNC,MOVE,<ch>` on one board takes every board with [channel sync](Channel-Sync) along, no reboot needed. See [Channel Sync](#channel-sync-chsync--region).
 
 > 💡 Not sure what a MAC address or octet is? See [ESP-NOW Communication → MAC Address System](ESP-NOW-Communication#mac-address-system) for a full explanation.
 
@@ -423,6 +426,28 @@ Full guide: **[WDP — Wireless Discovery](WDP-Discovery)**.
 
 > **⚠️ WDP rides ETM.** With `?ETM,OFF` there are no adverts and no discovery.
 
+### Channel Sync (?CHSYNC / ?REGION)
+
+Keeps the whole mesh on one radio channel: the board that leads moves everyone with it,
+and a leader that misses a board it knows searches the other channels and brings it back.
+**On by default. Requires ETM and WDP.** Full guide: **[Channel Sync](Channel-Sync)**.
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `?CHSYNC` | Status: channel and region, this board's rank, the leader, members heard and missing, the search schedule | `?CHSYNC` |
+| `?CHSYNC,ON` / `?CHSYNC,OFF` | Take part or not (saved, takes effect at once; default ON) | `?CHSYNC,OFF` |
+| `?CHSYNC,SEARCH` | Search the other channels once (only on the group's leader) | `?CHSYNC,SEARCH` |
+| `?CHSYNC,MOVE,<ch>` | Move the whole mesh to channel `<ch>` | `?CHSYNC,MOVE,6` |
+| `?REGION` | Show the WiFi region and the channels it allows | `?REGION` |
+| `?REGION,<cc>` | Save a region (`01` = world-safe, channels 1–11, the default; or a country code). Applies at the next boot | `?REGION,DE` |
+
+> **⚠️ Channels 12–13 need a region that allows them, on every board** — and whether they're
+> legal is your call: legal in Europe and most of the world; WiFi devices in the US are
+> limited to 1–11. See [Channel Sync → Region](Channel-Sync#region-channels-12-and-13).
+
+> **📝 A board with WiFi up moves by restarting;** any other switches live. `?CHSYNC,MOVE` is
+> refused while a board joined to a network is heard — move the network, and the mesh follows.
+
 ### OTA Firmware Updates
 
 Update firmware over USB serial or wirelessly through a relay board — no BOOT button,
@@ -498,13 +523,22 @@ Host an access point or join a network, for a command console at `ws://<board>/w
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?WIFI` | Show status: mode, address, channel, clients | `?WIFI` |
+| `?WIFI` | Show status: mode, address, channel, clients, token set or none | `?WIFI` |
 | `?WIFI,OFF` | ESP-NOW only (the default) | `?WIFI,OFF` |
 | `?WIFI,AP,<ssid>,<password>` | Host an access point (password 8+ characters; empty SSID = `WCB-<alias>`) | `?WIFI,AP,MyDroidAP,mypassword` |
-| `?WIFI,JOIN,<ssid>,<password>` | Join an existing network | `?WIFI,JOIN,NaviCore-20,mypassword` |
+| `?WIFI,JOIN,<ssid>,<password>` | Join an existing network (needs an access token) | `?WIFI,JOIN,NaviCore-20,mypassword` |
+| `?WIFI,TOKEN,<token>` | Set the console's access token (8–32 characters, no spaces, none of `, ^ ; ? " \`). Applies at once, to new connections | `?WIFI,TOKEN,dome-lock-77` |
+| `?WIFI,TOKEN,CLEAR` | Remove the access token | `?WIFI,TOKEN,CLEAR` |
+| `?AUTH,<token>` | Sign a WiFi console connection in. Answered `[AUTH:OK]` or `[AUTH:FAIL]`; does nothing on USB or over the mesh | `?AUTH,dome-lock-77` |
+
+> **⚠️ JOIN needs an access token.** A JOIN board with none keeps WiFi off at boot — which
+> includes a board updated from 7.0.1 in JOIN mode. Fix: `?WIFI,TOKEN,<token>`, then `?REBOOT`.
+> See [WiFi → The Access Token](WiFi#the-access-token).
 
 > **⚠️ WiFi always runs on the mesh channel (`?WCBCH`)** — the radio is shared with ESP-NOW,
-> so there is no separate WiFi channel. A network to join must already be on it.
+> so there is no separate WiFi channel. With [channel sync](Channel-Sync) on, a board that
+> finds its network on another channel moves the whole mesh there; with it off, the network
+> must already be on the mesh channel.
 
 ### System Characters
 
@@ -1211,7 +1245,8 @@ These commands still work but the new comma-separated format above is preferred 
 - **[MP3 Trigger](MP3-Trigger)** — Native MP3 Trigger control
 - **[Broadcast](Broadcast)** — Managing broadcast behavior
 - **[ETM — Ensured Transmission Mode](ETM)** — Reliable delivery with ACK and heartbeat
-- **[WiFi](WiFi)** — Access point, network join, and the WebSocket console
+- **[WiFi](WiFi)** — Access point, network join, the WebSocket console and its access token
+- **[Channel Sync](Channel-Sync)** — Keeping the whole mesh on one radio channel
 
 ---
 

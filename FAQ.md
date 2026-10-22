@@ -57,6 +57,8 @@ Check your board physically or refer to the [Hardware Versions](Hardware-Version
 - MAC Octets (`?MAC,2,xx` and `?MAC,3,xx`)
 - ESP-NOW Password (`?EPASS,password`)
 - Mesh channel (`?WCBCH,x`, default 1)
+- WiFi region (`?REGION,cc`, default `01`) — it decides whether channels 12–13 exist
+- Channel sync on or off (`?CHSYNC`, default on)
 
 **Must be unique:**
 - WCB Number (`?WCB,1`, `?WCB,2`, etc.)
@@ -133,7 +135,15 @@ No. ESP-NOW uses 2.4GHz WiFi frequencies but:
 
 ### Can a WCB use WiFi?
 
-Yes, from firmware 7.0 — and only if you turn it on. A WCB can host its own access point or join an existing network, then offers a command console at `ws://<board>/ws`, so a phone or laptop can reach the whole mesh without a USB cable. WiFi shares the radio with ESP-NOW and always runs on the mesh channel. See [WiFi](WiFi).
+Yes, from firmware 7.0 — and only if you turn it on. A WCB can host its own access point or join an existing network, then offers a command console at `ws://<board>/ws`, so a phone or laptop can reach the whole mesh without a USB cable. WiFi shares the radio with ESP-NOW and always runs on the mesh channel. A board that joins a network needs an access token (`?WIFI,TOKEN,<token>`), the console's login. See [WiFi](WiFi).
+
+### What happens if the network a board joins is on another channel?
+
+With [channel sync](Channel-Sync) on (the default), the board moves the whole mesh to that channel and joins. Boards on firmware without channel sync stay behind, so update them all.
+
+### Can I use channels 12 and 13?
+
+Yes, with a WiFi region that allows them — `?REGION,<cc>` on every board and client device, applied at the next boot. Whether they're legal is your call: they are in Europe and most of the world, but WiFi devices in the US are limited to 1–11. See [Channel Sync → Region](Channel-Sync#region-channels-12-and-13).
 
 ### How fast is ESP-NOW?
 

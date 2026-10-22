@@ -88,11 +88,13 @@ Common issues and solutions for WCB systems.
   - `M3` (3rd MAC octet)
   - `EPASS` (password)
   - `WCBCH` (mesh channel)
+  - `REGION` (WiFi region, if the mesh is on channel 12 or 13)
 - ✅ Each WCB has unique number (`WCB1`, `WCB2`, etc.)
 - ✅ Reboot all WCBs after configuration
-- ✅ Check boot messages for errors
+- ✅ Check boot messages for errors — a `[REGION] *** saved mesh channel … is outside region` line means the board runs on channel 1 until its region allows the channel
 - ✅ Reduce distance between boards
 - ✅ A board with [WiFi](WiFi) on: check `?WIFI` — its radio channel must match the mesh channel
+- ✅ A board left on another channel: `?CHSYNC` on the boards that can still hear each other shows who leads and which board is missing; `?CHSYNC,SEARCH` on the leader looks for it now. A board on firmware without channel sync has to be moved by hand (`?WCBCH`, then reboot). See [Channel Sync](Channel-Sync)
 - ✅ Firmware 7.0: look for `[MESH] ESP-NOW transmit stalled` on the board's console — if it never says `recovered`, reboot that board (see [Debug Mode](Debug-Mode#mesh--esp-now-transmit-problems))
 
 ### Intermittent ESP-NOW
@@ -348,6 +350,8 @@ Watch serial output for:
 - [Debug Mode](Debug-Mode)
 - [Factory Reset](Factory-Reset)
 - [FAQ](FAQ)
+- [Channel Sync](Channel-Sync) — a board left on another channel
+- [WiFi](WiFi) — including a JOIN board whose WiFi stays off after an update
 
 ---
 

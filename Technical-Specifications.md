@@ -131,7 +131,7 @@ Complete technical specifications for all WCB hardware versions.
 ### Protocol
 
 **Type:** Connectionless wireless protocol
-**Frequency:** 2.4GHz (WiFi channels)
+**Frequency:** 2.4GHz (WiFi channels 1–11; 12–13 under a [region](Channel-Sync#region-channels-12-and-13) that allows them; never 14)
 **Standard:** Espressif proprietary
 **Security:** Password-protected addressing
 

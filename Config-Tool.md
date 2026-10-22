@@ -79,6 +79,7 @@ The **Simple | Advanced** toggle in the header controls how much of the General 
 | Setting | Simple | Advanced |
 |---------|--------|----------|
 | Network Identity (Quantity, Password, MAC) | ✅ | ✅ |
+| Mesh Channel, Region, Channel Sync | ❌ | ✅ |
 | Command Characters | ❌ | ✅ |
 | ETM Settings | ❌ | ✅ |
 | Board Settings (except WiFi) | ✅ | ✅ |
@@ -108,6 +109,11 @@ The General Settings section sits at the top of the page, marked with a **System
 | **ESP-NOW Password** | `change_me_or_risk_takeover` | Shared passphrase for the ESP-NOW wireless network. Case-sensitive, up to 39 characters. |
 | **MAC Octet 2** | `00` | Second byte of the ESP-NOW broadcast MAC address (hex, 00–FF). Must match on all boards. |
 | **MAC Octet 3** | `00` | Third byte of the ESP-NOW broadcast MAC address (hex, 00–FF). Must match on all boards. |
+| **Mesh Channel** *(Advanced)* | 1 | The radio channel every board and client device shares. 12 and 13 are offered only when **Region** allows them. A push stages it; each board applies it at its next reboot. |
+| **Region** *(Advanced)* | `01 — world-safe (1–11)` | The WiFi country, which decides whether channels 12–13 exist. Each entry shows the channels it opens. Applies at each board's next reboot, so a push that changes it reboots the board. |
+| **Channel Sync** *(Advanced)* | On | **On:** the mesh moves together, and a board that went missing is searched for and brought back. **Off:** a board never moves, searches or answers a search. Takes effect at once, no reboot. |
+
+> **⚠ Whether channels 12–13 are legal is your call.** They're legal in Europe and most of the world; WiFi devices in the US are limited to 1–11. Set the same region on every board and every client device. See [Channel Sync](Channel-Sync#region-channels-12-and-13).
 
 > **⚠ Change the default password.** The default is public — any nearby WCB system using the same defaults could interfere with yours.
 
@@ -262,13 +268,17 @@ Lets this board host a WiFi access point, or join an existing network, so the me
 | **Network Name (SSID)** *(Host AP)* | Up to 32 characters. Leave blank and the board uses `WCB-<alias>`, or `WCB-<number>` with no alias |
 | **Password** *(Host AP)* | Required, at least 8 characters — the firmware refuses to start an open access point |
 | **Network to Join** / **Password** *(Join)* | The network the board joins |
+| **Access Token** | The WiFi console's login: a client must sign in with it before the board runs anything it sends. **Join mode needs one.** 8–32 characters, no spaces and none of `,` `^` `;` `?` `"` `\`; blank = none. Masked — **Show** reveals it. Intellex asks for it when it connects |
 
-A note under the fields names the **mesh channel** the WiFi will use. There's no channel setting: the radio is shared with ESP-NOW, so WiFi always runs on the mesh channel, and a network you join must already be on it.
+A note under the fields names the **mesh channel** the WiFi will use. There's no channel setting: the radio is shared with ESP-NOW, so WiFi always runs on the mesh channel. In Join mode the note says what happens when the network is on another channel — with [Channel Sync](Channel-Sync) on, the board moves the whole mesh there — and whether the board still **needs an access token**.
 
-**Commands generated on push** (only when the WiFi settings changed):
+**Commands generated on push** (only when the setting changed):
 - `?WIFI,AP,<ssid>,<password>`, `?WIFI,JOIN,<ssid>,<password>` or `?WIFI,OFF`
+- `?WIFI,TOKEN,<token>`, or `?WIFI,TOKEN,CLEAR` when you blank the field
 
-WiFi changes take effect after a reboot, so a push that changes them reboots the board. **Pull Config** reads them back.
+WiFi mode changes take effect after a reboot, so a push that changes them reboots the board. A token applies at once, to the next connection, so it doesn't reboot it. A token the firmware would refuse turns the field red and isn't pushed. **Pull Config** reads them all back.
+
+> **⚠ A board updated from 7.0.1 in Join mode keeps WiFi off until it has a token.** Pull Config, type an **Access Token**, Push Config, then reboot the board (`?REBOOT` in its terminal). See [WiFi → The Access Token](WiFi#the-access-token).
 
 ---
 
@@ -540,6 +550,8 @@ The **🕸️ WDP Mesh** panel is the inventory of everything [WDP](WDP-Discover
 
 For every neighbor it shows kind (board or client device), platform, firmware, capabilities, hosted Maestros with their baud rates, remote WLED routes, remote-PWM wiring, per-port devices, and membership status.
 
+A **Channel** column shows each device's [channel sync](Channel-Sync) facts — its channel, region and rank — tagged **leader**, **pinned** (joined to a network), **sync off** or **never leads**. A device whose firmware predates channel sync is tagged **older firmware: won't follow a channel move**: update it before you move the mesh. The line above the table says who leads, as of the last **↻ Refresh**.
+
 It also gives you:
 - An **auto-join** toggle
 - Per-row **Forget** for learned peers
@@ -709,7 +721,7 @@ The tool picks the transport automatically:
 | Board is… | Transport |
 |---|---|
 | Connected directly over USB | Serial, with the link temporarily raised to 921600 (about 30 seconds) |
-| Reachable on the mesh via a relay | Wireless over ESP-NOW |
+| Reachable on the mesh via a relay | Wireless over ESP-NOW (about 3 minutes a board, whether the relay is on USB or reached over WiFi through Intellex) |
 
 It also selects the right image for the target's chip (ESP32 vs ESP32-S3) from its configured hardware version.
 

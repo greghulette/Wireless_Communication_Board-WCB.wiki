@@ -21,7 +21,8 @@ Complete guide to resetting WCB to factory defaults.
 - Broadcast settings
 - Stored commands (from 7.0 they live in a store of their own, and are cleared with the settings)
 - Kyber settings
-- WiFi settings, passwords included (7.0+)
+- WiFi settings, passwords and the access token included (7.0+)
+- Mesh channel, WiFi region and the channel sync setting — back to channel 1, region `01`, channel sync on
 - All other NVS data
 
 **Automatically reboots** after 2 seconds.
