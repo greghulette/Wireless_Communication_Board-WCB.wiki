@@ -378,7 +378,7 @@ Sequences on other pages, or hidden by the filter, are still pushed with the res
 | **SAVE/UPDATE** | Connected | Saves the sequence to board flash (persistent) |
 | **REMOVE** | Always | Deletes the sequence from the UI and immediately sends `?SEQ,CLEAR,key` to the board if connected |
 
-Both TEST and SAVE/UPDATE work for remotely-connected boards via the ESP-NOW relay.
+Both TEST and SAVE/UPDATE work for remotely-connected boards via the ESP-NOW relay. Through a WCB relay, SAVE/UPDATE then asks the board what it holds and sends the save again if it didn't arrive, up to three tries: the toast says *saved … and checked*, or that it didn't store and what the board has. Through NaviCore or a MgmtRelay, which can't be asked, it is sent once and the toast asks you to pull the board to confirm.
 
 > **💡 Tip:** Use TEST during development to try a sequence live. Use SAVE/UPDATE once it's working to make it permanent.
 

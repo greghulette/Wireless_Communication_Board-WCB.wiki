@@ -4,7 +4,7 @@ Version history and release notes for WCB firmware.
 ---
 # Version 7.1
 
-The first release since 7.0.1. The whole mesh now keeps to one radio channel — and follows a WiFi network across channels — the Config Tool gains a Sequence Builder, and a management relay carries configs, results and pushes of any size. Plus a round of reliability fixes, among them a board that clears a wedged ESP-NOW transmit by itself.
+The first release since 7.0.1. The whole mesh now keeps to one radio channel — and follows a WiFi network across channels — the Config Tool gains a Sequence Builder, and a management relay carries configs, results and pushes of any size. Plus a round of reliability fixes, among them a board that clears a wedged ESP-NOW transmit by itself. The first published build of the line is **7.1.1**.
 
 ### Upgrading from 7.0.1
 
@@ -13,7 +13,7 @@ The first release since 7.0.1. The whole mesh now keeps to one radio channel —
 - **Channel sync is on by default.** Once your boards are on 7.1, a board joined to a WiFi network on another channel moves the whole mesh to it. Turn it off on every board with `?CHSYNC,OFF` (or **Channel Sync** in the Config Tool) if you'd rather it didn't.
 - **Update every board, and NaviCore.** A board on older firmware doesn't follow a channel move and is left behind; the [WDP Mesh](Config-Tool#wdp-mesh) panel tags each one *older firmware: won't follow a channel move*. Results and pushes of any size through a relay need the board and the relay current too.
 - **An OTA refused for size** means the board still has the old 1.25 MB partition layout from a USB flash before 6.1.0. The Config Tool says so now; one **Update FW** over USB fixes it. See [OTA Updates](OTA-Updates#the-old-partition-layout--begin-rejected-for-size).
-- **Use the current Config Tool.** Intellex users: press **Update tools**.
+- **Use the current Config Tool, and Intellex 0.2.6.** Intellex users: update Intellex itself (**Update Intellex**), then press **Update tools**. Intellex 0.2.6 signs in with a board's access token.
 
 ### New Features
 
@@ -33,6 +33,7 @@ The first release since 7.0.1. The whole mesh now keeps to one radio channel —
 
 - **A relay OTA takes about 3 minutes a board**, down from about 4½ with the relay on USB and about 10 over WiFi through Intellex. The Config Tool keeps several packets in flight, so it works with the firmware already on your boards.
 - **Changing a board's number through a relay** goes in two steps when the push is longer than one relay session: the new number and a restart first, then the rest once the relay hears the board under its new number (up to 45 seconds). The board then shows once, under its new number. See **[Management Relay](Management-Relay#changing-a-boards-number)**.
+- **A sequence saved through a relay is checked.** **SAVE/UPDATE** on a sequence row asks the board what it now holds and, through a WCB relay, sends the save again if it didn't arrive — up to three tries — then says whether it stored. Through NaviCore or a MgmtRelay it is sent once and the Config Tool asks you to pull the board to confirm. See **[Config Tool](Config-Tool#stored-sequences)**.
 - **Pushing a number another board already has asks first** — over USB or through a relay, with **Cancel** the default. Two boards on one number share one radio address. See **[Config Tool](Config-Tool#changing-a-boards-number)**.
 - **An OTA refused for size says why**: the old partition layout, and the one USB **Update FW** that fixes it.
 - **A USB flash asks for a RESET tap** when the flasher can't put the board into bootloader mode by itself in two tries. A WCB 2.4 has no BOOT button, and some computers and hubs are too slow for the automatic reset.
@@ -63,7 +64,7 @@ The first release since 7.0.1. The whole mesh now keeps to one radio channel —
 - **NaviCore:** works with the current NaviCore firmware, built with WCB_Client 1.20.0 and WcbCmd 0.9.2. An older NaviCore doesn't follow a channel move, and one built with WCB_Client 1.18.1 or earlier shows no sequences for a board whose list is too long for one reply (from about 180 sequences).
 - **MgmtRelay:** rebuild it with WCB_Client 1.20.0 for channel sync and for stats and network tests of any size.
 - **Your own WCB_Client devices:** 1.19.0 or later takes part in channel sync — see [Third-Party Integration](Third-Party-Integration#channel-sync--following-the-mesh).
-- **Config Tool and Intellex:** use the current Config Tool. Intellex users: **Update tools**; the Sequence Builder needs Intellex 0.2.2 or later.
+- **Config Tool and Intellex:** use the current Config Tool. Intellex users: Intellex 0.2.6 (the access token), then **Update tools**; the Sequence Builder needs Intellex 0.2.2 or later.
 
 ---
 # Version 7.0

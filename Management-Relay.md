@@ -133,7 +133,7 @@ A push longer than one relay session (2,864 bytes) goes as **several sessions**,
 WCB 3: this push cannot go via a relay — one command is 3120 bytes, more than one relay session carries (2864 bytes). Push it over USB.
 ```
 
-**SAVE/UPDATE** on a single sequence row follows the same rule.
+**SAVE/UPDATE** on a single sequence row follows the same rule. Through a WCB relay it is also checked: the tool asks the board for the sequence (`?MGMT,SEQGET`) and sends the save again if the board doesn't hold it, up to three tries.
 
 ### Changing a board's number
 
