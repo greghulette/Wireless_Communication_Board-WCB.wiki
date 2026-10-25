@@ -218,7 +218,7 @@ Each section header shows the board number, connection status, and action button
 
 | Setting | Description |
 |---------|-------------|
-| **WCB Number** | This board's unique ID in the system (1–20). Must differ from every other board. |
+| **WCB Number** | This board's unique ID in the system (1–20). Must differ from every other board — pushing a number another board has asks first (see [Changing a board's number](#changing-a-boards-number)). |
 | **Hardware Version** | The PCB revision silkscreened on the board. Sets the correct pin map for serial ports and LED. |
 | **Software Version** | Read-only. Auto-populated when the board connects. Shows the firmware version running. |
 
@@ -640,6 +640,19 @@ The **▶▶ Push All** button in the header pushes to all connected boards in t
 3. Relay boards last — after all remote boards have received their config
 
 This prevents the relay from rebooting before remote boards have gotten their updates.
+
+### Changing a board's number
+Change **WCB Number** in the board's [Board Identity](#board-identity) and push. The board restarts under its new number. Through a relay, a push too long for one relay session goes in two steps — the new number and a restart first, then the rest once the board is heard under its new number (up to 45 seconds) — see [Management Relay → Changing a board's number](Management-Relay#changing-a-boards-number).
+
+**A number another board already has** — the relay's own, another board in the tool, or one heard on the mesh — isn't refused, but the tool asks first:
+
+| Dialog | |
+|---|---|
+| **⚠ Board Number Already in Use** | Two boards on one number share one radio address, so the mesh can't tell them apart until one of them gets another number: commands for that number reach both or neither |
+| **Cancel** *(the default)* | Sends nothing and leaves both boards as they are. **Enter**, **Escape** and a click outside cancel too |
+| **Push anyway — two boards on one number** | Pushes it. Choose this only if you're about to give the other board a new number as well |
+
+It asks over USB and through a relay alike.
 
 ### Pull Config
 Reads the board's currently stored settings and populates the UI. Use this to inspect what's actually on a board, or to start editing from its existing configuration.

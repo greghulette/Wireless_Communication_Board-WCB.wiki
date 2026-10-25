@@ -135,6 +135,19 @@ WCB 3: this push cannot go via a relay — one command is 3120 bytes, more than 
 
 **SAVE/UPDATE** on a single sequence row follows the same rule.
 
+### Changing a board's number
+
+Change **WCB Number** on a managed board's card and push, as you would over USB. A push that fits one relay session sets the new number and restarts the board in one go. **A longer push goes in two steps:**
+
+1. The tool sends the new number and a restart to the board, under its old number.
+2. It watches the relay's view of the mesh until it hears the board under its new number — up to 45 seconds — then sends the rest of the push there.
+
+If the board isn't heard in time, the push stops and says the rest wasn't sent. Pull the board — the tool asks for it under the new number — to see which number it answers to, then push again.
+
+Afterwards the board shows once, under its new number: its settings, relay route and terminal pane move with it.
+
+> **⚠️ A number another board already has** is asked about, not refused — see [Config Tool → Changing a board's number](Config-Tool#changing-a-boards-number). **Cancel** is the default.
+
 > **📝 Directly-connected boards are never overridden.** If a board is on its own USB cable, the relay leaves it alone.
 
 ### The mesh view
