@@ -355,7 +355,7 @@ Sequences are named command strings stored in the board's flash memory and trigg
 
 ![Stored Sequences section with two example sequences](Images/Config_Tool/12-wcb-stored-commands.png)
 
-Click **+ Add** to create a new sequence.
+Click **+ Add** to create a new sequence, or **+ Timeline** to build one on a timeline in the **[Sequence Builder](Sequence-Builder)**.
 
 **Finding your way around a long list:**
 - **Show 5 / 10 / 25 / 50 / All** — how many sequences one page shows; page buttons appear below the table. The choice is remembered in this browser.
@@ -373,20 +373,23 @@ Sequences on other pages, or hidden by the filter, are still pushed with the res
 
 | Button | Enabled When | Function |
 |--------|-------------|----------|
+| **TIMELINE** | Always | Opens the sequence in the [Sequence Builder](Sequence-Builder) |
 | **TEST** | Connected | Executes the sequence on the board immediately without saving |
-| **UPDATE** | Connected | Saves the sequence to board flash (persistent) |
+| **SAVE/UPDATE** | Connected | Saves the sequence to board flash (persistent) |
 | **REMOVE** | Always | Deletes the sequence from the UI and immediately sends `?SEQ,CLEAR,key` to the board if connected |
 
-Both TEST and UPDATE work for remotely-connected boards via the ESP-NOW relay.
+Both TEST and SAVE/UPDATE work for remotely-connected boards via the ESP-NOW relay.
 
-> **💡 Tip:** Use TEST during development to try a sequence live. Use UPDATE once it's working to make it permanent.
+> **💡 Tip:** Use TEST during development to try a sequence live. Use SAVE/UPDATE once it's working to make it permanent.
+
+**A timing strip** under each sequence's commands shows when each one fires, coloured by device, with the sequence's length — `4.000 s · 4 cmds · 3 moments`. Click it to open the sequence in the [Sequence Builder](Sequence-Builder).
 
 A sequence line that begins with `IF,` (a conditional) is shown together with the
 command it gates — and any timer between them — on a **single line**, so
 `IF,domeanims=1^;t500^;M1,23` reads as one step. See
 [Variables & Conditional Execution](Variables-and-Conditionals).
 
-See [Stored Commands](Stored-Commands) for command syntax and examples.
+See [Stored Commands](Stored-Commands) for command syntax and examples, and [Sequence Builder](Sequence-Builder) for the timeline editor.
 
 ---
 
@@ -791,6 +794,7 @@ A checkbox **"Push current configuration after flashing"** (firmware flash only)
 - **[Kyber Support](Kyber-Support)** — Kyber hardware wiring and configuration
 - **[Maestro Control](Maestro-Control)** — Maestro hardware wiring and Control Center setup
 - **[Stored Commands](Stored-Commands)** — Sequence syntax and usage
+- **[Sequence Builder](Sequence-Builder)** — Building a sequence on a timeline
 - **[ESP-NOW Communication](ESP-NOW-Communication)** — Network setup and MAC addressing
 - **[ETM](ETM)** — Ensured Transmission Mode deep-dive
 

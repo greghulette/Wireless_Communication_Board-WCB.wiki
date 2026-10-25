@@ -53,6 +53,8 @@ Stored commands are command sequences saved in the board's flash with a unique k
 - Controller sends simple `;SEQkey` commands
 - Reduces controller code complexity
 
+> **💡 Rather lay it out on a timeline?** The [Config Tool](Config-Tool)'s **[Sequence Builder](Sequence-Builder)** builds a sequence from a library of droid devices, placed to the millisecond, and writes the `;T` delays for you.
+
 ---
 
 ## Command Syntax
@@ -259,7 +261,7 @@ Key: 'show' -> Value: ';M11^;T2000^;M10'
 --- End of Stored Commands ---
 ```
 
-> 💡 **In the [Config Tool](Config-Tool#stored-sequences)** the Stored Sequences table shows a page at a time (5/10/25/50/All), with a filter on name or contents and how much of the 32 KB store the board's sequences use.
+> 💡 **In the [Config Tool](Config-Tool#stored-sequences)** the Stored Sequences table shows a page at a time (5/10/25/50/All), with a filter on name or contents and how much of the 32 KB store the board's sequences use. Each row has a timing strip of when its commands fire; click it, or **TIMELINE**, to open the sequence in the [Sequence Builder](Sequence-Builder).
 
 ---
 
@@ -742,6 +744,7 @@ These commands from earlier firmware versions still work but the new format abov
 
 - **[Command Reference](Command-Reference)** - All storage commands
 - **[Timer Commands](Timer-Commands)** - Using timers in stored commands
+- **[Sequence Builder](Sequence-Builder)** - Building a stored sequence on a timeline in the Config Tool
 - **[Maestro Control](Maestro-Control)** - Storing Maestro sequences
 - **[Stealth Integration](Stealth-Integration)** - Using with Stealth controller
 

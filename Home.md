@@ -33,6 +33,7 @@ New to WCB? Start here:
 - **[WDP — Wireless Discovery](WDP-Discovery)** - Boards find each other and configure themselves automatically
 - **[Channel Sync](Channel-Sync)** - The whole mesh on one radio channel, and stray boards brought home
 - **[Stored Commands](Stored-Commands)** - Save and recall command sequences
+- **[Sequence Builder](Sequence-Builder)** - Lay a stored sequence out on a timeline in the Config Tool, from a library of droid devices
 
 ### Advanced Features
 - **[Timer Commands](Timer-Commands)** - Schedule commands with millisecond precision
