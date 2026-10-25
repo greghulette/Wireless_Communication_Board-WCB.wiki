@@ -110,7 +110,7 @@ Watch serial monitor for confirmation messages. See [Debug Mode](Debug-Mode) for
 ### What's the maximum command length?
 
 - Individual command: ~200 characters
-- Stored command value: 3,999 characters, and 32 KB of stored commands in all (firmware 7.0; 6.2.1 and earlier: about 2,000)
+- Stored command value: 3,999 characters on every board, and 32 KB of stored commands in all (firmware 7.0; 6.2.1 and earlier: about 2,000). A classic ESP32 (HW 1.0 / 2.x) on firmware before 7.1 can run out of memory saving more than about 2,400 characters
 - ESP-NOW packet: ~250 bytes (187 characters of command when checksum enabled)
 - One line typed or sent to a board: 32,768 characters on USB, 4,096 on S1–S5 — from 7.0 a longer line is dropped whole rather than cut short
 

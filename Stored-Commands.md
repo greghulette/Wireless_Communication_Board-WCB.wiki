@@ -31,7 +31,7 @@ Stored commands are command sequences saved in the board's flash with a unique k
 
 - ✅ **Persistent storage** - Survives reboots and firmware updates
 - ✅ **Simple recall** - Execute with `;SEQkey` command
-- ✅ **Up to 3,999 characters** - Per stored command
+- ✅ **Up to 3,999 characters** - Per stored command, on every board — ESP32 and ESP32-S3 alike (firmware 7.1+)
 - ✅ **32 KB sequence store** - Room for hundreds of sequences, kept apart from the board's settings (firmware 7.0+)
 - ✅ **Comment support** - Document your sequences with `***`
 - ✅ **Chainable** - Stored commands can call other stored commands
@@ -561,8 +561,14 @@ After:  ?SEQ,SAVE,test,;T3000
 | Limit | Value |
 |-------|-------|
 | Key name | 15 characters |
-| Value | 3,999 characters |
+| Value | 3,999 characters, on every board |
 | Whole store | 32 KB (32,768 bytes) — each sequence takes its key, its value and 2 bytes |
+
+**A long sequence saves on a classic ESP32 too** (HW 1.0 and 2.x), even one hosting its [WiFi](WiFi) access point: the board saves it straight from the command line into the store. On firmware before 7.1 a save took several times its length in memory, so a classic ESP32 could run out of memory saving more than about 2,400 characters:
+```
+Out of memory: could not copy a 2784-character value (largest free block 692 bytes). Not stored.
+```
+Update such a board to save longer sequences. The [Sequence Builder](Sequence-Builder) warns about a sequence over about 2,400 characters only for a board on that older firmware.
 
 A save that would pass a limit is refused, and nothing changes:
 ```
@@ -651,6 +657,7 @@ If the sequence store can't be opened at boot, the board keeps its sequences in 
 **Solutions:**
 - ✅ Check key name is ≤15 characters
 - ✅ Verify value is ≤3,999 characters
+- ✅ `Out of memory: could not copy a … value` on a sequence over about 2,400 characters: the board is a classic ESP32 on firmware before 7.1 — update it (see [Storage Architecture](#storage-architecture))
 - ✅ The sequence store may be full: check the `Sequences:` line of `?NVS`, and clear sequences you no longer use with `?SEQ,CLEAR,key`
 - ✅ Try `?ERASE,NVS` if storage is corrupted (this erases everything — `?BACKUP` first)
 - ✅ Check for special characters in key
