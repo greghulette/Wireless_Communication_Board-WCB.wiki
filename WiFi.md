@@ -310,7 +310,7 @@ If the network goes away, the board says so and rejoins on its own when it comes
 
 ### My computer joined the access point but has no address
 
-**Known issue in 7.0:** a computer joining a WCB's access point can wait **up to about 47 seconds** for an address. Give it a minute before giving up. If your computer shows a `169.254.x.x` address, it has given up waiting — disconnect and join again.
+**Known issue:** a computer joining a WCB's access point can wait **up to about 47 seconds** for an address. Give it a minute before giving up. If your computer shows a `169.254.x.x` address, it has given up waiting — disconnect and join again.
 
 ### `?WIFI` says `WS endpoint : NOT RUNNING`
 

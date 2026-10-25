@@ -360,7 +360,9 @@ After selecting a port, the wizard pushes the configuration (and flashes firmwar
 
 ### Flash Failed
 
-- ✅ Hold the **BOOT** button on the WCB when the wizard starts flashing, release once it begins
+- ✅ **Tap RESET when the wizard asks.** The wizard puts the board into bootloader mode by itself; if that doesn't work after two tries — some computers and USB hubs are too slow for it — it holds the board ready and asks you to tap the board's **RESET** button (*"Tap the RESET button on the board now"*), waiting up to a minute. A WCB 2.4 has no BOOT button: RESET is its only button
+- ✅ On a board with a **BOOT** button, holding BOOT while you tap RESET works too
+- ✅ If the board drops off USB when you tap RESET, try another cable, or a USB port on the computer itself rather than a hub
 - ✅ Try a different USB cable (must support data, not charge-only)
 - ✅ If the board is completely unresponsive, use the [Arduino IDE](Getting-Started#step-3-arduino-ide-developers) path as a fallback
 

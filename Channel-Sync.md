@@ -86,7 +86,7 @@ Every board follows the best leader it hears, and the mesh's channel is the lead
 - Then seven attempts: at once, then 1, 2, 4, 8, 16 and 32 minutes after the one before
 - After the seventh it stops until the next boot or `?CHSYNC,SEARCH`
 
-**How:** the leader visits every other channel its [region](#region-channels-12-and-13) allows, asks who is there, and comes home — about **1.5 seconds off the mesh** in all. Then:
+**How:** the leader visits every other channel its [region](#region-channels-12-and-13) allows, asks who is there, and comes home — about **1.5 seconds off the mesh** in all. A command typed on it meanwhile waits and runs when the radio is home, about 1.5 seconds late; commands other boards send it meanwhile are missed, and [ETM](ETM)'s retries resend the ones it guarantees. Then:
 
 - A **better leader** somewhere → it takes its group there
 - A group with a **worse leader** → it visits and pulls that group home

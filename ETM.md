@@ -273,11 +273,12 @@ WCB3: Sent: 27, ACKd: 27, Retries: 0, Failed: 0, Online (last seen 6s ago)
 --- End of ESP-NOW Statistics ---
 ```
 
-Three more lines appear only when their count isn't zero (7.0):
+More lines appear only when their count isn't zero:
 
 | Line | Meaning |
 |---|---|
 | `ESP-NOW: N frame(s) not sent - the radio's queue stayed full` | Frames given up because the radio stayed busy — see [Debug Mode → `[MESH]`](Debug-Mode#mesh--esp-now-transmit-problems) |
+| `ESP-NOW since boot: N frame(s) accepted and never completed; transmit wedged N time(s), N cleared without a reboot` | Frames the radio took and never sent, and the transmit wedges they caused — counted since boot, not since `?STATS,RESET`. See [Debug Mode → `[MESH]`](Debug-Mode#mesh--esp-now-transmit-problems) |
 | `ETM: N command(s) refused unacknowledged - the command queue was full` | Commands this board left unacknowledged so their senders would retry |
 | `USB/S0 input: N RX overflow(s) - bytes were lost` | Bytes lost on the USB console's input |
 
@@ -496,6 +497,7 @@ Only the WCB number differs between boards — everything else is identical.
 - ✅ ETM must be ON before running `?ETM,CHAR`
 - ✅ Must have at least one other WCB in the network
 - ✅ All WCBs must be online (check `?STATS`)
+- ✅ `[ETM CHAR] Not enough memory to run: it needs N bytes in one block, the largest free is N.` — a run needs about 3.6 KB in one piece, taken only while it lasts. Try again in a moment, or reboot the board
 
 ---
 

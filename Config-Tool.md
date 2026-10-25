@@ -727,6 +727,7 @@ If a connected board is running outdated firmware, an **↑ Update FW** button a
 Clicking **↑ Update FW**:
 - Flashes the application firmware only — saved settings (NVS) are preserved
 - Automatically reconnects after flashing and verifies settings survived
+- If the tool can't put the board into bootloader mode by itself, it asks you to tap the board's **RESET** button, and waits up to a minute for it
 
 > **📝 Note:** This path requires a **direct USB connection** and puts the board into a normal flash cycle. To update a board you *can't* reach, use OTA below.
 

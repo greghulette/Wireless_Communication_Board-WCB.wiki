@@ -364,7 +364,7 @@ It repeats every 30 seconds while the loop stays stuck, and one more line says w
 [HANG] loop() running again after 47 s
 ```
 
-The line names the step the loop is in and the command it is running — never the command's arguments. It only reports — it doesn't reset anything. It goes to the USB console only (the remote terminal and the [WiFi](WiFi) console need the loop to run), so if you ever see one, copy the whole line into your report, then reboot the board.
+The line names the step the loop is in and the command it is running — never the command's arguments. A command that is slow but still making progress — printing the `?BACKUP` of a full sequence store, say, which takes about 18 seconds — doesn't count as stuck. It only reports — it doesn't reset anything. It goes to the USB console only (the remote terminal and the [WiFi](WiFi) console need the loop to run), so if you ever see one, copy the whole line into your report, then reboot the board.
 
 ### `[MESH]` — ESP-NOW transmit problems
 
@@ -376,14 +376,35 @@ ESP-NOW sends are paced so the radio's queue can't overflow. When frames have to
 
 `?STATS` shows the running total (`ESP-NOW: N frame(s) not sent`).
 
-If the radio accepts nothing at all for 5 seconds while frames are waiting, that's a **transmit stall**. The board reports it with its memory figures, again every 30 seconds while it lasts, and once more when it clears:
+If no frame completes for 5 seconds while frames are being given up, that's a **transmit stall**. The board reports it with its memory figures, again every 30 seconds while it lasts, and once more when it clears:
 
 ```
-[MESH] ESP-NOW transmit stalled 5s: no frame accepted or completed while frames are given up (in flight 12, internal heap free 18432, largest block 9204, min since boot 6120)
+[MESH] ESP-NOW transmit stalled 5s: no frame completed while frames are given up (in flight 12, heap free 18432, largest block 9204, min since boot 6120)
 [MESH] ESP-NOW transmit recovered after 9s
 ```
 
-> **⚠️ Known issue in 7.0:** rarely, after heavy load, a board's transmit stalls and doesn't recover until it is rebooted. If the "recovered" line never comes, reboot that board.
+**A wedged transmit clears itself.** Rarely, after heavy load, the radio takes frames and never sends them: the board still hears the mesh, but nothing hears it. When frames have gone to the radio for 10 seconds and none has completed, the board works through its remedies, a reboot last:
+
+1. **It restarts ESP-NOW** — no reboot:
+   ```
+   [MESH] ESP-NOW transmit wedged: 14 frame(s) handed to the radio over 10s and none completed (in flight 8, ...) - restarting ESP-NOW, no reboot (tracker #112)
+   ```
+2. **Still wedged 10 seconds later, a board with WiFi off restarts its WiFi driver too.** A board hosting or joined to [WiFi](WiFi) skips this step.
+3. **Still wedged, it restarts itself** — at most twice in a row:
+   ```
+   [MESH] ESP-NOW transmit wedged 20s and the ESP-NOW restart did not clear it - restarting the board (automatic restart 1 of 2 in a row)
+   [MESH] this boot follows an automatic restart for an ESP-NOW transmit wedge (1 of 2 in a row)
+   ```
+
+When frames complete again, it says what did it:
+
+```
+[MESH] ESP-NOW transmit wedge cleared after 12s: the ESP-NOW restart cleared it, frames complete again, no reboot
+```
+
+The run of automatic restarts ends after 10 minutes without a wedge, or with any other restart. After two in a row the board stops restarting itself, says that only a reboot by hand clears it now (`?REBOOT`), and tries its remedies again every 5 minutes, short of a restart.
+
+`?STATS` counts them since boot: `ESP-NOW since boot: N frame(s) accepted and never completed; transmit wedged N time(s), N cleared without a reboot`.
 
 ### `[SERIAL]` — a line too long
 
@@ -402,7 +423,7 @@ See [WiFi → The WebSocket Console](WiFi#the-websocket-console).
 
 ## Test Switches
 
-`?DEBUG,FAULT,…` (and `?DEBUG,PULLFAULT`, `?DEBUG,PULLPART`, `?DEBUG,SEQNVS`) are **test-only switches**: each forces one failure path so the firmware's handling of it can be tested. They are never in `?BACKUP`. Most live in memory only and clear on reboot, but a few deliberately write saved settings. **Don't use them on a droid.** `?DEBUG?` lists them.
+`?DEBUG,FAULT,…` (and `?DEBUG,PULLFAULT`, `?DEBUG,PULLPART`, `?DEBUG,RESULTPART`, `?DEBUG,ONEREPLY`, `?DEBUG,SEQNVS`) are **test-only switches**: each forces one failure path — or makes a board answer, or ask, the way older firmware did — so the firmware's handling of it can be tested. They are never in `?BACKUP`. Most live in memory only and clear on reboot, but a few deliberately write saved settings. **Don't use them on a droid.** `?DEBUG?` lists them.
 
 ---
 

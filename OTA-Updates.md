@@ -191,6 +191,7 @@ All of these leave the board running its current firmware.
 |---|---|
 | Chip-family mismatch (ESP32 image → S3, or vice versa) | Rejected at `BEGIN` — brick guard |
 | No inactive OTA slot | Rejected at `BEGIN` — wrong partition table |
+| Image larger than the inactive slot | Rejected at `BEGIN` — usually [the old partition layout](#the-old-partition-layout--begin-rejected-for-size) |
 | Out-of-order or duplicate chunk | Ignored; the sender resends from the acknowledged position |
 | Verification fails at `END` | Image rejected; current app intact |
 | 30 s idle | Session aborted; current app intact |
@@ -204,6 +205,18 @@ All of these leave the board running its current firmware.
 ### "No inactive OTA slot" / `BEGIN` rejected
 
 The board isn't on a two-slot partition table. Re-flash it over USB with the [Setup Wizard](Setup-Wizard) (which uses `min_spiffs`), then OTA works from there on. Your NVS config survives; on 7.0, `?BACKUP` first so you can restore your stored sequences.
+
+### "The old partition layout" — `BEGIN` rejected for size
+
+A board keeps the partition table its last **USB** flash wrote; an OTA update never changes it. A board last flashed over USB with firmware older than 6.1.0 — or uploaded from the Arduino IDE on its *Default* scheme — has 1.25 MB firmware slots. It can update by OTA as far as 6.2.1, which just fits, but 7.x doesn't, so the board refuses the update at `BEGIN` and the Config Tool says why:
+
+```
+this board has the old partition layout: 1.25 MB firmware slots, too small for this 1.43 MB image. OTA cannot change a board's partition layout: update it once over USB with Update FW (its config is kept). OTA works again after that.
+```
+
+**The fix:** one **↑ Update FW** over USB in the [Config Tool](Config-Tool#firmware-update). It writes the current partition table and keeps the board's settings; OTA works from then on. The firmware version a board reports says nothing about its partition table, so a board on 6.2.1 can have either.
+
+Through a relay the board can't say why it refused, so the tool names the old layout as the likely cause, and a wrong HW version (chip family) as the other.
 
 ### Update completes but the board runs the old firmware
 
