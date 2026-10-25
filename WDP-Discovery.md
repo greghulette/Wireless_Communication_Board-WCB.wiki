@@ -91,7 +91,17 @@ Shows every board and client device the mesh has discovered — alias, firmware,
 ?WDP,3
 ```
 
-Full detail for WCB 3: capabilities, port labels, hosted Maestro IDs, controller link.
+Full detail for WCB 3: capabilities, port labels, hosted Maestro IDs, controller link — and its [capability tags](#capability-tags).
+
+### Capability tags
+
+A WCB on 7.1 also advertises what its firmware can take, as capability tags. `?WDP,<n>` shows a WCB neighbor's on a `Tags` line, and a board's own are in its row of `?WDP,DUMP`:
+
+```
+  Tags        : mgmt.rx24
+```
+
+**`mgmt.rx24`** means the board takes a [Config Tool](Config-Tool) push session of 24 chunks through a relay — enough for one 3,999-character stored sequence in a single session — and forwards one as a relay. Every board on 7.1 says so, ESP32 and ESP32-S3 alike. The Config Tool reads the tags to decide whether a long sequence can go through a relay in one session (see [Management Relay → Pushes of any size](Management-Relay#pushes-of-any-size)); a board on older firmware advertises none, and gets one session at most.
 
 ### Quick status
 
@@ -224,7 +234,7 @@ The WCB folds the detected type into its own adverts — so a device plugged int
 
 Forget a device when you remove or replace it — a device that is still announcing comes back within about 30 seconds.
 
-**Fields:** `type` and `fw` are required; `hw` (hardware revision) and `caps` (capability tags) are optional. Keep the whole line ≤200 characters. Anything the WCB doesn't recognise as a `@WDP` line is ignored, so announcing is always safe.
+**Fields:** `type` and `fw` are required; `hw` (hardware revision) and `caps` (capability tags) are optional — tags in the `mgmt.` domain are the WCB's own, so don't use it for your device. Keep the whole line ≤200 characters. Anything the WCB doesn't recognise as a `@WDP` line is ignored, so announcing is always safe.
 
 > **📝 Announce only what your device is the authority on** — what it is, its firmware, its hardware. Don't send an instance name like "Front HP"; your device can't know whether it's the front or rear one. That's assigned by the person setting up the droid.
 

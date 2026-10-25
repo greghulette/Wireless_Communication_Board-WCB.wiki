@@ -531,7 +531,7 @@ Once a board is managed through the relay, push, pull, identify, network test, t
 
 > **📝 Configs are pulled one at a time.** The relay reassembles a single config reply at a time, so overlapping pulls would cross-assign settings to the wrong boards. A toast reports how many succeeded; pressing the button again only fills gaps.
 
-> **📝 Large configs come in parts (7.0).** A board whose config is over 2,912 characters — usually one with many stored sequences — is pulled in parts and reassembled, as long as the relay is current. See [Management Relay](Management-Relay#large-configs-come-in-parts).
+> **📝 Large configs come in parts.** A board whose config is over 2,912 characters — usually one with many stored sequences — is pulled in parts and reassembled, so whatever a board can store comes through, as long as the relay is current. ESP-NOW Stats, Network Test and pushes of any size get across too. See [Management Relay](Management-Relay#large-configs-come-in-parts).
 
 > **📝 Directly-connected boards are never overridden.** A board on its own USB cable is left alone.
 
@@ -631,6 +631,8 @@ Click **Remote via WCB X** — the board connects through the ESP-NOW mesh with 
 ### Push Config *(per board)*
 Sends all settings for that board. The board reboots to apply them, and the tool automatically reconnects and verifies the config was saved.
 
+**Through a relay**, a push too long for one relay session goes as several, the network and restart commands last — see [Management Relay → Pushes of any size](Management-Relay#pushes-of-any-size).
+
 ### Push All
 The **▶▶ Push All** button in the header pushes to all connected boards in the correct order:
 1. Remote boards first (via ESP-NOW relay)
@@ -641,6 +643,8 @@ This prevents the relay from rebooting before remote boards have gotten their up
 
 ### Pull Config
 Reads the board's currently stored settings and populates the UI. Use this to inspect what's actually on a board, or to start editing from its existing configuration.
+
+**It loads everything the board stores**, however many sequences that is. A board with a full sequence store takes a while to read — up to about 20 seconds over USB, about 30 through a relay — and the tool waits as long as the board keeps sending.
 
 > **💡 Tip:** If the pulled config has different General Settings (password, MAC) than your current session, a dialog asks which settings to keep. Choose carefully — all boards need to share the same baseline.
 

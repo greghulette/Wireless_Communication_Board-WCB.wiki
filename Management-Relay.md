@@ -101,9 +101,39 @@ Pressing it again only fills in the gaps: boards already pulled are skipped.
 
 ### Large configs come in parts
 
-A board with a lot of stored sequences can have a config longer than one relayed reply can carry (2,912 characters). **From 7.0 such a config is pulled in parts** and reassembled by the tool, so it arrives whole.
+A board with a lot of stored sequences can have a config longer than one relayed reply can carry (2,912 characters). Such a config is **pulled in parts** — up to 64 of them, about 184,000 characters — and reassembled by the tool, so it arrives whole. No board's config comes near that, even with its 32 KB sequence store full of the shortest sequences: **whatever a board can store, its config comes through.**
 
-This needs the relay to understand parts: a **MgmtRelay built with a current WCB_Client** (1.17.1 or later), or a **WCB relay on 7.0**. Through an older relay, the pull of a large config fails with `NOPARTS` — update the relay and pull again. A config too large even in parts (`TOOBIG`) can still be read with `?BACKUP` over USB.
+The more there is, the longer it takes. A board whose store is full of short sequences — nearly 3,000 of them — pulls in about 30 seconds, and the tool gives a pull as long as its parts take.
+
+What it needs:
+
+- **A relay that understands parts:** a **WCB relay on 7.0 or later**, or a **MgmtRelay built with WCB_Client 1.17.1 or later**. Through an older relay a large config never arrives, and the tool gives up (`config pull gave up — no complete reply`). Update the relay and pull again.
+- **More than 16 parts** (over about 46,000 characters — a store of a few thousand short sequences) needs **the board on 7.1**. Older firmware stops at 16 parts and answers `TOOBIG`; update the board, or read its config with `?BACKUP` over USB.
+- **The current Config Tool.** Intellex users: **Update tools**.
+
+### Stats and network tests of any size
+
+On a big mesh, a managed board's **ESP-NOW Stats** and **Network Test** can be longer than one relayed reply — a 20-board `?STATS` runs to several thousand characters. They come **in parts**, and the relay prints them as the one reply they make, so the tool shows them whole.
+
+Both ends need it: **the board on 7.1**, and **a relay on 7.1** — or a MgmtRelay or NaviCore built with **WCB_Client 1.20.0**. With older firmware at either end, a result that doesn't fit one reply comes back as it always has:
+
+```
+[ERROR] Result too large to relay (4548 chars, max 2912). Reduce stored variables/sequences or query this board directly.
+```
+
+**The same goes for the sequence lists other tools read over the mesh** — NaviCore's config tool, for one. A board's list of sequence names comes a page at a time once it's past about 180 names, and one long sequence comes in parts; each arrives whole. That needs the board on 7.1, and NaviCore built with WCB_Client 1.19.0 (the names) or 1.20.0 (one long sequence). A requester too old to page still gets the `[ERROR] Result too large to relay` text for a list that doesn't fit one reply — and WCB_Client 1.18.1 and earlier read that as an **empty** list, so an older NaviCore shows no sequences for such a board.
+
+### Pushes of any size
+
+A push longer than one relay session (2,864 bytes) goes as **several sessions**, each of whole commands. The commands after which the board restarts, or can't be reached until it does — the MAC octets, the ESP-NOW password, PWM mappings and the reboot — go in the last one. Between sessions the tool waits for the board to run what it got. This is the Config Tool's doing alone, so it works through any relay and with any board firmware.
+
+**One command longer than a session** — a stored sequence of more than about 2,830 characters — goes as **one long session** of up to 24 chunks, enough for the longest sequence a board stores (3,999 characters). It needs **the board on 7.1**, and **a WCB relay on 7.1** (a MgmtRelay forwards it too). The tool knows from their WDP [capability tags](WDP-Discovery#capability-tags), which it reads from the mesh every 12 seconds and on **↻ Refresh** in the WDP Mesh panel. Until it has seen them it sends one session at most, and refuses a longer command before sending anything:
+
+```
+WCB 3: this push cannot go via a relay — one command is 3120 bytes, more than one relay session carries (2864 bytes). Push it over USB.
+```
+
+**SAVE/UPDATE** on a single sequence row follows the same rule.
 
 > **📝 Directly-connected boards are never overridden.** If a board is on its own USB cable, the relay leaves it alone.
 
@@ -164,7 +194,7 @@ Anything a board sends back — replies, telemetry, broadcasts — is printed to
 
 > **📝 A bare JSON line (starting with `{`) is ignored.** This is deliberate: relaying raw JSON would let host tools mistake the relay for a directly-connected device and send large configs unfragmented, overflowing it.
 
-The relay — and any USB-connected WCB — also takes the `?MGMT,…` management commands the Config Tool uses, such as `?MGMT,PULL,<n>,P` to pull WCB `<n>`'s config. See [Command Reference → Mesh Management](Command-Reference#mesh-management-mgmt).
+The relay — and any USB-connected WCB — also takes the `?MGMT,…` management commands the Config Tool uses, such as `?MGMT,PULL,<n>,P` to pull WCB `<n>`'s config or `?MGMT,STATS,<n>` for its `?STATS`. A result too long for one reply prints whole, as one reply would. See [Command Reference → Mesh Management](Command-Reference#mesh-management-mgmt).
 
 ### Addressing by alias
 
@@ -210,8 +240,18 @@ Its remote-terminal session went stale — usually after the relay reconnected, 
 
 - ✅ Don't run manual pulls while **Manage all via relay** is working — the relay reassembles one config at a time
 - ✅ Retry; the button skips boards already pulled and only fills gaps
-- ✅ `NOPARTS`: the board's config is over 2,912 characters and the relay is too old to pass it in parts — see [Large configs come in parts](#large-configs-come-in-parts)
+- ✅ `config pull gave up — no complete reply`: through a relay older than 7.0 (or a MgmtRelay before WCB_Client 1.17.1) a config over 2,912 characters never arrives — update the relay. See [Large configs come in parts](#large-configs-come-in-parts)
+- ✅ `TOOBIG`: the config is over 16 parts and the board's firmware predates 7.1 — update the board, or read it with `?BACKUP` over USB
+- ✅ `NOPARTS`: the request for parts was lost, or an older tool pulled without asking for parts — pull again (the Config Tool retries on its own)
 - ✅ `NOMEM` or `CHANGED`: the board was short of memory, or its config changed mid-pull — pull again
+
+### `[ERROR] Result too large to relay`
+
+A stats report, network test or sequence list longer than one relayed reply, where the board or the relay predates 7.1 (or a MgmtRelay or NaviCore predates WCB_Client 1.20.0). Update both ends — see [Stats and network tests of any size](#stats-and-network-tests-of-any-size). Over USB, the board answers whole.
+
+### A push is refused: "one command is … bytes, more than one relay session carries"
+
+One stored sequence is longer than one relay session (2,864 bytes), and the tool hasn't seen that the board and the relay take a long session. Check that both are on 7.1, press **↻ Refresh** in the WDP Mesh panel so the tool reads their capability tags, and push again — or push over USB. See [Pushes of any size](#pushes-of-any-size).
 
 ### High-numbered boards aren't reachable
 

@@ -94,7 +94,7 @@ These commands configure the WCB itself. They start with `?` (configurable).
 
 > **📝 Management chatter lives under `MGMT` (7.0).** Other boards' `?STATS,RPT` reports and the Config Tool's remote-terminal renewals print under `?DEBUG,MGMT,ON`, so `?DEBUG,ON` shows only the commands you're debugging. See [Debug Mode](Debug-Mode).
 
-> **⚠️ `?DEBUG,FAULT,…`, `?DEBUG,PULLFAULT,…`, `?DEBUG,PULLPART,…` and `?DEBUG,SEQNVS` are test switches** that force failure paths for firmware testing. Leave them alone on a droid; `?DEBUG?` lists them.
+> **⚠️ `?DEBUG,FAULT,…`, `?DEBUG,PULLFAULT,…`, `?DEBUG,PULLPART,…`, `?DEBUG,RESULTPART,…`, `?DEBUG,ONEREPLY,…` and `?DEBUG,SEQNVS` are test switches** that force failure paths, or the way older firmware answers, for firmware testing. Leave them alone on a droid; `?DEBUG?` lists them.
 
 
 
@@ -258,6 +258,8 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 |---------|-------------|---------|
 | `?SEQ,SAVE,key,value` | Save a named command sequence | `?SEQ,SAVE,wave,;M11` |
 | `?SEQ,LIST` | List all saved sequences and contents | `?SEQ,LIST` |
+| `?SEQ,NAMES` | Every sequence's name on one line, for tools: `[MGMT:SEQ,<n>]<hash>,<count>,<name>,…` | `?SEQ,NAMES` |
+| `?SEQ,GET,key` | One sequence on one line, for tools: `[MGMT:SEQVAL,<n>]<key>,OK,<value>` (or `NOTFOUND`) | `?SEQ,GET,wave` |
 | `?SEQ,CLEAR,key` | Delete a stored sequence by name | `?SEQ,CLEAR,wave` |
 | `?SEQ,CLEAR,ALL` | Delete all stored sequences | `?SEQ,CLEAR,ALL` |
 
@@ -271,7 +273,9 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 ?SEQ,CLEAR,ALL                             // Delete everything
 ```
 
-**Limits (7.0):** keys up to 15 characters, each sequence up to 3,999 characters, and 32 KB of sequences in all — `?NVS` shows how full the store is. Sequences nest up to 8 deep and may call the same sub-sequence repeatedly, but a sequence that calls itself (directly or through others) is refused. See [Stored Commands](Stored-Commands).
+**Limits:** keys up to 15 characters, each sequence up to 3,999 characters, and 32 KB of sequences in all — `?NVS` shows how full the store is. Sequences nest up to 8 deep and may call the same sub-sequence repeatedly, but a sequence that calls itself (directly or through others) is refused. See [Stored Commands](Stored-Commands).
+
+> **💡 Build one on a timeline:** the Config Tool's **[Sequence Builder](Sequence-Builder)** writes the `;T` delays for you.
 
 ### Variables (?VAR)
 
@@ -404,9 +408,9 @@ Full guide: **[WDP — Wireless Discovery](WDP-Discovery)**.
 | Command | Description | Example |
 |---------|-------------|---------|
 | `?WDP` / `?WDP,LIST` | Neighbor table — all boards + client devices | `?WDP,LIST` |
-| `?WDP,<n>` | Detail for one neighbor (caps, ports, Maestros) | `?WDP,3` |
+| `?WDP,<n>` | Detail for one neighbor (caps, ports, Maestros, and a WCB's capability `Tags`) | `?WDP,3` |
 | `?WDP,STATUS` | One-line status: enabled, auto-join, neighbors, peers | `?WDP,STATUS` |
-| `?WDP,DUMP` | Machine-readable dump (used by the Config Tool) | `?WDP,DUMP` |
+| `?WDP,DUMP` | Machine-readable dump (used by the Config Tool), each board's capability tags included | `?WDP,DUMP` |
 | `?WDP,DA` | Serial-attached (`@WDP1`) devices per port | `?WDP,DA` |
 | `?WDP,DA,FORGET,S<n>` | Forget every saved device on port `S<n>` | `?WDP,DA,FORGET,S3` |
 | `?WDP,DA,FORGET,S<n>,<type>` | Forget one saved device (type as listed, any case) | `?WDP,DA,FORGET,S3,Flthy HP Controller` |
@@ -504,17 +508,23 @@ Full guide: **[Management Relay](Management-Relay)**.
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `?MGMT,PULL,<n>` | WCB n's config, as `[MGMT:CONFIG,n]<config>` | `?MGMT,PULL,3` |
-| `?MGMT,PULL,<n>,P` | The same, and a config over 2,912 characters comes back in parts (7.0) | `?MGMT,PULL,3,P` |
-| `?MGMT,STATS,<n>` | WCB n's `?STATS` | `?MGMT,STATS,3` |
-| `?MGMT,SEQ,<n>` | WCB n's sequence names | `?MGMT,SEQ,3` |
-| `?MGMT,SEQGET,<n>,<key>` | One sequence from WCB n | `?MGMT,SEQGET,3,wave` |
-| `?MGMT,ETM,CHAR,<n>` | ETM characterization on WCB n | `?MGMT,ETM,CHAR,3` |
+| `?MGMT,PULL,<n>` | WCB n's config, as `[MGMT:CONFIG,n]<config>` — up to 2,912 characters | `?MGMT,PULL,3` |
+| `?MGMT,PULL,<n>,P` | The same, and a longer config comes back in parts: up to 64 `[MGMT:CFGPART,n]` lines of 2,880 characters | `?MGMT,PULL,3,P` |
+| `?MGMT,STATS,<n>` | WCB n's `?STATS`, as `[MGMT:STATS,n]` | `?MGMT,STATS,3` |
+| `?MGMT,SEQ,<n>` | WCB n's sequence names, as `[MGMT:SEQ,n]` | `?MGMT,SEQ,3` |
+| `?MGMT,SEQGET,<n>,<key>` | One sequence from WCB n, as `[MGMT:SEQVAL,n]` | `?MGMT,SEQGET,3,wave` |
+| `?MGMT,ETM,CHAR,<n>` | ETM characterization on WCB n, as `[MGMT:ETM,n]` | `?MGMT,ETM,CHAR,3` |
 
-A pull that fails answers `[MGMT:CFGERR,n]<CODE>,…`: `NOMEM` (out of memory — try again),
+**A result too long for one reply** — a big mesh's `?STATS`, a long list of names, one long sequence —
+comes in parts and prints here whole, as one reply would, when this board and WCB n are both on 7.1.
+A pull of one that can't finish prints an untagged `[MGMT] …` line saying why. With older firmware at
+either end it answers as before: `[ERROR] Result too large to relay (… chars, max 2912)…`.
+
+A config pull that fails answers `[MGMT:CFGERR,n]<CODE>,…`: `NOMEM` (out of memory — try again),
 `CHANGED` (the config changed while it was sent — try again), `NOPARTS` (over 2,912
-characters and asked without `,P`) or `TOOBIG` (too large even in parts — use `?BACKUP`
-over USB).
+characters and no request for parts arrived — ask again with `,P`) or `TOOBIG` (over the
+parts the target sends: 64, more than any config reaches, or 16 on firmware before 7.1 —
+update it, or use `?BACKUP` over USB).
 
 ### WiFi (?WIFI)
 

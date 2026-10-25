@@ -73,6 +73,10 @@ Check your board physically or refer to the [Hardware Versions](Hardware-Version
 
 Yes! All settings can be changed anytime using the `?` commands. Reboot after making changes.
 
+### Can the Config Tool load a board with hundreds or thousands of sequences?
+
+Yes — whatever the board can store, over USB or through a relay, however many sequences that is. Reading a full sequence store takes up to about 20 seconds over USB, or about 30 through a relay; nearly 3,000 short sequences then fill the table in well under a second. Use the current Config Tool (Intellex users: **Update tools**). Through a relay, a very full store also needs the board on 7.1 — see [Management Relay → Large configs come in parts](Management-Relay#large-configs-come-in-parts).
+
 ---
 
 ## Communication Questions
