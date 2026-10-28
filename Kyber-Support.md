@@ -87,6 +87,10 @@ The WCB handles Kyber serial strings by default — no configuration is required
 - `?KYBER,LOCAL` refuses a port that a device (HCR, MP3 Trigger, DFPlayer, WLED), PWM or a local Maestro already uses — and `?MAESTRO` refuses the Kyber port — so the Kyber and a Maestro can never share one port.
 - `?KYBER,LOCAL` with no port keeps a local Kyber where it is (S2 for a board that isn't Kyber local yet).
 
+**The target list (7.1.2):**
+- The Maestros you list are the Kyber's targets. A Maestro added afterwards gets its own target; that's true whether you type it with `?MAESTRO`, on this board or another, or the board learns it from another board's WDP announcement. `?MAESTRO,CLEAR` removes it again.
+- A Maestro your list leaves out stays out. Before 7.1.2, learning one Maestro over WDP could add every other Maestro in the board's table.
+
 **Boot message:**
 ```
 Kyber is Local

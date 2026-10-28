@@ -6,6 +6,10 @@ Version history and release notes for WCB firmware.
 
 The first release since 7.0.1. The whole mesh now keeps to one radio channel — and follows a WiFi network across channels — the Config Tool gains a Sequence Builder, and a management relay carries configs, results and pushes of any size. Plus a round of reliability fixes, among them a board that clears a wedged ESP-NOW transmit by itself. The first published build of the line is **7.1.1**.
 
+### 7.1.2
+
+- **A Kyber board's target list keeps to what you gave it.** On the board that hosts the Kyber in targeted mode (`?KYBER,LOCAL,S<n>,M...`), learning a Maestro from another board's announcement used to add a Kyber target for every Maestro in its table that had none, including ones the list deliberately left out. If another board's Maestro of the same number was already a target, the Maestro it had just learned got none. Now a remote Maestro's target follows its Maestro entry. A new one, typed with `?MAESTRO` or learned over WDP, adds its own target and nothing else, and `?MAESTRO,CLEAR` removes it. `?BACKUP` writes each target with its own Maestro's baud. Only the board that hosts the Kyber needs the update. See [Kyber Support](Kyber-Support#kyber-local-mode).
+
 ### Upgrading from 7.0.1
 
 - **Your settings and stored sequences come through.** Update the usual way — the Config Tool's **Update FW**, Intellex, or [OTA](OTA-Updates) through a relay. The partition layout is unchanged (`min_spiffs`).
