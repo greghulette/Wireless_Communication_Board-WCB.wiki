@@ -15,6 +15,7 @@
 ### Commands
 - [Command Reference](Command-Reference)
 - [Stored Commands](Stored-Commands)
+- [Repeating Sequences](Repeating-Sequences)
 - [Sequence Builder](Sequence-Builder)
 - [Timer Commands](Timer-Commands)
 - [Variables & Conditionals](Variables-and-Conditionals)
