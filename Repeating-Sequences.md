@@ -146,10 +146,26 @@ when the lift is down, behind `IF,liftdown=1`. If the lift never says it is down
 **In the timeline ([Sequence Builder](Sequence-Builder)):**
 1. Save the sequence you want repeated as its own row, with no delays in it.
 2. Open the sequence that should start the repeat, and put the playhead where the repeat begins.
-3. Click **+ Custom** and type the command, for example `;Rliftstep,400,20,UNTIL,liftdown=1`, in *Command text*.
-4. The step appears in the **Sequences** lane. The builder checks it as you type: it is an **error** (Apply is
-   blocked) when the format is wrong, a number is out of range, or the sequence would repeat itself. It **warns** when
-   the repeated sequence is not on this board, or has delays of its own.
+3. In the library, open **WCB · Actions → Repeat**, or type *repeat* in **Search commands…**. It has four commands:
+
+   | Command | Fields | Writes |
+   |---|---|---|
+   | **Repeat a sequence** | Sequence (suggested from the boards loaded in the tool, each marked with its board; or type a name), Every (ms), At most (runs) | `;Rliftstep,400,20` |
+   | **Repeat a sequence until a condition holds** | The same, plus **Until** (a condition, as in `IF`) | `;Rliftstep,400,20,UNTIL,liftdown=1` |
+   | **Stop repeating a sequence** | Sequence | `;Rliftstep,STOP` |
+   | **Stop every repeat** | none | `;R,STOP` |
+
+4. Click the command, fill in its fields, and press **Add at** — or drag its preview onto the timeline. The step goes in
+   the **Sequences** lane, and selecting it later shows the same fields in the inspector.
+5. The builder checks the step as you edit it: it is an **error** (Apply is blocked) when a number is out of range or
+   the sequence would repeat itself, and it **warns** when the repeated sequence is not on this board or has delays of
+   its own.
+
+You can also type the command yourself: **+ Custom**, then the text in *Command text*. The builder reads it the same
+way and fills the fields in.
+
+The **Repeat** commands are in the Config Tool from the `storage-8mb` test branch (linked at the top of this page).
+NaviCore's config tool does not list them yet.
 
 ---
 
