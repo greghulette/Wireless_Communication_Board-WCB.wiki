@@ -97,9 +97,11 @@ chain, and routed to another board with `;W`.
 A stop works from anywhere, the repeated sequence included. A sequence can end its own repeat as soon as it sees what it
 was waiting for: `IF,liftdown=1^;Rpoll,STOP`.
 
-**`?STOP` doesn't stop a repeat.** It stops the sequence with delays (`;t`) that is running, and the repeat's next run
-starts it again. `;Rpoll,STOP` is the other half: it ends the repeat, but not the delays a run has already started. To
-stop a repeat of a sequence with delays at once, send both.
+**`?STOP` stops everything:** the sequence with delays (`;t`) that is running, and every repeat on the board. Each
+repeat says `[REPEAT] 'poll' ended after 3 pass(es): stopped (?STOP).` One exception: a `?STOP` inside the repeated
+sequence itself stops only the delays, and the repeat carries on. That lets a repeated sequence start with `?STOP` to
+clear what its previous run left. `;Rpoll,STOP` and `;R,STOP` end repeats only, not the delays a run has already
+started.
 
 ---
 
@@ -186,7 +188,7 @@ NaviCore's config tool does not list them yet.
 | `[REPEAT] 'poll' restarted: …` | It was already running; it starts over with the new numbers |
 | `[REPEAT] 'poll' ended after 10 pass(es): its most passes.` | Reached `<max>` |
 | `[REPEAT] 'poll' ended after 4 pass(es): UNTIL ready=1 holds.` | The condition came true |
-| `[REPEAT] 'poll' ended after 3 pass(es): stopped.` | `;Rpoll,STOP` (or `stopped (;R,STOP)`) |
+| `[REPEAT] 'poll' ended after 3 pass(es): stopped.` | `;Rpoll,STOP` (or `stopped (;R,STOP)`, or `stopped (?STOP)`) |
 | `[REPEAT] 'poll' ended after 2 pass(es): a pass did not run (the line above says why).` | The sequence was deleted |
 | `[REPEAT] 'poll' ended after 2 pass(es): its sequence is too big for the command queue.` | It has more than 200 commands. Split it with `;T`, or into smaller sequences |
 | `[REPEAT] 'poll': UNTIL ready=1 already holds - no passes.` | Nothing to wait for |
@@ -211,6 +213,7 @@ NaviCore's config tool does not list them yet.
 | `;R<key>,<ms>,<max>,UNTIL,<cond>` | The same, ending as soon as `<cond>` holds |
 | `;R<key>,STOP` | Stop repeating `<key>` |
 | `;R,STOP` | Stop every repeat |
+| `?STOP` | Stop every repeat and the running delays (`;t`) |
 | `;R` | List the repeats running |
 
 See also: [Stored Commands](Stored-Commands) · [Variables & Conditionals](Variables-and-Conditionals) ·
