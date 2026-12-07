@@ -57,7 +57,7 @@ The serial monitor shows the repeat start and end:
 | `<key>` | The stored sequence to repeat (case-sensitive, like every sequence name) |
 | `<ms>` | Time between runs: **100** ms to **1,800,000** ms (30 minutes) |
 | `<max>` | The most runs: **1** to **10,000**. Required, so a repeat always ends |
-| `UNTIL,<condition>` | Optional. Stop as soon as the condition holds. Same conditions as [`IF`](Variables-and-Conditionals#conditional-execution--if): `ready=1`, `count>=5`, `a=1,AND,b!=0` |
+| `UNTIL,<condition>` | Optional. Stop as soon as the condition holds. Same conditions as [`IF`](Variables-and-Conditionals#conditional-execution--if): `ready=1`, `count>=5`, `a=1,AND,b!=0`. The value on the right is a whole number, or `true` / `false` (read as 1 / 0, as `;V` stores them) |
 
 `;R` is a `;` runtime command, like `;C`. It works typed on the serial monitor, inside a stored sequence or a timer
 chain, and routed to another board with `;W`.
@@ -79,6 +79,9 @@ chain, and routed to another board with `;W`.
 - **A reboot ends every repeat.** Nothing about them is saved.
 - Runs pause for a moment while the board changes radio channel or is about to restart. A paused run is not made up
   later; the next one comes `<ms>` after it.
+- **A run waits while the board is busy.** If the board's command queue doesn't have room for the whole sequence when
+  a run is due, the run waits until it does. It isn't skipped or counted, and `;R` shows it waiting.
+- **`UNTIL` is not checked after the last run.** The repeat ends as soon as its last run starts.
 
 ---
 
@@ -94,6 +97,10 @@ chain, and routed to another board with `;W`.
 A stop works from anywhere, the repeated sequence included. A sequence can end its own repeat as soon as it sees what it
 was waiting for: `IF,liftdown=1^;Rpoll,STOP`.
 
+**`?STOP` doesn't stop a repeat.** It stops the sequence with delays (`;t`) that is running, and the repeat's next run
+starts it again. `;Rpoll,STOP` is the other half: it ends the repeat, but not the delays a run has already started. To
+stop a repeat of a sequence with delays at once, send both.
+
 ---
 
 ## Rules and limits
@@ -102,10 +109,12 @@ The board refuses these when the repeat starts. It prints one line saying why, a
 
 - **The sequence must exist** on this board.
 - **The interval and count must be in range** (100 ms to 30 minutes; 1 to 10,000 runs).
-- **`UNTIL` must be a condition.** A typo like `UNTIL,ready` (no operator) is refused at the start, not run to `<max>`.
+- **`UNTIL` must be a condition.** A typo is refused at the start, not run to `<max>`: `UNTIL,ready` (no operator),
+  `UNTIL,ready==1` (the operator is a single `=`), `UNTIL,ready=yes` (not a number or `true`/`false`).
 - **A sequence can't repeat itself** from inside its own run.
-- **A repeated sequence can't start a repeat,** and neither can a sequence it calls. Two repeats could otherwise keep
-  restarting each other forever. Stopping is still allowed.
+- **A repeated sequence can't start a repeat,** and neither can a sequence it calls, or a delayed step of either. Two
+  repeats could otherwise keep restarting each other forever. That holds in the last run too, and after the repeat has
+  stopped. Stopping is still allowed.
 - **At most 4** at a time. Stop one first.
 
 Also keep in mind:
@@ -178,7 +187,8 @@ NaviCore's config tool does not list them yet.
 | `[REPEAT] 'poll' ended after 10 pass(es): its most passes.` | Reached `<max>` |
 | `[REPEAT] 'poll' ended after 4 pass(es): UNTIL ready=1 holds.` | The condition came true |
 | `[REPEAT] 'poll' ended after 3 pass(es): stopped.` | `;Rpoll,STOP` (or `stopped (;R,STOP)`) |
-| `[REPEAT] 'poll' ended after 2 pass(es): a pass did not run (the line above says why).` | The sequence was deleted, or is too big for the board's command queue at that moment |
+| `[REPEAT] 'poll' ended after 2 pass(es): a pass did not run (the line above says why).` | The sequence was deleted |
+| `[REPEAT] 'poll' ended after 2 pass(es): its sequence is too big for the command queue.` | It has more than 200 commands. Split it with `;T`, or into smaller sequences |
 | `[REPEAT] 'poll': UNTIL ready=1 already holds - no passes.` | Nothing to wait for |
 | `No command stored under key: 'poll'` | No such sequence on this board |
 | `[REPEAT] The interval is 100 to 1800000 ms, not '50' - 'poll' not started.` | Interval out of range |
@@ -186,6 +196,7 @@ NaviCore's config tool does not list them yet.
 | `[REPEAT] UNTIL ready is not a condition - 'poll' not started.` | The line above it (`[VAR] IF: …`) says what is wrong |
 | `[REPEAT] 'poll' cannot repeat itself from inside its own run - not started.` | The sequence holds a `;R` of itself |
 | `[REPEAT] 'outer' is repeating, and a repeated sequence cannot start a repeat - 'poll' not started.` | A repeat's sequence tried to start another repeat |
+| `[REPEAT] This ;R comes from a repeat's pass, and a repeated sequence cannot start a repeat - 'poll' not started.` | The same, from a repeat that has already ended (its last run, or a delayed step) |
 | `[REPEAT] 4 repeats are running already; stop one first (;R<key>,STOP) - 'poll' not started.` | The board's limit |
 | `[REPEAT] 'poll' has delays of its own (;t): …` | A warning: see [Rules and limits](#rules-and-limits) |
 | `[REPEAT] No repeats running.` | Answer to `;R` or `;R,STOP` when nothing runs |
