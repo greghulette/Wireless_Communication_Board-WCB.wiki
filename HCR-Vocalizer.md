@@ -28,6 +28,7 @@ integrations:
   - [WAV playback (channels A / B)](#wav-playback-channels-a--b)
   - [Volume & fades](#volume--fades)
   - [Numeric dispatch & raw](#numeric-dispatch--raw)
+- [The WAV list](#the-wav-list)
 - [Driving a remote HCR](#driving-a-remote-hcr)
 - [Backup & Restore](#backup--restore)
 - [Debugging](#debugging)
@@ -48,7 +49,9 @@ integrations:
   why `?HCR,STATUS` never puts anything on the wire, and why a burst of `;H`
   commands can delay a poll rather than interleave with it.
 - Because the port is dedicated, normal **broadcast input/output is disabled**
-  on it.
+  on it. The one exception is the HCR's answers about its WAV list, which the WCB
+  broadcasts for whoever asked (firmware from the `storage-8mb` test branch; see
+  [The WAV list](#the-wav-list)).
 - HCR **status is poll-based**: the WCB sends one status request on an interval
   (default 10 s) and `?HCR,STATUS` / `?HCR,GET` report the values from the last
   answer. `?HCR,REFRESH` requests one immediately. A volume you set with `;H`
@@ -110,6 +113,7 @@ Configuration is saved to NVS and restored on boot.
 | `PLAYING,V` / `A` / `B` | Whether a channel is playing |
 | `VOL,V` / `A` / `B` | Channel volume 0–100. This one also *asks* the HCR, so the
   answer appears on the next `?HCR,GET,VOL` or `?HCR,STATUS` |
+| `WAV,<n>` | *`storage-8mb` test branch.* Entry `n` of the HCR's WAV list. Not cached: it asks the HCR and prints the answer when it arrives. See [The WAV list](#the-wav-list) |
 
 Three fields in `[HCR:…]` tell you whether what you are reading is real:
 
@@ -216,6 +220,67 @@ Two `fn` codes have no single-purpose verb of their own:
 
 ---
 
+## The WAV list
+
+> **Firmware:** the WAV list is in the firmware built from the **`storage-8mb`** test branch. It is not in a
+> release yet; on released firmware `;H,WAVLIST` answers `[HCR] Unknown ;H command: WAVLIST` and
+> `?HCR,GET,WAV` prints the GET usage line. Only the board the HCR is wired to needs it. Flash the test branch
+> from its Config Tool: <https://greghulette.github.io/Wireless_Communication_Board-WCB/dev/storage-8mb/Wizard/>
+
+HCR vocalizer firmware v7 can list the WAV files on its SD card, one entry at a
+time. The WCB has two ways to ask, depending on who wants the answer.
+
+| Command | Who gets the answer |
+|---|---|
+| `?HCR,GET,WAV,<n>` | This board's console (USB, or a relayed console in the Config Tool). Nothing is broadcast |
+| `;H,WAVLIST,<n>` | Everyone: the reply is broadcast like a line read from a serial port |
+
+`n` is the entry's index, counting from 0 (0–9999). Find how many files there
+are with `?HCR,GET,WAVCOUNT`.
+
+**On the console**, the answer looks like this:
+
+```
+?HCR,GET,WAV,0
+[HCR] WAV 0 = 0,3249,0000Leia.wav      // file number, duration in ms, file name
+
+?HCR,GET,WAV,57
+[HCR] WAV 57 = none (past the end of the list)
+```
+
+A duration of `-1` means the vocalizer found the file but won't play it. Check
+its format: WAV files must be 16-bit, 44.1 kHz. If the HCR doesn't answer within 1.5 s the WCB prints
+`[HCR] WAV n: no reply (the WAV list needs vocalizer firmware v7 or later)`.
+
+**Broadcast**, for a controller or another board: `;H,WAVLIST,<n>` sends the
+request, and the HCR's reply goes out exactly as the vocalizer sent it, `<` and
+`>` included:
+
+```
+<QL,0,0,3249,0000Leia.wav>       // index, file number, duration in ms, name
+<QL,57,-1,-1,>                   // past the end of the list
+```
+
+It goes to every serial port on the HCR's board with broadcast output on, to USB
+if `?BCAST,S0` is on, and across the mesh to every other board's broadcast
+ports. A controller that already talks to an HCR directly can read it with the
+same code. `;H,WAVLIST` routes like any `;H` command, so a controller wired to
+any board can ask (`;W2,;H,WAVLIST,0` asks WCB2's HCR).
+
+- A reply to `;H,RAW,<QL0>` is broadcast too. On S3–S5, though, a bare query
+  often loses its reply (see the note above); `;H,WAVLIST` sends `<QM,QL0>`,
+  which doesn't.
+- Ask for one entry at a time and wait for its reply. The WCB holds its own
+  status poll for up to 1.5 s while a WAV-list reply is on its way, so the poll
+  can't cut it short.
+- A file name of up to about 160 characters comes through whole. A longer one
+  is dropped and that entry gets no answer (one mesh packet carries 187
+  characters, the reply's brackets and numbers included).
+- A `^` in a file name is a problem: boards that receive the reply over the mesh
+  split the line there, as they would a command chain. Rename such files.
+
+---
+
 ## Driving a remote HCR
 
 Because `;H` is a normal Command-Character action, you can route it to the HCR on
@@ -265,6 +330,11 @@ See [Debug Mode](Debug-Mode).
   answer volume queries. Without it, `;H,VOLUP` / `;H,VOLDN` and fades step from a
   default of 50 rather than the HCR's real volume.
 - The HCR port is **dedicated** — broadcast input/output is disabled on it.
+  WAV-list replies are the one exception, on the `storage-8mb` test branch
+  ([The WAV list](#the-wav-list)).
+- **The WAV list needs HCR firmware v7 or later**, and WCB firmware from the
+  `storage-8mb` test branch. Older HCR firmware doesn't answer `?HCR,GET,WAV` or
+  `;H,WAVLIST`.
 - `;H,RAW` is an escape hatch for any HCR string the verbs don't cover.
 
 ---
@@ -280,6 +350,7 @@ See [Debug Mode](Debug-Mode).
 | `?HCR,STATUS` | query | cached status `[HCR:…]` |
 | `?HCR,REFRESH` | query | poll now |
 | `?HCR,GET,field` | query | one cached value |
+| `?HCR,GET,WAV,n` | query | WAV-list entry n, printed here (`storage-8mb` test branch) |
 | `;H,STIM\|TRIGGER,e,lvl` | runtime | stimulate an emotion |
 | `;H,SETEMOTION,e,0-100` | runtime | set an emotion level |
 | `;H,OVERLOAD` / `STOPEMOTE[,NOW\|GRACEFUL]` / `RESETEMOTIONS` | runtime | emote control |
@@ -291,6 +362,7 @@ See [Debug Mode](Debug-Mode).
 | `;H,FADEIN\|FADEOUT,A\|B,sec` | runtime | fades |
 | `;H,STOP[,NOW\|GRACEFUL]` | runtime | stop all audio + emotes |
 | `;H,FN,fn,chan,track` | runtime | numeric dispatch |
+| `;H,WAVLIST,n` | runtime | WAV-list entry n, broadcast (`storage-8mb` test branch) |
 | `;H,RAW,string` | runtime | literal HCR string |
 
 See also: [Command Reference](Command-Reference) · [Maestro Control](Maestro-Control) ·
