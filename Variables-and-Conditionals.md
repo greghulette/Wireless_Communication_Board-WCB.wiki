@@ -122,6 +122,14 @@ IF,<name><op><int>^<command>
 `IF` is evaluated **at the moment the sequence is invoked** (not after any
 delays), and only makes sense inside a chained command / stored sequence.
 
+The value on the right is a whole number, or `true` / `false` (1 / 0):
+`IF,armed=true^;PP100`. Since firmware 7.2.1 any other value — `IF,armed=yes`, or
+`IF,armed==1` with a doubled `=` — makes the condition **false**, so the command is
+skipped; older firmware read such a value as 0, and `true` as 0 too. The
+[Sequence Builder](Sequence-Builder) flags a value it would read this way. To run a
+sequence again and again until a condition holds, see `;R` in
+**[Repeating Sequences](Repeating-Sequences)**.
+
 ### Operators
 
 | Operator | Meaning |

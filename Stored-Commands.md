@@ -33,6 +33,7 @@ Stored commands are command sequences saved in the board's flash with a unique k
 - ✅ **Simple recall** - Execute with `;SEQkey` command
 - ✅ **Up to 3,999 characters** - Per stored command, on every board — ESP32 and ESP32-S3 alike (firmware 7.1+)
 - ✅ **32 KB sequence store** - Room for hundreds of sequences, kept apart from the board's settings (firmware 7.0+)
+- ✅ **120 KB and 1,000 sequences** - On a board with 8 MB of flash: [the 8 MB store](#the-8-mb-store) (firmware 7.2.1+)
 - ✅ **Comment support** - Document your sequences with `***`
 - ✅ **Chainable** - Stored commands can call other stored commands
 
@@ -103,7 +104,7 @@ Stored commands are command sequences saved in the board's flash with a unique k
 
 > 💡 `?CONFIG` also shows all stored commands as part of the full configuration listing.
 
-> 💡 `?NVS` includes a `Sequences:` line showing how many sequences the board holds and how much of the 32 KB store they use.
+> 💡 `?NVS` includes a `Sequences:` line showing how many sequences the board holds and how much of its store they use (32 KB, or 120 KB on [the 8 MB store](#the-8-mb-store)).
 
 ---
 
@@ -261,7 +262,7 @@ Key: 'show' -> Value: ';M11^;T2000^;M10'
 --- End of Stored Commands ---
 ```
 
-> 💡 **In the [Config Tool](Config-Tool#stored-sequences)** the Stored Sequences table shows a page at a time (5/10/25/50/All), with a filter on name or contents and how much of the 32 KB store the board's sequences use. Each row has a timing strip of when its commands fire; click it, or **TIMELINE**, to open the sequence in the [Sequence Builder](Sequence-Builder).
+> 💡 **In the [Config Tool](Config-Tool#stored-sequences)** the Stored Sequences table shows a page at a time (5/10/25/50/All), with a filter on name or contents and how much of the board's store its sequences use. Each row has a timing strip of when its commands fire; click it, or **TIMELINE**, to open the sequence in the [Sequence Builder](Sequence-Builder).
 
 ---
 
@@ -562,7 +563,7 @@ After:  ?SEQ,SAVE,test,;T3000
 |-------|-------|
 | Key name | 15 characters |
 | Value | 3,999 characters, on every board |
-| Whole store | 32 KB (32,768 bytes) — each sequence takes its key, its value and 2 bytes |
+| Whole store | 32 KB (32,768 bytes) — each sequence takes its key, its value and 2 bytes. On [the 8 MB store](#the-8-mb-store): 120 KB (122,880 bytes) and at most 1,000 sequences |
 
 **A long sequence saves on a classic ESP32 too** (HW 1.0 and 2.x), even one hosting its [WiFi](WiFi) access point: the board saves it straight from the command line into the store. On firmware before 7.1 a save took several times its length in memory, so a classic ESP32 could run out of memory saving more than about 2,400 characters:
 ```
@@ -584,6 +585,32 @@ The board reports the store at every boot:
 
 > **📝 Firmware 6.2.1 and earlier** kept sequences in the settings storage (NVS namespace `stored_cmds`), shared with every other setting — about 50 typical sequences fitted, and a long one could fail to save.
 
+### The 8 MB store
+
+**A board with 8 MB of flash or more can keep 120 KB of sequences, up to 1,000 of them** (firmware 7.2.1 and later). Until 7.2 every board used the `min_spiffs` partition layout, which ends at 4 MB, so the store had 128 KB of flash and a 32 KB cap. The 8 MB layout keeps every partition where it was and adds `wcbfs`, a 4 MB partition above it for the store. Settings (NVS) and the firmware slots don't move.
+
+**How a board gets it:** one USB update from the Config Tool's **Update FW** (or Intellex, which uses it). The Config Tool measures the board's flash; on 8 MB or more it sees the old layout and writes the new layout, its bootloader and the firmware once:
+```
+⚠ Partition table mismatch — performing one-time full update to migrate to the new layout (settings preserved)
+```
+Settings are kept. At its first boot the board sets up the new store and moves its sequences in, reading each one back before it removes the old copy:
+```
+[SEQ] Setting up the large sequence store on wcbfs (first use)...
+[SEQ] Moved 26 sequence(s) (3412 bytes) from the 128 KB store into wcbfs.
+```
+
+**These keep the 32 KB store:** a board with 4 MB of flash, an [OTA](OTA-Updates) update (it writes only the firmware), and a build from the Arduino IDE. Do one USB **Update FW** to move a board.
+
+**Which store a board has** is on its `?VERSION` and in its boot report:
+```
+Sequence store: 122880 bytes, 1000 sequences (partition wcbfs)     // the 8 MB store
+Sequence store: 32768 bytes (partition spiffs)                     // the 32 KB store
+[SEQ] 26 stored sequence(s) in the sequence store (3412 of 122880 bytes, at most 1000 sequences, on wcbfs)
+```
+The Config Tool's Stored Sequences pager counts against the board's store. The whole store comes through a [relay](Management-Relay) in one config pull when the relay is current (a WCB on 7.1 or later, or WCB_Client 1.20.0 or later).
+
+> **⚠️ Going back to 7.1:** 7.1 can't see the 8 MB store, so a board downgraded to it shows only the sequences saved since. They come back when the board is updated again, merged with anything saved meanwhile (a sequence saved on 7.1 replaces one of the same name). A `?SEQ,CLEAR,ALL` or factory reset made on 7.1 clears the 8 MB store too when the board comes back; deleting a single sequence there doesn't carry over. Take a `?BACKUP` before downgrading.
+
 ### Upgrading from 6.2.1
 
 **Your sequences move into the new store on their own** the first time a board boots 7.0. Each one is read back from the new store before it is removed from the old one:
@@ -598,6 +625,7 @@ The board reports the store at every boot:
 | Action | Sequences |
 |--------|-----------|
 | Reboot, firmware update (USB **Update FW** or [OTA](OTA-Updates)) | Kept |
+| The first USB **Update FW** to 7.2.1 or later on a board with 8 MB of flash | Kept — moved into [the 8 MB store](#the-8-mb-store) |
 | `?SEQ,CLEAR,ALL` | Cleared |
 | `?ERASE,NVS`, or the Config Tool's **Factory Reset** | Cleared — a factory reset takes the sequences with the settings |
 | A full flash erase | Cleared |
@@ -658,7 +686,7 @@ If the sequence store can't be opened at boot, the board keeps its sequences in 
 - ✅ Check key name is ≤15 characters
 - ✅ Verify value is ≤3,999 characters
 - ✅ `Out of memory: could not copy a … value` on a sequence over about 2,400 characters: the board is a classic ESP32 on firmware before 7.1 — update it (see [Storage Architecture](#storage-architecture))
-- ✅ The sequence store may be full: check the `Sequences:` line of `?NVS`, and clear sequences you no longer use with `?SEQ,CLEAR,key`
+- ✅ The sequence store may be full: check the `Sequences:` line of `?NVS`, and clear sequences you no longer use with `?SEQ,CLEAR,key`. A board with 8 MB of flash gets 120 KB with one USB **Update FW** ([the 8 MB store](#the-8-mb-store))
 - ✅ Try `?ERASE,NVS` if storage is corrupted (this erases everything — `?BACKUP` first)
 - ✅ Check for special characters in key
 
@@ -713,7 +741,9 @@ Controller decides which to call based on state.
 
 **A sequence that calls itself is refused** (firmware 6.2.1 and later), directly or through a ring of others, even across a `;T` delay (see [Nested Stored Commands](#nested-stored-commands)). Firmware before 6.2.1 let a sequence re-trigger itself endlessly; that pattern no longer runs.
 
-**To repeat an animation,** call it several times from one sequence:
+**To repeat a sequence on a schedule, or until a variable says to stop,** use `;R` (firmware 7.2.1 and later): `;Rwave,1000,3` runs `wave` now and twice more a second apart. See **[Repeating Sequences](Repeating-Sequences)**.
+
+**On older firmware, to repeat an animation,** call it several times from one sequence:
 ```
 ?SEQ,SAVE,wave,;M11
 ?SEQ,SAVE,wave3,;SEQwave^;T1000^;SEQwave^;T1000^;SEQwave

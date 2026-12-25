@@ -50,7 +50,7 @@ integrations:
   commands can delay a poll rather than interleave with it.
 - Because the port is dedicated, normal **broadcast input/output is disabled**
   on it. The one exception is the HCR's answers about its WAV list, which the WCB
-  broadcasts for whoever asked (firmware from the `storage-8mb` test branch; see
+  broadcasts for whoever asked (firmware 7.2.1 and later; see
   [The WAV list](#the-wav-list)).
 - HCR **status is poll-based**: the WCB sends one status request on an interval
   (default 10 s) and `?HCR,STATUS` / `?HCR,GET` report the values from the last
@@ -113,7 +113,7 @@ Configuration is saved to NVS and restored on boot.
 | `PLAYING,V` / `A` / `B` | Whether a channel is playing |
 | `VOL,V` / `A` / `B` | Channel volume 0–100. This one also *asks* the HCR, so the
   answer appears on the next `?HCR,GET,VOL` or `?HCR,STATUS` |
-| `WAV,<n>` | *`storage-8mb` test branch.* Entry `n` of the HCR's WAV list. Not cached: it asks the HCR and prints the answer when it arrives. See [The WAV list](#the-wav-list) |
+| `WAV,<n>` | *Firmware 7.2.1+.* Entry `n` of the HCR's WAV list. Not cached: it asks the HCR and prints the answer when it arrives. See [The WAV list](#the-wav-list) |
 
 Three fields in `[HCR:…]` tell you whether what you are reading is real:
 
@@ -222,10 +222,9 @@ Two `fn` codes have no single-purpose verb of their own:
 
 ## The WAV list
 
-> **Firmware:** the WAV list is in the firmware built from the **`storage-8mb`** test branch. It is not in a
-> release yet; on released firmware `;H,WAVLIST` answers `[HCR] Unknown ;H command: WAVLIST` and
-> `?HCR,GET,WAV` prints the GET usage line. Only the board the HCR is wired to needs it. Flash the test branch
-> from its Config Tool: <https://greghulette.github.io/Wireless_Communication_Board-WCB/dev/storage-8mb/Wizard/>
+> **Firmware:** the WAV list is in WCB firmware **7.2.1** and later. On older firmware `;H,WAVLIST` answers
+> `[HCR] Unknown ;H command: WAVLIST` and `?HCR,GET,WAV` prints the GET usage line. Only the board the HCR is
+> wired to needs it.
 
 HCR vocalizer firmware v7 can list the WAV files on its SD card, one entry at a
 time. The WCB has two ways to ask, depending on who wants the answer.
@@ -330,10 +329,10 @@ See [Debug Mode](Debug-Mode).
   answer volume queries. Without it, `;H,VOLUP` / `;H,VOLDN` and fades step from a
   default of 50 rather than the HCR's real volume.
 - The HCR port is **dedicated** — broadcast input/output is disabled on it.
-  WAV-list replies are the one exception, on the `storage-8mb` test branch
+  WAV-list replies are the one exception, on firmware 7.2.1 and later
   ([The WAV list](#the-wav-list)).
-- **The WAV list needs HCR firmware v7 or later**, and WCB firmware from the
-  `storage-8mb` test branch. Older HCR firmware doesn't answer `?HCR,GET,WAV` or
+- **The WAV list needs HCR firmware v7 or later**, and WCB firmware 7.2.1 or
+  later. Older HCR firmware doesn't answer `?HCR,GET,WAV` or
   `;H,WAVLIST`.
 - `;H,RAW` is an escape hatch for any HCR string the verbs don't cover.
 
@@ -350,7 +349,7 @@ See [Debug Mode](Debug-Mode).
 | `?HCR,STATUS` | query | cached status `[HCR:…]` |
 | `?HCR,REFRESH` | query | poll now |
 | `?HCR,GET,field` | query | one cached value |
-| `?HCR,GET,WAV,n` | query | WAV-list entry n, printed here (`storage-8mb` test branch) |
+| `?HCR,GET,WAV,n` | query | WAV-list entry n, printed here (7.2.1+) |
 | `;H,STIM\|TRIGGER,e,lvl` | runtime | stimulate an emotion |
 | `;H,SETEMOTION,e,0-100` | runtime | set an emotion level |
 | `;H,OVERLOAD` / `STOPEMOTE[,NOW\|GRACEFUL]` / `RESETEMOTIONS` | runtime | emote control |
@@ -362,7 +361,7 @@ See [Debug Mode](Debug-Mode).
 | `;H,FADEIN\|FADEOUT,A\|B,sec` | runtime | fades |
 | `;H,STOP[,NOW\|GRACEFUL]` | runtime | stop all audio + emotes |
 | `;H,FN,fn,chan,track` | runtime | numeric dispatch |
-| `;H,WAVLIST,n` | runtime | WAV-list entry n, broadcast (`storage-8mb` test branch) |
+| `;H,WAVLIST,n` | runtime | WAV-list entry n, broadcast (7.2.1+) |
 | `;H,RAW,string` | runtime | literal HCR string |
 
 See also: [Command Reference](Command-Reference) · [Maestro Control](Maestro-Control) ·

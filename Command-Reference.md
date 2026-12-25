@@ -273,7 +273,7 @@ Serial5 Baud Rate: 9600, Broadcast Input: Enabled, Broadcast Output: Enabled (St
 ?SEQ,CLEAR,ALL                             // Delete everything
 ```
 
-**Limits:** keys up to 15 characters, each sequence up to 3,999 characters, and 32 KB of sequences in all — `?NVS` shows how full the store is. Sequences nest up to 8 deep and may call the same sub-sequence repeatedly, but a sequence that calls itself (directly or through others) is refused. See [Stored Commands](Stored-Commands).
+**Limits:** keys up to 15 characters, each sequence up to 3,999 characters, and 32 KB of sequences in all — 120 KB and up to 1,000 sequences on a board with the [8 MB store](Stored-Commands#the-8-mb-store) (7.2.1+). `?NVS` shows how full the store is, and `?VERSION` which store the board has. Sequences nest up to 8 deep and may call the same sub-sequence repeatedly, but a sequence that calls itself (directly or through others) is refused. See [Stored Commands](Stored-Commands).
 
 > **💡 Build one on a timeline:** the Config Tool's **[Sequence Builder](Sequence-Builder)** writes the `;T` delays for you.
 
@@ -637,9 +637,10 @@ Runtime actions use `;H` (below). Full guide:
 | `?HCR,STATUS` | Show cached status `[HCR:…]` | `?HCR,STATUS` |
 | `?HCR,REFRESH` | Poll the HCR immediately | `?HCR,REFRESH` |
 | `?HCR,GET,field` | Query one cached value | `?HCR,GET,EMOTION,H` |
+| `?HCR,GET,WAV,n` | Ask the HCR for entry `n` (0-based) of its WAV list; prints `number,durationMs,name` when it answers (vocalizer firmware v7+) | `?HCR,GET,WAV,0` |
 
 `baud`: 9600 / 19200 / 38400 / 57600 / 115200 (S3–S5: up to 57600 since 7.0). The HCR port is
-reserved — broadcast I/O is disabled on it. Status is poll-based. `GET` fields:
+reserved — broadcast I/O is disabled on it, except for WAV-list replies. Status is poll-based. `GET` fields:
 `EMOTION,H\|S\|M\|C`, `DURATION`, `OVERRIDE`, `MUSE`, `WAVCOUNT`,
 `PLAYING,V\|A\|B`, `VOL,V\|A\|B`.
 
@@ -738,6 +739,14 @@ These commands execute actions and transfer data. They start with `;` (configura
 |---------|-------------|---------|
 | `;SEQkey` | Recall stored command | `;SEQwave` |
 | `;Ckey` | Legacy Recall stored command | `;Cwave` |
+| `;Rkey,ms,max` | Repeat a stored sequence: now, then every `ms` (100 ms to 30 min), at most `max` runs (1–10,000) — 7.2.1+ | `;Rpoll,500,10` |
+| `;Rkey,ms,max,UNTIL,cond` | The same, ending as soon as the condition holds (as in `IF`) | `;Rpoll,500,10,UNTIL,ready=1` |
+| `;Rkey,STOP` | Stop repeating `key` | `;Rpoll,STOP` |
+| `;R,STOP` | Stop every repeat on this board (`?STOP` does too) | `;R,STOP` |
+| `;R` | List the repeats running | `;R` |
+
+Each run of a repeat is a fresh run of the sequence, so its `IF`s see the variables as they are then. Up to 4 repeats
+at a time, on the board that got the `;R`; not kept across a reboot. Full guide: **[Repeating Sequences](Repeating-Sequences)**.
 
 ### Variables & Conditionals (;V / IF)
 
@@ -754,7 +763,8 @@ Runtime variable set/mutate and conditional gating (firmware 6.1.0+). Full guide
 | `IF,cond^command` | Run command only if condition holds | `IF,mode=2^;M1,23` |
 
 **IF** gates the **next** chained command; operators `= != < > <= >=`; combine
-with `,AND,` / `,OR,`. A `;t` delay may sit between `IF` and its command. No
+with `,AND,` / `,OR,`. The value is a whole number, or `true` / `false` (1 / 0); since 7.2.1 any other value
+makes the condition false (before, it read as 0). A `;t` delay may sit between `IF` and its command. No
 nested `IF` (use a compound condition). Examples:
 ```
 ;V,domeanims,TOGGLE                    // flip a flag
@@ -970,6 +980,7 @@ configuration first. Full guide: **[HCR Vocalizer](HCR-Vocalizer)**.
 | `;H,FADEIN\|FADEOUT,A\|B,sec` | Fade a channel in / out | `;H,FADEOUT,A,2` |
 | `;H,STOP[,NOW\|GRACEFUL]` | Stop all audio and emotes (`GRACEFUL` applies to the vocalizer only) | `;H,STOP` |
 | `;H,FN,fn,chan,track` | Numeric dispatch (RC fn/chan/track) | `;H,FN,2,1,5` |
+| `;H,WAVLIST,n` | Ask for WAV-list entry `n` (0-based); the reply `<QL,n,number,durationMs,name>` is broadcast (vocalizer firmware v7+) | `;H,WAVLIST,0` |
 | `;H,RAW,string` | Send a literal HCR string verbatim | `;H,RAW,<MM,QM>` |
 
 `;H` commands route like any other — `;W2,;H,STIM,M,STRONG` drives WCB2's HCR,
@@ -1164,7 +1175,7 @@ See **[WLED Control](WLED-Control)** for the full guide.
 |------|-------|-------|
 | Single command | 200 chars | Including all syntax |
 | Stored command value | 3,999 chars | Per stored command (7.0) |
-| All stored commands | 32 KB | The whole sequence store (7.0) |
+| All stored commands | 32 KB; 120 KB and 1,000 sequences on the [8 MB store](Stored-Commands#the-8-mb-store) | The whole sequence store (7.0; the 8 MB store 7.2.1) |
 | Key name | 15 chars | |
 | ESP-NOW message | 199 chars | Wireless transmission — 187 with the ETM checksum, which is on by default |
 | One line on USB | 32,768 chars | A longer line is dropped whole (7.0) |

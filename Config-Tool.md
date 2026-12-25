@@ -360,7 +360,7 @@ Click **+ Add** to create a new sequence, or **+ Timeline** to build one on a ti
 **Finding your way around a long list:**
 - **Show 5 / 10 / 25 / 50 / All** — how many sequences one page shows; page buttons appear below the table. The choice is remembered in this browser.
 - **Filter** — shows only the sequences whose name or commands contain what you type (not case-sensitive).
-- **Bytes used** — beside the count, e.g. *1–10 of 42 sequences · 6,120 of 32,768 bytes*: how much of the board's 32 KB sequence store these sequences take (firmware 7.0+). It turns amber near the limit and red past it, when the board would refuse the sequences that don't fit.
+- **Bytes used** — beside the count, e.g. *1–10 of 42 sequences · 6,120 of 32,768 bytes*: how much of the board's 32 KB sequence store these sequences take (firmware 7.0+), or of its 122,880 bytes on the [8 MB store](Stored-Commands#the-8-mb-store) (7.2.1+), which also holds at most 1,000 sequences. It turns amber near the limit and red past it, when the board would refuse the sequences that don't fit. A board behind a relay doesn't say which store it has, so there the count turns amber past 32,768 bytes and red only past 122,880.
 
 Sequences on other pages, or hidden by the filter, are still pushed with the rest.
 

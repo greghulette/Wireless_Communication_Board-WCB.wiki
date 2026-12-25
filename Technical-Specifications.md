@@ -175,7 +175,7 @@ Complete technical specifications for all WCB hardware versions.
 **Total:** 4MB (v1.0, v2.x) or 8MB (v3.1)
 **Firmware:** ~800KB
 **NVS (settings):** 20KB partition
-**Sequence store:** 128KB `spiffs` partition, holding up to 32KB of stored sequences (firmware 7.0+)
+**Sequence store:** 128KB `spiffs` partition, holding up to 32KB of stored sequences (firmware 7.0+). On a board with 8MB of flash or more, from 7.2.1: the 4MB `wcbfs` partition, up to 120KB and 1,000 sequences ([the 8 MB store](Stored-Commands#the-8-mb-store))
 **OTA (updates):** Partition available
 
 ### NVS Storage Limits

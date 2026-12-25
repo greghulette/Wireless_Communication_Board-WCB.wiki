@@ -1,8 +1,6 @@
 # Repeating Sequences — `;R`
 
-> **Firmware:** `;R` is in the firmware built from the **`storage-8mb`** test branch. It is not in a release yet; on
-> released firmware `;R` answers `Invalid Serial Command`. Flash the test branch from its Config Tool:
-> <https://greghulette.github.io/Wireless_Communication_Board-WCB/dev/storage-8mb/Wizard/>
+> **Firmware:** `;R` is in WCB firmware **7.2.1** and later. Older firmware answers `Invalid Serial Command`.
 
 `;R` runs a [stored sequence](Stored-Commands) again and again: now, then every so many milliseconds, until a
 [variable](Variables-and-Conditionals) says to stop or a set number of runs is reached. Each run is a fresh run of the
@@ -175,8 +173,8 @@ when the lift is down, behind `IF,liftdown=1`. If the lift never says it is down
 You can also type the command yourself: **+ Custom**, then the text in *Command text*. The builder reads it the same
 way and fills the fields in.
 
-The **Repeat** commands are in the Config Tool from the `storage-8mb` test branch (linked at the top of this page).
-NaviCore's config tool does not list them yet.
+The **Repeat** commands are in the current Config Tool, and in NaviCore's config tool, which shares its command
+library.
 
 ---
 

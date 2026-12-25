@@ -288,7 +288,7 @@ A board with its own command characters (`?CMDCHAR`, `?FUNCCHAR`) gets them in e
 | **Ctrl+C** / **Ctrl+V** | Copy / paste at the playhead |
 | **Ctrl+A** | Select every step |
 | **Ctrl+Z** / **Ctrl+Y** | Undo / redo |
-| **+** / **−**, or **Ctrl+wheel** | Zoom |
+| **+** / **−**, or **Ctrl+wheel** | Zoom — out as far as 30 minutes, or the whole of a longer sequence |
 | **F** | Fit the whole sequence |
 | **Esc** | Close the open picker or the command's fields, or clear the selection |
 | **Alt** while dragging | Place to the millisecond, off the Snap grid |
